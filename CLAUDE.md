@@ -4,6 +4,8 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 
 ## Rules
 
+- A game can change each file: the engine, the host, the build, the checks, the packages, the CI and this file. Do not refuse or avoid a change because of its folder.
+- The rules below describe the design of now. If the owner wants a different design, change the code, its check and the rule here together.
 - Do all work through Rake. `rake -T` lists the tasks. Add a task when a command is necessary more than once.
 - Do not write comments in code. The owner writes them by hand: do not remove or change those. If a change makes one wrong, put `// TODO-UPDATE-COMMENT: <reason>` and `// ---` above it.
 - `GAME:` marks a part that a new game replaces. `rake game:todo` lists them. The person removes a mark when the part is done.
@@ -22,10 +24,9 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 - Set a union with `= {}`, and then its fields. `{.type = x}` leaves the other bytes undefined in GCC 15 and later.
 - Do not remove a warning flag or a sanitizer to make a check pass.
 - Use SDL3 and miniaudio only. Do not add SDL_mixer, SDL_ttf or SDL_image.
-- `build/` and `.tools/` are generated. Do not edit files there.
-- In a game, change `game.rb`, `references`, `assets`, `src/game`, `src/view`, `src/passes`, `src/shared/picture.h`,
-  and in `tests` the files `test_game.c`, `test_view.c`, `test_layout.c` and `view_fixture.h`. A change in other folders can conflict with
-  template updates. If the change is useful for all games, make it in the template.
+- `build/` and `.tools/` are generated, so an edit there is lost. Change the source or the task that makes the file.
+- `rake template:update` keeps the version of the game for the paths in `GAME_OWNED_PATHS` in `rakelib/template.rake`. It merges all other files, and a file that
+  both changed can conflict. This is no reason against a change. If the game replaces a file fully, add its path to that list.
 - Change the state of an actor in one procedure, which also clears the timers of the old state.
 - Each fact has one owner. If two numbers must fit, calculate one from the other, or test it.
 - Saved enum values have fixed numbers, and saved fields have fixed sizes.
