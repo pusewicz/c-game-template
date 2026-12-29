@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+TEMPLATE_REPOSITORY = "pusewicz/c-game-template"
+TEMPLATE_URL = "https://github.com/#{TEMPLATE_REPOSITORY}.git".freeze
 TEMPLATE_BRANCH = "template/main"
 GAME_OWNED_PATHS = %w[game.rb README.md assets references src/game src/view src/passes src/shared/picture.h
                       tests/test_game.c tests/test_view.c tests/test_layout.c tests/view_fixture.h].freeze
@@ -12,7 +14,7 @@ end
 
 def fetch_template
   unless git_lines("remote").include?("template")
-    abort "Add the template first: git remote add template <address of the template repository>"
+    abort "Add the template first: git remote add template #{TEMPLATE_URL}"
   end
   sh "git", "fetch", "template"
   common = system("git", "merge-base", "HEAD", TEMPLATE_BRANCH, out: File::NULL)

@@ -16,7 +16,7 @@ reload, crash reports, a bot, tests and packages for macOS, Windows and Linux. T
 1. Clone this repository, and keep it as the remote `template`:
 
    ```
-   git clone -o template <address of this repository> my-game
+   git clone -o template https://github.com/pusewicz/c-game-template.git my-game
    cd my-game
    git remote add origin <address of the new, empty repository>
    ```
@@ -24,9 +24,10 @@ reload, crash reports, a bot, tests and packages for macOS, Windows and Linux. T
 2. Install the pinned SDL, miniaudio and shader compiler in `.tools`: `rake setup`. It also sets `core.hooksPath` of this repository to
    `.githooks`. Before each commit, the hook checks format, type names and layers of the staged files.
 3. Answer the questions below, and write a new `README.md`.
-4. Run `rake game:todo`. It lists each part to replace, with file and line. Remove the `GAME:` comment when a part is done.
-5. Leave `rake run` open while you work: rules, picture and assets change at once. At the end, run `rake reference:update`, and look at the pictures in `references`.
-6. Run `rake`, commit, and push: `git push -u origin main`
+4. Run `rake game:check` until it finds nothing. In Claude Code, a hook runs it at the start of each session, and Claude offers to do the missing steps.
+5. Run `rake game:todo`. It lists each part to replace, with file and line. Remove the `GAME:` comment when a part is done.
+6. Leave `rake run` open while you work: rules, picture and assets change at once. At the end, run `rake reference:update`, and look at the pictures in `references`.
+7. Run `rake`, commit, and push: `git push -u origin main`
 
 Do not use the GitHub button "Use this template". It drops the common history, and then updates cannot merge.
 
@@ -66,7 +67,7 @@ The menu changes the volumes, full screen, the language, and the keys and button
 | `src/engine` | `platform`, `renderer`, `audio`, `storage`, `diagnostics`, `hot_reload`, `recorder` |
 | `tests`, `fuzz`, `doctor` | test programs, fuzz targets, and planted bugs that prove that the tools work |
 | `tools`, `packaging`, `rakelib` | small tools for checks, package files, Rake tasks |
-| `.claude`, `.githooks` | skills and a format hook for Claude Code, and the commit hook |
+| `.claude`, `.githooks` | skills, a setup hook and a format hook for Claude Code, and the commit hook |
 
 A usual game changes only `game.rb`, `README.md`, `references`, `assets`, `src/game`, `src/view`, `src/passes`, `src/shared/picture.h` and the tests of game and view. `rake -T` lists all tasks.
 
@@ -75,7 +76,7 @@ A usual game changes only `game.rb`, `README.md`, `references`, `assets`, `src/g
 - `rake`: lint, tests with ASan and UBSan, and a debug build. `rake check` is the full gate.
 - `rake test:compiler COMPILER=gcc-16`: build and test with another C23 compiler. The bot games must be equal to the references.
 - CI (`.github/workflows/ci.yml`) is for macOS, Linux (x86-64 and ARM) and Windows, with Clang 21, 22 and 23, GCC 15 and 16, Apple Clang,
-  and MinGW builds with Clang and GCC. It did not run yet. MSVC was not tried.
+  and MinGW builds with Clang and GCC. MSVC was not tried.
 
 ## Files of the player
 
