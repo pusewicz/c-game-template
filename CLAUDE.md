@@ -146,7 +146,7 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 - macOS: the unwinder stops at a fault in a system function. `crash_unix.c` then follows the frame pointers.
 - Release binaries on Linux and Windows have no names. The report has offsets, and `rake crash` finds the names.
 - `rake smoke:windows` tests only assertions. Wine on Rosetta stops at each real fault and trap with "rosetta error". `rake windows:smoke` tests all
-  four crashes, and needs a real Windows. CI must run it with a software Vulkan driver, but CI did not run yet.
+  four crashes, and needs a real Windows. CI runs it with a software Vulkan driver.
   Also some starts stop with "rosetta error". The task then tries again, at most three times.
 - Only the main thread has a stack for the signal handler. An overflow on another thread gives no report.
 - Do not put a path or the name of the player in a report or a log.

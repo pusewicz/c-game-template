@@ -42,7 +42,6 @@ There is no Rake task for the upload. The owner needs an app id, one depot for e
 
 - Signing with a real Developer ID, notarization and stapling.
 - An upload to Steam.
-- The CI workflow. It did not run yet, and so the crash reports did not run on a real Windows.
 - The Windows version on a real GPU and a real desktop.
 - The Linux version on a real GPU and a real desktop. A software driver ran it.
 
