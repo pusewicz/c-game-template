@@ -24,8 +24,12 @@ description: Lists the files that change together for a new sprite, sound, loop,
 
 - Text: add a line in `TEXT_LIST` in `src/view/text.h`, with the text in each language. `@` shows the key or button of an action. A missing language is
   found by the compiler. A letter that the font lacks, a wrong number of `%` or `@`, and a text that is too wide are found by a test.
-- Language: add it in `Language` in `src/shared/settings.h`, a text in each line of `TEXT_LIST`, and a macro and an entry of `LANGUAGE_LIST` in `src/view/text.c`. Draw new letters in the atlas, and add them in `FONT_EXTRA`
-  in `src/view/font.c`.
+- Language: add it in `Language` in `src/shared/settings.h`, a text in each line of `TEXT_LIST`, and a macro and an entry of `LANGUAGE_LIST` in `src/view/text.c`. The font has the letters of
+  Western and Central Europe. For others, add them in `LETTERS` in `assets/draw.rb` and at the same place in `FONT_RANGES` or `FONT_EXTRA` in `src/view/font.c`, and
+  run `rake assets:draw`. The TTF also has Greek and Cyrillic. A test finds a difference between the two lists.
+- Font: put a pixel font as TTF in `assets/fonts`, and change `FONT` and `FONT_PIXELS` in `assets/draw.rb`. `FONT_PIXELS` is the size where each pixel of the font is
+  one pixel. The script stops if the size is wrong or a letter is larger than its place. Then change `GLYPH_SIZE`, `GLYPH_BASELINE` and `ATLAS_SIZE`, and
+  `GLYPH_EXTENT`, `GLYPH_ADVANCE` and `GLYPH_OVERHANG` in `src/view/font.h`. All letters have the same width.
 
 ## Action, key or button
 

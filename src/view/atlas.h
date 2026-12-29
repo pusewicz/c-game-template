@@ -3,7 +3,7 @@
 #include "shared/frame.h"
 
 constexpr Vec2 TILE_EXTENT = {16, 16};
-constexpr Vec2 SOLID_SOURCE = {100, 20};
+constexpr Vec2 SOLID_SOURCE = {252, 4};
 constexpr Color LIGHT = {0.92f, 0.94f, 0.96f, 1};
 constexpr Color ACCENT = {1.00f, 0.80f, 0.30f, 1};
 constexpr Color DARK = {0.09f, 0.11f, 0.19f, 1};

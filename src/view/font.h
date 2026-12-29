@@ -3,16 +3,17 @@
 #include "base/types.h"
 #include "shared/frame.h"
 
-constexpr Vec2 GLYPH_EXTENT = {6, 8};
+constexpr Vec2 GLYPH_EXTENT = {8, 12};
 constexpr Vec2 GLYPH_ORIGIN = {0, 16};
+constexpr f32 GLYPH_ADVANCE = 6;
+constexpr f32 GLYPH_OVERHANG = 1;
 enum {
-  GLYPH_COLUMNS = 16,
-  FONT_FIRST = ' ',
-  FONT_LAST = '~',
-  PROMPT_HEIGHT = 10
+  GLYPH_COLUMNS = 32,
+  PROMPT_HEIGHT = 14
 };
 
 [[nodiscard]] int font_glyph(u32 letter);
+[[nodiscard]] int font_glyph_count(void);
 [[nodiscard]] bool font_has(char const *text);
 [[nodiscard]] f32 text_width(char const *text);
 [[nodiscard]] char const *prompt_text(Prompt const *prompt);

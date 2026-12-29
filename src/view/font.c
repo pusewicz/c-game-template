@@ -4,7 +4,13 @@
 #include "view/atlas.h"
 #include "view/text.h"
 
-static char const FONT_EXTRA[] = "äöüÄÖÜß×○□△";
+typedef struct {
+  u32 first;
+  u32 last;
+} Letter_Range;
+
+static constexpr Letter_Range FONT_RANGES[] = {{0x20, 0x7e}, {0xa0, 0x17e}};
+static char const FONT_EXTRA[] = "‘’‚“”„–—…•€←↑→↓○□△";
 static constexpr Color SHADE = {0.06f, 0.07f, 0.12f, 1};
 static constexpr u32 UNKNOWN_LETTER = 0xfffd;
 
@@ -27,10 +33,14 @@ static u32 next_letter(Chars *text) {
 }
 
 int font_glyph(u32 letter) {
-  if (letter >= FONT_FIRST && letter <= FONT_LAST) {
-    return (int)letter - FONT_FIRST;
+  int index = 0;
+  for (usize range = 0; range < sizeof FONT_RANGES / sizeof FONT_RANGES[0]; range++) {
+    Letter_Range const letters = FONT_RANGES[range];
+    if (letter >= letters.first && letter <= letters.last) {
+      return index + (int)(letter - letters.first);
+    }
+    index += (int)(letters.last - letters.first) + 1;
   }
-  int index = FONT_LAST - FONT_FIRST + 1;
   Chars extra = chars_from(FONT_EXTRA);
   while (extra.count > 0) {
     if (next_letter(&extra) == letter) {
@@ -39,6 +49,15 @@ int font_glyph(u32 letter) {
     index += 1;
   }
   return -1;
+}
+
+int font_glyph_count(void) {
+  Chars extra = chars_from(FONT_EXTRA);
+  u32 last = 0;
+  while (extra.count > 0) {
+    last = next_letter(&extra);
+  }
+  return font_glyph(last) + 1;
 }
 
 bool font_has(char const *text) {
@@ -57,7 +76,7 @@ static f32 span_width(Chars span) {
     (void)next_letter(&span);
     count += 1;
   }
-  return (f32)count * GLYPH_EXTENT.x;
+  return (f32)count * GLYPH_ADVANCE;
 }
 
 f32 text_width(char const *text) {
@@ -72,14 +91,14 @@ static void draw_glyphs(Frame *frame, Chars span, Vec2 position, Color color) {
     }
     Int2 const cell = {glyph % GLYPH_COLUMNS, glyph / GLYPH_COLUMNS};
     Sprite const sprite = {
-        .position = position,
+        .position = {position.x - GLYPH_OVERHANG, position.y},
         .size = GLYPH_EXTENT,
         .source = vec2_add(GLYPH_ORIGIN, vec2_multiply(vec2_from(cell), GLYPH_EXTENT)),
         .extent = GLYPH_EXTENT,
         .color = color,
     };
     picture_sprite(&frame->picture, sprite);
-    position.x += GLYPH_EXTENT.x;
+    position.x += GLYPH_ADVANCE;
   }
 }
 

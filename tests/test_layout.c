@@ -110,7 +110,7 @@ static int text_length(Picture const *picture, int index) {
   int length = 1;
   while (index + length < picture->sprite_count) {
     Sprite const *next = &picture->sprites[index + length];
-    Vec2 const offset = {(f32)length * GLYPH_EXTENT.x, 0};
+    Vec2 const offset = {(f32)length * GLYPH_ADVANCE, 0};
     if (!is_glyph(next) || !colors_equal(next->color, first->color) ||
         !vec2_equal(next->position, vec2_add(first->position, offset))) {
       break;
@@ -156,8 +156,9 @@ static void find_texts(Picture const *picture, Texts *texts) {
     }
     int const length = text_length(picture, index);
     if (!is_shadow(picture, index, length)) {
-      Vec2 const size = {(f32)length * GLYPH_EXTENT.x, GLYPH_EXTENT.y};
-      texts->boxes[texts->count] = (Box){first->position, size};
+      Vec2 const position = {first->position.x + GLYPH_OVERHANG, first->position.y};
+      Vec2 const size = {(f32)length * GLYPH_ADVANCE, GLYPH_EXTENT.y};
+      texts->boxes[texts->count] = (Box){position, size};
       texts->count += 1;
     }
     index += length;
@@ -393,9 +394,9 @@ static void test_the_check_finds_texts_that_overlap(void) {
   Frame *frame = start_frame(check);
   draw_text(frame, "First", (Vec2){10, 10}, LIGHT);
   draw_text(frame, "Second", (Vec2){40, 10}, LIGHT);
-  draw_text(frame, "Third", (Vec2){10, 18}, LIGHT);
+  draw_text(frame, "Third", (Vec2){10, 22}, LIGHT);
   expect_fault(check, "");
-  draw_text(frame, "Fourth", (Vec2){60, 17}, LIGHT);
+  draw_text(frame, "Fourth", (Vec2){60, 21}, LIGHT);
   expect_fault(check, "Two texts overlap");
 
   frame = start_frame(check);

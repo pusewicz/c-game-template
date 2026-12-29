@@ -14,8 +14,8 @@ static void draw_interface(Game_State const *rules, View_Input const *input, Lan
                            Frame *frame) {
   char counter[128];
   text_with_number(sizeof counter, counter, text_get(language, TEXT_COUNTER), rules->save.count);
-  draw_text(frame, counter, (Vec2){6, 6}, LIGHT);
-  f32 const top = picture_canvas(&frame->picture).y - 14;
+  draw_text(frame, counter, (Vec2){6, 3}, LIGHT);
+  f32 const top = picture_canvas(&frame->picture).y - 18;
   draw_hint(frame, text_get(language, TEXT_HINT), &input->prompts[ACTION_PRIMARY], top);
 }
 

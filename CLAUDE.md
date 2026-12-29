@@ -97,6 +97,11 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 - `picture_layout` in `src/shared/picture.h` gives the size of the picture. The rules use `CANVAS_SMALLEST`, never the size of the window.
 - `tests/test_layout.c` checks scenes, menu pages and a bot game in all languages: no text over a text, all in the picture and in the atlas.
 
+## Font
+
+- The font is `assets/fonts/monogram-extended.ttf`. `rake assets:draw` draws its letters in `assets/atlas.png` with `assets/truetype.rb`. The game reads only the atlas.
+- The TTF has no ○, □ and △ for the PlayStation buttons, and its × is small. `SHAPES` in `assets/draw.rb` draws these four.
+
 ## HiDPI
 
 - SDL window sizes are pixels on Windows and X11, and points on macOS and Wayland. `src/engine/platform/display.c` converts them. Do not give SDL a size without it.

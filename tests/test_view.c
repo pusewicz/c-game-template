@@ -46,11 +46,41 @@ static void test_one_press_makes_one_beep(void) {
 static void test_the_whole_font_draws_inside_the_atlas(void) {
   Fixture *fixture = fixture_create();
   draw_text(&fixture->frame, " ~", (Vec2){}, WHITE);
-  GUARD(vec2_equal(last_sprite(fixture).source, (Vec2){84, 56}));
+  GUARD(vec2_equal(last_sprite(fixture).source, (Vec2){240, 40}));
   draw_text(&fixture->frame, "△", (Vec2){}, WHITE);
-  GUARD(vec2_equal(last_sprite(fixture).source, (Vec2){54, 64}));
+  GUARD(vec2_equal(last_sprite(fixture).source, (Vec2){120, 136}));
   GUARD(text_width("aßc") == 18);
   free(fixture);
+}
+
+static bool glyph_is_visible(Image const *atlas, int glyph) {
+  Int2 const extent = {(int)GLYPH_EXTENT.x, (int)GLYPH_EXTENT.y};
+  int const left = glyph % GLYPH_COLUMNS * extent.x;
+  int const top = (int)GLYPH_ORIGIN.y + glyph / GLYPH_COLUMNS * extent.y;
+  GUARD(left + extent.x <= atlas->size.x && top + extent.y <= atlas->size.y);
+  for (int row = top; row < top + extent.y; row++) {
+    for (int column = left; column < left + extent.x; column++) {
+      if (atlas->pixels[row * atlas->size.x + column].a > 0) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+static void test_the_atlas_and_the_font_have_the_same_letters(void) {
+  Image atlas;
+  GUARD(image_decode(atlas_file(), &atlas));
+  int const space = font_glyph(' ');
+  int const fixed_space = font_glyph(0xa0);
+  for (int glyph = 0; glyph < font_glyph_count(); glyph++) {
+    bool const blank = glyph == space || glyph == fixed_space;
+    GUARD(glyph_is_visible(&atlas, glyph) != blank);
+  }
+  GUARD(!glyph_is_visible(&atlas, font_glyph_count()));
+  GUARD(font_has("Łódź, Čeština, Français, Ñandú, Þór, “…” – € ← ↑ → ↓"));
+  GUARD(!font_has("Ж"));
+  image_free(&atlas);
 }
 
 static void test_each_language_has_all_texts_and_the_font_has_their_letters(void) {
@@ -154,6 +184,7 @@ static void test_each_tile_is_in_the_atlas(void) {
 int main(void) {
   test_one_press_makes_one_beep();
   test_the_whole_font_draws_inside_the_atlas();
+  test_the_atlas_and_the_font_have_the_same_letters();
   test_each_language_has_all_texts_and_the_font_has_their_letters();
   test_the_menu_pauses_and_changes_the_settings();
   test_the_menu_asks_for_a_new_key();

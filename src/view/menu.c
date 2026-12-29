@@ -7,7 +7,7 @@
 #include "view/text.h"
 
 enum {
-  ROW_HEIGHT = 12,
+  ROW_HEIGHT = 15,
   MENU_WIDTH = 210
 };
 
@@ -262,7 +262,7 @@ static void draw_volume(Frame *frame, int volume, Vec2 right, Color color) {
   for (int step = 0; step < VOLUME_STEPS; step++) {
     f32 const left = right.x - (f32)(VOLUME_STEPS - step) * 6;
     Color const shade = step < volume ? color : (Color){1, 1, 1, 0.2f};
-    draw_box(frame, (Vec2){left, right.y}, (Vec2){4, 7}, shade);
+    draw_box(frame, (Vec2){left, right.y + 3}, (Vec2){4, 7}, shade);
   }
 }
 
@@ -311,18 +311,18 @@ void menu_draw(Menu const *menu, View_Input const *input, Settings const *settin
   }
   Vec2 const canvas = picture_canvas(&frame->picture);
   int const count = item_count(menu->page);
-  Vec2 const size = {MENU_WIDTH, (f32)(count * ROW_HEIGHT + 28)};
+  Vec2 const size = {MENU_WIDTH, (f32)(count * ROW_HEIGHT + 22)};
   Vec2 const corner = vec2_floor(vec2_divide(vec2_subtract(canvas, size), 2));
   draw_box(frame, (Vec2){}, canvas, (Color){0, 0, 0, 0.5f});
   draw_box(frame, (Vec2){corner.x - 1, corner.y - 1}, (Vec2){size.x + 2, size.y + 2}, ACCENT);
   draw_box(frame, corner, size, DARK);
-  draw_centered(frame, text_get(settings->language, page_title(menu->page)), corner.y + 7, ACCENT);
+  draw_centered(frame, text_get(settings->language, page_title(menu->page)), corner.y + 2, ACCENT);
   for (int index = 0; index < count; index++) {
-    f32 const top = corner.y + 22 + (f32)(index * ROW_HEIGHT);
+    f32 const top = corner.y + 19 + (f32)(index * ROW_HEIGHT);
     Item const item = item_at(menu->page, index);
     bool const selected = index == menu->item;
     if (selected) {
-      Vec2 const row = {corner.x + 4, top - 2};
+      Vec2 const row = {corner.x + 4, top - 1};
       draw_box(frame, row, (Vec2){size.x - 8, ROW_HEIGHT}, (Color){1, 1, 1, 0.12f});
     }
     Color const color = selected ? ACCENT : LIGHT;
