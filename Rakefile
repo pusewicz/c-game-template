@@ -10,6 +10,8 @@ require_relative "game"
 require_relative "rakelib/layouts"
 require_relative "rakelib/ninja"
 
+Encoding.default_external = Encoding::UTF_8
+
 HOST_OS = case RbConfig::CONFIG["host_os"]
           when /darwin/ then :macos
           when /linux/ then :linux
@@ -22,6 +24,7 @@ HOST_PLATFORM = ENV.fetch("HOST_PLATFORM", "#{HOST_OS}-#{HOST_CPU}").freeze
 %w[CPATH C_INCLUDE_PATH LIBRARY_PATH].each { |name| ENV.delete(name) }
 ENV["ASAN_OPTIONS"]  ||= "detect_stack_use_after_return=1:strict_string_checks=1"
 ENV["UBSAN_OPTIONS"] ||= "print_stacktrace=1"
+ENV["TSAN_OPTIONS"]  ||= "suppressions=tests/tsan.supp"
 
 def platform_system(platform)
   platform[/\A[a-z]+/].to_sym

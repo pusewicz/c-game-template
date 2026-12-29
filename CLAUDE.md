@@ -157,6 +157,7 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 - The tests use `strict_string_checks=1` for ASan. The game does not: Apple CoreGraphics gives a false report with it.
 - ASan stops the JIT of the software Vulkan driver on Linux. `smoke:linux` therefore uses the config `gpu`: UBSan and GPU validation, without ASan.
 - The memory sanitizer sees all results of SDL as not initialized, because SDL is not built with it. It runs only the tests in `test:msan`.
+- `tests/tsan.supp` ignores a lock order inside the system library `libdbus`. Do not add our own code to it.
 - The thread sanitizer does not start in a usual container or on Rosetta. Use a real Linux, macOS, or `--security-opt seccomp=unconfined`.
 - If Ubuntu has `gcc-16` without `g++-16`, Clang 22 and 23 stop with a warning about the GCC folder. Install `g++-16`.
 - The Steam container has its own platform folder, `linux-x86_64-steam`. An SDL that Ubuntu built needs a newer glibc.
