@@ -1,0 +1,12 @@
+CompileFlags:
+  CompilationDatabase: build
+---
+If:
+  PathMatch: src/.*_windows\.c
+Diagnostics:
+  UnusedIncludes: None
+---
+If:
+  PathMatch: doctor/.*
+Diagnostics:
+  Suppress: "*"

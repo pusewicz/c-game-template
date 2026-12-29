@@ -1,0 +1,43 @@
+# frozen_string_literal: true
+
+require "cgi"
+require "erb"
+require "open3"
+require "rake/clean"
+require "rbconfig"
+require "tmpdir"
+require_relative "game"
+require_relative "rakelib/layouts"
+require_relative "rakelib/ninja"
+
+HOST_OS = case RbConfig::CONFIG["host_os"]
+          when /darwin/ then :macos
+          when /linux/ then :linux
+          when /mingw|mswin/ then :windows
+          else abort "This system is not supported"
+          end
+HOST_CPU = RbConfig::CONFIG["host_cpu"].match?(/arm64|aarch64/) ? "aarch64" : "x86_64"
+HOST_PLATFORM = ENV.fetch("HOST_PLATFORM", "#{HOST_OS}-#{HOST_CPU}").freeze
+
+%w[CPATH C_INCLUDE_PATH LIBRARY_PATH].each { |name| ENV.delete(name) }
+ENV["ASAN_OPTIONS"]  ||= "detect_stack_use_after_return=1:strict_string_checks=1"
+ENV["UBSAN_OPTIONS"] ||= "print_stacktrace=1"
+
+def platform_system(platform)
+  platform[/\A[a-z]+/].to_sym
+end
+
+BUILD_DIR = "build"
+HOST_BUILD_DIR = "#{BUILD_DIR}/#{HOST_PLATFORM}".freeze
+TOOLS_DIR = ".tools"
+GENERATED_DIR = "#{BUILD_DIR}/generated".freeze
+C_SOURCES = FileList["{src,tests,tools,fuzz,doctor,vendor}/**/*.{c,h}"]
+
+CLOBBER.include(BUILD_DIR)
+
+verbose(false) unless ENV["V"]
+
+task default: %i[lint test build]
+
+desc "Install the pinned tools and libraries in #{TOOLS_DIR}"
+task setup: %w[slang:install sdl:install miniaudio:install hooks:install]

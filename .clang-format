@@ -1,0 +1,6 @@
+BasedOnStyle: LLVM
+ColumnLimit: 100
+QualifierAlignment: Right
+AllowShortFunctionsOnASingleLine: None
+AllowShortEnumsOnASingleLine: false
+InsertBraces: true

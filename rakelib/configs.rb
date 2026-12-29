@@ -1,0 +1,46 @@
+# frozen_string_literal: true
+
+# Compiler flags for every build configuration.
+#
+#   global: sanitizers for all code, vendor/ included
+#   checks: UBSan checks for our own code only
+#   trap:   crash at the bug instead of printing a report
+
+UBSAN  = "undefined,integer,implicit-conversion,nullability,float-divide-by-zero"
+TRAPS  = "signed-integer-overflow,bounds,null,shift,integer-divide-by-zero,unreachable,return"
+HARDEN = "-ftrivial-auto-var-init=zero -fstack-protector-strong"
+SECTIONS = "-ffunction-sections -fdata-sections"
+NEEDS_SDL = %w[test_audio test_host test_platform test_session].freeze
+READS_SDL_RESULTS = %w[test_diagnostics test_layout test_storage test_view].freeze
+
+CONFIGS = {
+  dev:      { opt: "-O1", global: "address", checks: UBSAN, defines: "-DHOT_RELOAD -DGPU_DEBUG" },
+  gpu:      { opt: "-O1", checks: UBSAN, defines: "-DGPU_DEBUG" },
+  o0:       { opt: "-O0", global: "address", checks: UBSAN },
+  tsan:     { opt: "-O1", global: "thread" },
+  type:     { opt: "-O0", global: "type", skip: NEEDS_SDL },
+  msan:     { opt: "-O1", global: "memory", skip: NEEDS_SDL + READS_SDL_RESULTS },
+  fuzz:     { opt: "-O1", global: "address,fuzzer-no-link", checks: UBSAN, fuzz: true },
+  portable: { opt: "-O2", portable: true },
+  release:  { opt: "-O2 #{HARDEN} #{SECTIONS}", checks: TRAPS, trap: true, small: true }
+}.freeze
+
+DETERMINISTIC = "-ffp-contract=off -fno-math-errno -fno-fast-math"
+
+COMMON = "-std=c23 -g -fno-omit-frame-pointer -fvisibility=hidden #{DETERMINISTIC} " \
+         "-Isrc -Ibuild/generated --embed-dir=assets --embed-dir=build/generated -isystem vendor/include".freeze
+
+WARNINGS = %w[
+  -Wall -Wextra -Wpedantic -Werror
+  -Wconversion -Wsign-conversion -Wdouble-promotion
+  -Wshadow-all -Wswitch-enum -Wassign-enum -Wformat=2
+  -Wcast-qual -Wcast-align -Wnull-dereference -Wundef
+  -Wstrict-prototypes -Wmissing-prototypes -Wvla -Wcomma
+  -Wconditional-uninitialized -Wunreachable-code-aggressive
+  -Wthread-safety -Wlifetime-safety -fstrict-flex-arrays=3
+].join(" ").freeze
+
+PORTABLE_WARNINGS = %w[
+  -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wdouble-promotion -Wshadow
+  -Wformat=2 -Wcast-qual -Wundef -Wstrict-prototypes -Wmissing-prototypes -Wvla
+].join(" ").freeze

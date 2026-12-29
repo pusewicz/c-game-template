@@ -1,0 +1,159 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: ${{ matrix.os }} / ${{ matrix.task }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, ubuntu-26.04-arm, macos-26]
+        task: [doctor, lint, test, test:o0, test:tsan, test:release, fuzz, reference:check]
+        include:
+          - { os: ubuntu-26.04, task: test:msan }
+          - { os: ubuntu-26.04-arm, task: test:msan }
+          - { os: macos-26, task: leaks }
+          - { os: macos-26, task: smoke }
+          - { os: macos-26, task: smoke:crash }
+          - { os: macos-26, task: package:macos }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: rake ${{ matrix.task }}
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} rake ${{ matrix.task }}
+
+  ruby:
+    name: RuboCop
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      BUNDLE_PATH: ${{ github.workspace }}/../bundle
+      BUNDLE_FROZEN: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+      - run: bundle install
+      - run: bundle exec rake lint:ruby
+
+  compilers:
+    name: ${{ matrix.os }} / ${{ matrix.compiler }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, ubuntu-26.04-arm]
+        compiler: [gcc-15, gcc-16, clang-21, clang-22, clang-23]
+        include:
+          - { os: ubuntu-26.04, compiler: gcc-15, package: g++-15 }
+          - { os: ubuntu-26.04, compiler: gcc-16, package: g++-16 }
+          - { os: ubuntu-26.04, compiler: clang-21, package: clang-21 }
+          - { os: ubuntu-26.04, compiler: clang-22, package: clang-22 }
+          - { os: ubuntu-26.04-arm, compiler: gcc-15, package: g++-15 }
+          - { os: ubuntu-26.04-arm, compiler: gcc-16, package: g++-16 }
+          - { os: ubuntu-26.04-arm, compiler: clang-21, package: clang-21 }
+          - { os: ubuntu-26.04-arm, compiler: clang-22, package: clang-22 }
+          - { os: macos-26, compiler: /usr/bin/clang }
+          - { os: macos-26, compiler: gcc-15, package: gcc@15 }
+          - { os: macos-26, compiler: gcc-16, package: gcc }
+          - { os: macos-26, compiler: /opt/homebrew/opt/llvm@22/bin/clang, package: llvm@22 }
+          - { os: macos-26, compiler: /opt/homebrew/opt/llvm/bin/clang }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          package: ${{ matrix.package }}
+      - run: rake test:compiler
+        env:
+          COMPILER: ${{ matrix.compiler }}
+
+  linux:
+    name: Steam Linux Runtime
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: rake smoke:linux package:linux
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: build/packages/*
+          if-no-files-found: error
+
+  windows-build:
+    name: Windows / cross-build with Clang and GCC
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: rake package:windows windows:programs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: build/packages/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-programs
+          path: |
+            build/windows-x86_64/package/*.exe
+            build/windows-x86_64/compiler-*/bin/*.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  windows:
+    name: ${{ matrix.os }} / ${{ matrix.task }}
+    needs: windows-build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+        task: [windows:test, windows:smoke]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-programs
+          path: build/windows-x86_64
+      - run: rake windows:vulkan
+      - run: rake ${{ matrix.task }}
+
+  passed:
+    name: All checks passed
+    if: always()
+    needs: [checks, ruby, compilers, linux, windows-build, windows]
+    runs-on: ubuntu-26.04
+    steps:
+      - run: test "$RESULTS" = "success success success success success success"
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

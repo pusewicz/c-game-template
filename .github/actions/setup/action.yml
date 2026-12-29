@@ -1,0 +1,28 @@
+name: Setup
+description: Install the compilers and the pinned libraries
+
+inputs:
+  package:
+    description: One more compiler package
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - if: runner.os == 'Linux'
+      shell: bash
+      env:
+        PACKAGE: ${{ inputs.package }}
+      run: sudo packaging/ubuntu/setup.sh ${PACKAGE:+"$PACKAGE"}
+    - if: runner.os == 'macOS'
+      shell: bash
+      env:
+        PACKAGE: ${{ inputs.package }}
+        HOMEBREW_NO_AUTO_UPDATE: "1"
+      run: brew install --quiet llvm ninja cmake ${PACKAGE:+"$PACKAGE"}
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .tools
+        key: tools-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('rakelib/sdl.rake', 'rakelib/miniaudio.rake', 'rakelib/shaders.rake', 'rakelib/downloads.rake', 'packaging/**') }}
+    - shell: bash
+      run: test -d .tools/sdl-*-"$(uname -s | tr '[:upper:]' '[:lower:]' | sed s/darwin/macos/)"-* || rake setup

@@ -1,0 +1,169 @@
+# C Game Template
+
+A base for one game in C23 on SDL3. `README.md` tells how to start a game and how to update from the template.
+
+## Rules
+
+- Do all work through Rake. `rake -T` lists the tasks. Add a task when a command is necessary more than once.
+- Do not write comments in code. The owner writes them by hand: do not remove or change those. If a change makes one wrong, put `// TODO-UPDATE-COMMENT: <reason>` and `// ---` above it.
+- `GAME:` marks a part that a new game replaces. `rake game:todo` lists them. The person removes a mark when the part is done.
+- Use two spaces in all files, never tabs. Write imperative, procedural C23. `rake fmt` formats.
+- Use the types of `src/base/types.h`: `u8` to `u64`, `i8` to `i64`, `usize`, `isize`, `uptr`, `f32`, `f64`. `int` is for small counts and indexes. `rake lint:types` checks this.
+- Types are `Ada_Case`, functions and variables `snake_case`, constants and enum values `UPPER_CASE`. Write `const` after the type.
+- `GUARD` stops also in release builds. Use it for each rule that must be true. Give a pointer in a struct its length with `COUNTED_BY`.
+- Pass data with its length as a slice of `src/base/slice.h`: `DEFINE_SLICE`, `slice_of`, `slice_at`, `slice_range`, `slice_from`. They check the limits also in
+  release builds. Only `src/base` calculates pointers.
+- Make a table for an enum with an X list, and check it with `ENUM_LIST_IS_COMPLETE`. Then a missing entry stops the build.
+- A union has a `kind` and a union `as`. Read it only with `variant_get`, which checks the kind.
+- Give each sort of id its own type with `DEFINE_ID`. Use `DEFINE_POOL` for things that come and go: a released id is never valid again.
+- Release memory with `FREE_LATER`, `CLOSE_LATER` or `DEFER(function)`. If a function gives the memory away, set the variable to `nullptr` first.
+- Write `[[nodiscard]]` for each function that returns `bool`. `rake lint:safety` checks this, pointers, unions, `malloc` and the text functions without a length.
+- Put the length before the array in the parameters. Use `ckd_add` and `ckd_mul` for sizes from outside.
+- Set a union with `= {}`, and then its fields. `{.type = x}` leaves the other bytes undefined in GCC 15 and later.
+- Do not remove a warning flag or a sanitizer to make a check pass.
+- Use SDL3 and miniaudio only. Do not add SDL_mixer, SDL_ttf or SDL_image.
+- `build/` and `.tools/` are generated. Do not edit files there.
+- In a game, change `game.rb`, `references`, `assets`, `src/game`, `src/view`, `src/passes`, `src/shared/picture.h`,
+  and in `tests` the files `test_game.c`, `test_view.c`, `test_layout.c` and `view_fixture.h`. A change in other folders can conflict with
+  template updates. If the change is useful for all games, make it in the template.
+- Change the state of an actor in one procedure, which also clears the timers of the old state.
+- Each fact has one owner. If two numbers must fit, calculate one from the other, or test it.
+- Saved enum values have fixed numbers, and saved fields have fixed sizes.
+- When the owner asks for commits, make one for each working step.
+
+## Commands
+
+- `rake setup`: install the pinned SDL, miniaudio and `slangc`. Do this first.
+- `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
+- `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
+  Ruby 3.3, which the Steam container has. Do not use newer syntax: RuboCop does not find it.
+- `rake doctor`: prove that the sanitizers and warnings find planted bugs on this computer. `rake fuzz` and `rake leaks`: fuzz the parsers, and look for leaks.
+- `rake test:compiler COMPILER=gcc-16`: use another compiler. `rake windows:programs windows:test`: the tests for Windows, from Clang and GCC.
+- `rake compdb`: write `build/compile_commands.json` for clangd. Use the clangd of LLVM 23, not the one of Xcode or Swift.
+- `rake lint:tidy` checks sources and headers, also for includes that are not used. `src/**/*_windows.c` is checked only by the Windows compilers.
+- `rake run`: hot reload. `rake run:release`: full speed.
+- `rake shot SEED=7 AT=4`: save a picture without a window. The same seed and time give the same bytes.
+- `rake record SEED=7 SECONDS=10`: save a video with sound. Without ffmpeg it fails, but `sound.wav` is complete. A shot also saves `sound.wav`, and needs no ffmpeg.
+- `rake playtest SEEDS=500`: the bot must finish each seed, and `game_is_valid` must accept each state. It prints a hash of the last states.
+- `rake reference:check`: compare pictures, sound and states with `references`. Only a person decides about `reference:update`.
+- `rake speed`: measure the rules and the building of the frame. It warns above the limits in `game.rb`.
+- `rake smoke`: present frames with Metal validation. It needs an unlocked display. `smoke:linux` and `smoke:windows` use Docker.
+- `rake smoke:crash`: crash in four ways and check the reports. `-crash` ends with code 86 after the report. `-crash-to-system` gives the crash to the system,
+  as a real crash does, and macOS opens a window. No task uses it.
+- `rake replay FILE=...`: play a session of a player again. `replay:record` does it without a window.
+- `rake app`, `rake package:macos`, `package:windows`, `package:linux`: make the packages. `app:release` notarizes.
+- The binary takes `-help`. `-data:<folder>` uses other files for settings, save and logs. `-paused` starts in the menu.
+
+## Skills
+
+- `verify-change`: prove a change. `add-content`: add a sprite, sound, action, text, shader or setting. `release`: make a release.
+
+## Build
+
+- Rake writes `build/<platform>/<config>/build.ninja` with `rakelib/ninja.rb`, and runs Ninja. The flags of each config are in `rakelib/configs.rb`.
+- `src/host/main.c` is the game. All other files of `src` are linked in the game, the tests, the tools and the fuzz targets.
+- `rakelib/layouts.rb` asks Clang for the types, and writes their hashes in `build/generated/layouts.h`. Hot reload, saves and replays compare them.
+- The pinned compiler is Clang 23. Other compilers use the config `portable` with fewer warnings and no sanitizers.
+
+## Layers
+
+- `src/base` imports nothing. `src/shared` imports `base`. `src/game` imports `shared`. `src/view` imports `game` and `shared`.
+- They must not use the engine, SDL or the C library. `rake lint:layers` compiles them for bare ARM64 without system headers, and reads the symbols
+  of the objects. It permits only the functions in `LAYER_SYMBOLS` in `rakelib/lint.rake`.
+- `src/base` is the small runtime of the project: types, guards, arena, slices, variants, ids, cleanup, hash, vectors and math. Add a part only when the code needs it.
+- Time, seeds and memory come from the host. There is no `malloc` in these layers.
+- Do not put changing globals in `shared`, `game` or `view`. The host and the library each have a copy. Use `static const` or a state.
+- The host knows only `Api` in `src/shared/api.h`. It never reads the game state.
+- Random numbers of the rules come from `src/game/random.h`.
+- Use the functions of `src/base/real.h` for `sin`, `cos`, `exp`, `log` and `pow`. The C library gives different results on each system. `-ffp-contract=off` stops
+  fused operations for the same reason.
+- Only `src/engine/audio` knows miniaudio. Game and view send requests with the types of `src/shared`.
+
+## Hot reload
+
+- Debug builds load `build/<platform>/dev/module`. Release builds link `src/module` directly.
+- The states of game and view are separate memory blocks of the host. A changed layout resets only its own state. The log
+  tells which state was kept.
+- A change in `src/shared` can change the API. Then the host refuses the library: build and start again.
+- Old libraries stay loaded, because a state can point to their constants.
+- The view embeds the files in `assets` with `#embed`, so they reload too.
+- The view finds events when it compares the rules with its last copy. Zero or many ticks in a frame are correct.
+
+## Renderer
+
+- `src/engine/renderer` is the base: device, window, frame, capture, textures, buffers and pipelines. It includes only `src/base`.
+- `src/passes` belongs to the game: `passes_draw` is the list of passes. The host calls it, the view only fills `Picture`.
+- `picture_layout` in `src/shared/picture.h` gives the size of the picture. The rules use `CANVAS_SMALLEST`, never the size of the window.
+- `tests/test_layout.c` checks scenes, menu pages and a bot game in all languages: no text over a text, all in the picture and in the atlas.
+
+## HiDPI
+
+- SDL window sizes are pixels on Windows and X11, and points on macOS and Wayland. `src/engine/platform/display.c` converts them. Do not give SDL a size without it.
+- The picture, the swapchain and the layout use real pixels, and read the size in each frame. Do not store it.
+- SDL gives a mouse position in window units. `window_to_canvas` changes it to the canvas.
+- `-display` writes sizes and scales to the log, and exits. A crash report has the last values.
+- Windows reads the DPI awareness from `packaging/windows/game.manifest`, before SDL sets the same one. `build:windows` checks it in the exe.
+
+## Replay
+
+- A session writes `replay-*.dat` in the folder of the player: seed, loaded save, inputs and a state hash each second. The last five stay.
+- All that the rules use must come from the seed, the save and `Input`. If the rules need more at the start, add it to `Session_Header` and increase `SESSION_FORMAT`.
+- After a hot reload the file ends. Make a commit before a test session: a replay without a commit, or from a changed tree, cannot name its rules.
+
+## Private paths
+
+- `rake package:*`, `rake app` and `app:release` stop if a binary or package has the home folder, the project folder or the user name of this computer.
+  A user name with less than 5 characters counts only in a folder path of a user.
+
+## Save and settings
+
+- Before the first release, change `Save` in `src/game/save.h` as you like. Before each release, `rake save:sample` keeps a sample in `src/game/saves`.
+- To change `Save` after a release: copy the old type to `Save_<n>`, increase `SAVE_VERSION`, and add its size and an upgrade procedure to `SAVE_STEPS`.
+  Keep all old steps. `tests/test_shared.c` has an example with three versions.
+- A test loads all samples. It fails if `Save` changed after its sample, or if an old version has no sample.
+- The host writes when `Status.save_revision` changes. The old good file becomes the backup. A save from a newer version is never replaced.
+- The view changes the settings, and the host applies and stores them.
+
+## Pause
+
+- Lost focus, a minimized window, a removed gamepad and a sleep of the computer set `View_Input.interrupted`. The view opens the menu.
+- While `Frame.paused` is true, the game gets no ticks, and effects and music stop. The interface group continues.
+
+## Audio
+
+- SDL is the device. miniaudio has no device and no threads: the SDL callback and the recorder both call `audio_render`.
+- The audio callback holds the lock of the SDL stream. Use the `audio_*` procedures, not miniaudio, in the host.
+- Do not allocate in the callback. A test counts the allocations.
+- miniaudio also has a node graph for effects. Its repository has a reverb node in `extras/nodes/ma_reverb_node`. The template
+  does not use them. Add a node only in `src/engine/audio`.
+- The options of miniaudio change its structures. Set them only in `vendor/include/game_miniaudio.h`, which all files include.
+
+## Crash reports
+
+- `rake crash` shows the nearest symbol before the address. A name can be wrong for a procedure without a symbol.
+- `guard_failed` and a signal handler write the report. In release builds a wrong index or an overflow is a trap instruction, so its report has a signal and no text.
+- ASan has its own signal handler. `smoke:crash` therefore uses the release binary.
+- macOS: the unwinder stops at a fault in a system function. `crash_unix.c` then follows the frame pointers.
+- Release binaries on Linux and Windows have no names. The report has offsets, and `rake crash` finds the names.
+- `rake smoke:windows` tests only assertions. Wine on Rosetta stops at each real fault and trap with "rosetta error". `rake windows:smoke` tests all
+  four crashes, and needs a real Windows. CI must run it with a software Vulkan driver, but CI did not run yet.
+  Also some starts stop with "rosetta error". The task then tries again, at most three times.
+- Only the main thread has a stack for the signal handler. An overflow on another thread gives no report.
+- Do not put a path or the name of the player in a report or a log.
+
+## Traps
+
+- Rake removes `CPATH`, `C_INCLUDE_PATH` and `LIBRARY_PATH`. With them, Clang finds the Homebrew SDL, also with `-nostdlibinc`.
+- The tests use `strict_string_checks=1` for ASan. The game does not: Apple CoreGraphics gives a false report with it.
+- ASan stops the JIT of the software Vulkan driver on Linux. `smoke:linux` therefore uses the config `gpu`: UBSan and GPU validation, without ASan.
+- The memory sanitizer sees all results of SDL as not initialized, because SDL is not built with it. It runs only the tests in `test:msan`.
+- The thread sanitizer does not start in a usual container or on Rosetta. Use a real Linux, macOS, or `--security-opt seccomp=unconfined`.
+- If Ubuntu has `gcc-16` without `g++-16`, Clang 22 and 23 stop with a warning about the GCC folder. Install `g++-16`.
+- The Steam container has its own platform folder, `linux-x86_64-steam`. An SDL that Ubuntu built needs a newer glibc.
+- Test with a debug build. Only the debug device of SDL_GPU finds wrong texture and buffer usage.
+- Slang makes SPIR-V 1.3 at least. This needs Vulkan 1.1, and SDL asks for 1.0 if `create_device` does not set it.
+- `rake build:linux` uses the Steam Runtime 4 SDK, pinned by digest in `packaging/linux/Dockerfile`. On ARM computers it is emulated and slow.
+- SDL_GPU needs the SDL video system, also for `-record`.
+- The colors are not linear. Blending is done on the values of the picture files.
+- A missing entry in an array with `[NAME] = value` is zero, and the compiler says nothing. Use an X list with `ENUM_LIST_IS_COMPLETE`, or a test.
+- The static analyzer does not know `DEFER`. If a function in the same file fills the variable, it can report a leak that is not there. Release that memory by hand.
