@@ -145,7 +145,7 @@ jobs:
         with:
           name: windows-programs
           path: build/windows-x86_64
-      - run: rake windows:vulkan
+      - run: rake windows:register_vulkan
       - run: rake ${{ matrix.task }}
 
   passed:

@@ -13,13 +13,18 @@ VULKAN_DIR = "#{TOOLS_DIR}/vulkan-#{VULKAN_VERSION}-windows-x86_64".freeze
 MESA_VERSION = "26.3.3"
 MESA_CHECKSUM = "13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c"
 MESA_URL = "https://github.com/pal1000/mesa-dist-win/releases/download/#{MESA_VERSION}/mesa3d-#{MESA_VERSION}-release-msvc.7z".freeze
+VULKAN_DRIVERS_KEY = 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers'
 MESA_DIR = "#{TOOLS_DIR}/mesa-#{MESA_VERSION}-windows-x86_64".freeze
+
+def software_driver
+  File.expand_path("#{MESA_DIR}/x64/lvp_icd.x86_64.json")
+end
 
 def software_vulkan
   return {} unless File.directory?(MESA_DIR)
 
   { "PATH" => "#{File.expand_path("#{VULKAN_DIR}/x64")};#{ENV.fetch("PATH")}",
-    "VK_DRIVER_FILES" => File.expand_path("#{MESA_DIR}/x64/lvp_icd.x86_64.json") }
+    "VK_DRIVER_FILES" => software_driver }
 end
 
 def windows_file(compiler)
@@ -60,6 +65,11 @@ namespace :windows do
   task :vulkan do
     install_archive VULKAN_URL, VULKAN_CHECKSUM, VULKAN_DIR, "--strip-components=1"
     install_archive MESA_URL, MESA_CHECKSUM, MESA_DIR
+  end
+
+  desc "Write the software driver in the registry; an administrator needs this, because Vulkan then ignores VK_DRIVER_FILES"
+  task register_vulkan: :vulkan do
+    sh "reg", "add", VULKAN_DRIVERS_KEY, "/v", software_driver.tr("/", "\\"), "/t", "REG_DWORD", "/d", "0", "/f"
   end
 
   desc "Present frames and check all crash reports of the release binary; needs Windows with Vulkan"
