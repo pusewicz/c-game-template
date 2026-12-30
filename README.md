@@ -39,6 +39,39 @@ Do not use the GitHub button "Use this template". It drops the common history, a
 - What is the one special thing?
 - What can be cut?
 
+### Start with Claude Code
+
+Open Claude Code in the folder that holds your projects, and paste this prompt. Claude asks for the names, and does steps 1 to 4.
+
+```text
+Start a new game from the template https://github.com/pusewicz/c-game-template.
+
+1. Ask me for these, and wait for my answers:
+   - the name of the game, the window title and the bundle id
+   - the id: a short name in lowercase for the project folder and for the folder of the player. It must not change after a release
+   - the address of the new, empty Git repository. If I have none, offer to make one with `gh`, and ask if it is private or public
+   - which systems, and which oldest GPU?
+   - how long is one run, and why does a player start a second one?
+   - what must be deterministic, and on one computer or on all?
+   - what is the one special thing?
+   - what can be cut?
+2. Stop if a folder with the name of the id is already here. If not, clone with the full history, and do all later work in the new folder:
+   git clone -o template https://github.com/pusewicz/c-game-template.git <id>
+   cd <id>
+   git remote add origin <address>
+   Do not use the GitHub button "Use this template" and do not make a fork: updates from the template need this history and this remote.
+3. Read CLAUDE.md and README.md fully, and obey CLAUDE.md. Make sure that the tools in "Tools" are installed. If one is missing,
+   show me the command that installs it, and ask before you run it.
+4. Run `rake setup`.
+5. Put the names in game.rb, and remove the `GAME:` comment above them. Keep the version.
+6. Replace README.md with one for the game: its name as the title, my answers as the design, and the commands to set up, run, check and
+   update from the template. Keep LICENSE.
+7. Run `rake game:check` and `rake`. Correct the causes until both pass. Do not remove a check or a warning.
+8. Show me the changes. Ask before you commit, and ask before you run `git push -u origin main`.
+9. Show me the list of `rake game:todo`, and recommend which part to do first. Do not start on these parts.
+   Tell me to open a new Claude Code session in the new folder, because its hooks and skills load only there.
+```
+
 ## Play
 
 | | Keyboard | Gamepad |
