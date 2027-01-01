@@ -3,6 +3,7 @@ Checks: >
   clang-analyzer-*,
   bugprone-*,
   misc-include-cleaner,
+  clang-diagnostic-*,
   -bugprone-easily-swappable-parameters,
   -bugprone-multi-level-implicit-pointer-conversion,
   -bugprone-signed-bitwise,

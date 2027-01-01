@@ -120,18 +120,30 @@ def forbidden_includes(folder, text)
   end
 end
 
+def selected_files(paths)
+  ENV.key?("FILES") ? paths.to_a & ENV["FILES"].split(File::PATH_SEPARATOR) : paths.to_a
+end
+
 desc "Run all static checks"
 task lint: %w[lint:format lint:types lint:safety lint:layers lint:tidy]
 
 namespace :lint do
+  task :ready do
+    abort "Run `rake setup`: #{missing_tools.join(", ")} is missing" if missing_tools.any?
+    %w[clang clang-format clang-query clang-tidy llvm-nm].each { |tool| llvm(tool) }
+  end
+
   task :format do
-    output, status = Open3.capture2e(llvm("clang-format"), "--dry-run", "--Werror", *C_SOURCES)
+    paths = selected_files(C_SOURCES)
+    next if paths.empty?
+
+    output, status = Open3.capture2e(llvm("clang-format"), "--dry-run", "--Werror", *paths)
     abort "Run `rake fmt`. Not formatted:\n  #{output.scan(/^([^:\n]+):\d+:\d+: error/).flatten.uniq.join("\n  ")}" unless status.success?
   end
 
   desc "Fail if the code does not use the names of src/base/types.h"
   task :types do
-    found = FileList["{src,tests,tools,fuzz}/**/*.{c,h}"].exclude(BASE_TYPES).filter_map do |path|
+    found = selected_files(FileList["{src,tests,tools,fuzz}/**/*.{c,h}"].exclude(BASE_TYPES)).filter_map do |path|
       names = long_type_names(File.read(path))
       "#{path}: #{names.join(", ")}" if names.any?
     end
@@ -154,14 +166,14 @@ namespace :lint do
 
   desc "Fail if the code calculates pointers, ignores results, reads a variant without a check or uses unchecked C functions"
   task safety: :compdb do
-    paths = FileList["{src,tools}/**/*.c"].exclude("src/**/*_windows.c").to_a
+    paths = selected_files(FileList["{src,tools}/**/*.c"].exclude("src/**/*_windows.c"))
     errors = in_parallel(paths) { |path| safety_errors(path, "-p", BUILD_DIR) }.flatten.uniq
     abort "The code breaks the safety rules:\n  #{errors.join("\n  ")}" if errors.any?
   end
 
   desc "Run clang-tidy on all sources"
   task tidy: :compdb do
-    paths = FileList["{src,tests,tools,fuzz}/**/*.{c,h}"].exclude("src/**/*_windows.c").to_a
+    paths = selected_files(FileList["{src,tests,tools,fuzz}/**/*.{c,h}"].exclude("src/**/*_windows.c"))
     results = in_parallel(paths) { |path| Open3.capture2e(llvm("clang-tidy"), "--quiet", "--warnings-as-errors=*", "-p", BUILD_DIR, path) }
     failed = results.reject { |_, status| status.success? }
     abort "clang-tidy found problems:\n#{failed.map(&:first).join}" if failed.any?
@@ -169,9 +181,10 @@ namespace :lint do
   end
 end
 
-desc "Format the C sources"
+desc "Format the C sources, or only FILES=a.c:b.h"
 task :fmt do
-  sh llvm("clang-format"), "-i", *C_SOURCES
+  paths = selected_files(C_SOURCES)
+  sh llvm("clang-format"), "-i", *paths if paths.any?
 end
 
 desc "The gate: everything that must pass before work is done"

@@ -1,0 +1,88 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "digest"
+require "fileutils"
+require "json"
+require "open3"
+
+ROOT = File.realpath("../..", __dir__)
+STATE_DIR = "build/hooks"
+MANY_FILES_TOOLS = %w[replace_in_files rename_symbol safe_delete_symbol].freeze
+
+def changed_sources
+  output, status = Open3.capture2("git", "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", "*.c", "*.h")
+  status.success? ? output.split("\0").map { |line| line[3..] }.sort : []
+end
+
+def edited_sources(input)
+  return changed_sources if input["tool_name"].to_s.end_with?(*MANY_FILES_TOOLS)
+
+  path = input.fetch("tool_input", {}).values_at("file_path", "relative_path").compact.first.to_s
+  return [] unless path.end_with?(".c", ".h") && File.file?(path)
+
+  path = File.realpath(path)
+  path.start_with?("#{ROOT}/") ? [path.delete_prefix("#{ROOT}/")] : []
+end
+
+def sources_digest
+  commit, = Open3.capture2("git", "rev-parse", "HEAD")
+  contents = changed_sources.map { |path| [path, File.file?(path) ? Digest::SHA256.file(path).hexdigest : "deleted"] }
+  Digest::SHA256.hexdigest(JSON.generate([commit, contents]))
+end
+
+def rake(*arguments)
+  output, status = Open3.capture2e("rake", "--silent", *arguments)
+  [output, status.success?]
+rescue Errno::ENOENT
+  ["Rake is not installed. README.md lists the tools", false]
+end
+
+def tell_user(text)
+  puts JSON.generate(systemMessage: text.strip)
+  exit
+end
+
+def return_to_claude(text)
+  warn text
+  exit 2
+end
+
+def check_edit(input)
+  files = edited_sources(input).select { |path| File.file?(path) }
+  return if files.empty?
+
+  selection = "FILES=#{files.join(File::PATH_SEPARATOR)}"
+  output, ready = rake("fmt", "lint:ready", selection)
+  tell_user("The C check did not run:\n#{output}") unless ready
+  output, passed = rake("lint:tidy", "lint:types", "lint:safety", selection)
+  return_to_claude("The edit leaves problems. Correct them, or finish the other edits that they need:\n#{output}") unless passed
+end
+
+def check_end(input, state)
+  return if File.exist?(state) && File.read(state) == sources_digest
+
+  output, ready = rake("lint:ready")
+  tell_user("The C check did not run:\n#{output}") unless ready
+  output, passed = rake("lint")
+  if passed
+    File.write(state, sources_digest)
+  elsif input["stop_hook_active"]
+    tell_user("`rake lint` still fails:\n#{output}")
+  else
+    return_to_claude("C files changed and `rake lint` fails. Correct this before you finish:\n#{output}")
+  end
+end
+
+input = JSON.parse($stdin.read)
+Dir.chdir(ROOT)
+FileUtils.mkdir_p(STATE_DIR)
+state = "#{STATE_DIR}/#{File.basename(input.fetch("session_id", "none"))}"
+File.open("#{STATE_DIR}/lock", "w") do |lock|
+  lock.flock(File::LOCK_EX)
+  case input["hook_event_name"]
+  when "UserPromptSubmit" then File.write(state, sources_digest)
+  when "PostToolUse" then check_edit(input)
+  when "Stop" then check_end(input, state)
+  end
+end

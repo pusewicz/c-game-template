@@ -15,7 +15,7 @@ def run_test_programs(config, tests)
 end
 
 desc "Run the tests with ASan and UBSan, and the proofs of the checks"
-task test: %w[test:dev test:layouts test:layers test:includes test:types test:safety test:private]
+task test: %w[test:dev test:layouts test:layers test:includes test:types test:safety test:private test:hooks]
 
 namespace :test do
   task(:dev) { run_tests :dev }
@@ -109,6 +109,24 @@ namespace :test do
     permitted = %w[shared/picture.h engine/renderer/renderer.h game_info.h].map { |path| "#include \"#{path}\"\n" }.join
     abort "The check refuses a permitted include" if forbidden_includes("src/passes", permitted).any?
     puts "The check refuses #{refused.size} includes of the renderer base and the passes"
+  end
+
+  desc "Prove that the commit hook is found from each worktree, and that a hook of another folder is refused"
+  task :hooks do
+    Dir.mktmpdir do |directory|
+      main = "#{File.realpath(directory)}/main"
+      other = "#{File.realpath(directory)}/other"
+      sh "git", "init", "--quiet", main
+      sh "git", "-C", main, "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
+         "-c", "core.hooksPath=/dev/null", "commit", "--quiet", "--allow-empty", "-m", "start"
+      sh "git", "-C", main, "worktree", "add", "--quiet", "--detach", other
+      wrong = [main, other].flat_map do |place|
+        permitted = [HOOKS_PATH, "#{main}/#{HOOKS_PATH}", "#{other}/#{HOOKS_PATH}"].reject { |path| own_hooks_path?(path, place) }
+        permitted + ["", "hooks", "#{directory}/#{HOOKS_PATH}"].select { |path| own_hooks_path?(path, place) }
+      end
+      abort "The check of core.hooksPath is wrong for: #{wrong.map(&:inspect).join(", ")}" if wrong.any?
+    end
+    puts "The commit hook is found from each worktree"
   end
 
   desc "Prove that the check for type names finds the long names"
