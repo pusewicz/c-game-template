@@ -34,7 +34,7 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 
 ## Commands
 
-- `rake setup`: install the pinned SDL, miniaudio and `slangc`. Do this first.
+- `rake setup`: install the pinned SDL, miniaudio and `slangc`. Do this first. It does not build SDL if the system has the same or a newer one.
 - `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
   Ruby 3.3, which the Steam container has. Do not use newer syntax: RuboCop does not find it.
@@ -63,6 +63,8 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 
 - Rake writes `build/<platform>/<config>/build.ninja` with `rakelib/ninja.rb`, and runs Ninja. The flags of each config are in `rakelib/configs.rb`.
 - `src/host/main.c` is the game. All other files of `src` are linked in the game, the tests, the tools and the fuzz targets.
+- `sdl_for` in `rakelib/sdl.rake` chooses SDL. Configs with `pinned_sdl` (release), other platforms and the CI use the pinned static SDL. Other configs
+  use the shared SDL of the system, if `pkg-config` finds the pinned version or newer. `SDL=pinned` stops this.
 - `rakelib/layouts.rb` asks Clang for the types, and writes their hashes in `build/generated/layouts.h`. Hot reload, saves and replays compare them.
 - The pinned compiler is Clang 23. Other compilers use the config `portable` with fewer warnings and no sanitizers.
 
@@ -160,6 +162,7 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 ## Traps
 
 - Rake removes `CPATH`, `C_INCLUDE_PATH` and `LIBRARY_PATH`. With them, Clang finds the Homebrew SDL, also with `-nostdlibinc`.
+- A newer SDL of the system has functions that the pinned SDL does not have. `rake` does not find their use. `rake check` and the CI do.
 - The tests use `strict_string_checks=1` for ASan. The game does not: Apple CoreGraphics gives a false report with it.
 - ASan stops the JIT of the software Vulkan driver on Linux. `smoke:linux` therefore uses the config `gpu`: UBSan and GPU validation, without ASan.
 - The memory sanitizer sees all results of SDL as not initialized, because SDL is not built with it. It runs only the tests in `test:msan`.

@@ -22,7 +22,7 @@ CONFIGS = {
   msan:     { opt: "-O1", global: "memory", skip: NEEDS_SDL + READS_SDL_RESULTS },
   fuzz:     { opt: "-O1", global: "address,fuzzer-no-link", checks: UBSAN, fuzz: true },
   portable: { opt: "-O2", portable: true },
-  release:  { opt: "-O2 #{HARDEN} #{SECTIONS}", checks: TRAPS, trap: true, small: true }
+  release:  { opt: "-O2 #{HARDEN} #{SECTIONS}", checks: TRAPS, trap: true, small: true, pinned_sdl: true }
 }.freeze
 
 DETERMINISTIC = "-ffp-contract=off -fno-math-errno -fno-fast-math"

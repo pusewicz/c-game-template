@@ -37,20 +37,83 @@ def sdl_build_commands(platform)
   ]
 end
 
-def sdl_system_libraries(platform)
-  File.read("#{sdl_directory(platform)}/lib/pkgconfig/sdl3.pc")[/^Libs:.*?-lSDL3(.*)$/, 1].split
+def pinned_sdl(platform)
+  directory = sdl_directory(platform)
+  library = "#{directory}/lib/libSDL3.a"
+  unless File.exist?(library)
+    abort "#{library} is missing" unless platform == HOST_PLATFORM
+    Rake::Task["sdl:install"].invoke
+  end
+  system_libraries = File.read("#{directory}/lib/pkgconfig/sdl3.pc")[/^Libs:.*?-lSDL3(.*)$/, 1].split
+  { include: "#{directory}/include", libraries: [library, *system_libraries], version: "" }
 end
 
-def sdl_libraries(platform)
-  library = "#{sdl_directory(platform)}/lib/libSDL3.a"
-  abort "#{library} is missing. Run `rake sdl:install`" unless File.exist?(library)
+def pkg_config(*arguments)
+  output, _, status = Open3.capture3("pkg-config", *arguments, "sdl3")
+  output.strip if status.success?
+rescue Errno::ENOENT
+  nil
+end
 
-  [library, *sdl_system_libraries(platform)]
+def find_system_sdl
+  return if ENV["SDL"] == "pinned" || HOST_OS == :windows || "#{HOST_OS}-#{HOST_CPU}" != HOST_PLATFORM
+  return unless pkg_config("--atleast-version=#{SDL_VERSION}")
+
+  headers = "#{pkg_config("--variable=includedir")}/SDL3"
+  directory = pkg_config("--variable=libdir")
+  library = "#{directory}/libSDL3#{NinjaFile::SYSTEMS.fetch(HOST_OS).fetch(:extension)}"
+  return unless File.exist?("#{headers}/SDL.h") && File.exist?(library)
+
+  libraries = [library, "-Wl,-rpath,#{directory}", "-lm", *system_sdl_target(library)]
+  { headers:, library:, libraries:, number: pkg_config("--modversion") }
+end
+
+def system_sdl
+  @system_sdl ||= [find_system_sdl]
+  @system_sdl.first
+end
+
+def system_sdl_target(library)
+  return [] unless HOST_OS == :macos
+
+  output, status = Open3.capture2("otool", "-l", library)
+  abort "otool failed for #{library}" unless status.success?
+  version = output[/^\s*minos (\S+)/, 1]
+  return [] if version.nil? || Gem::Version.new(version) <= Gem::Version.new(MACOS_MINIMUM_VERSION)
+
+  ["-mmacosx-version-min=#{version}"]
+end
+
+def link_system_headers(headers)
+  include = "#{HOST_BUILD_DIR}/system-sdl/include"
+  link = "#{include}/SDL3"
+  return include if File.symlink?(link) && File.readlink(link) == headers
+
+  mkdir_p include, verbose: false
+  rm_f link, verbose: false
+  ln_s headers, link, verbose: false
+  include
+end
+
+def sdl_for(config, platform)
+  found = system_sdl if platform == HOST_PLATFORM && !CONFIGS.fetch(config)[:pinned_sdl]
+  return pinned_sdl(platform) unless found
+
+  { include: link_system_headers(found[:headers]), libraries: found[:libraries],
+    version: "SDL #{found[:number]} #{File.realpath(found[:library])}\n" }
 end
 
 namespace :sdl do
   desc "Build the pinned static SDL #{SDL_VERSION}"
   task :install do
     sdl_build_commands(HOST_PLATFORM).each { |command| sh(*command) }
+  end
+
+  task :setup do
+    if system_sdl
+      puts "Development builds use SDL #{system_sdl[:number]} of the system. The first release build makes the pinned SDL #{SDL_VERSION}"
+    else
+      Rake::Task["sdl:install"].invoke
+    end
   end
 end

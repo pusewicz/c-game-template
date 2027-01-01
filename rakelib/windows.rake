@@ -29,9 +29,10 @@ end
 
 def windows_file(compiler)
   command = WINDOWS_COMPILERS.fetch(compiler).fetch(:command)
+  sdl = sdl_for(:portable, WINDOWS_PLATFORM)
   NinjaFile.new(:portable, platform: WINDOWS_PLATFORM, clang: command, toolchain: "#{command}\n", game: GAME.fetch(:id),
-                           libraries: sdl_libraries(WINDOWS_PLATFORM), variant: "compiler-#{compiler}",
-                           includes: ["#{sdl_directory(WINDOWS_PLATFORM)}/include", MINIAUDIO_SOURCE_DIR]).tap(&:write)
+                           libraries: sdl[:libraries], variant: "compiler-#{compiler}",
+                           includes: [sdl[:include], MINIAUDIO_SOURCE_DIR]).tap(&:write)
 end
 
 def run_windows_program(*command)
