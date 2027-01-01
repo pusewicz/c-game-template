@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "digest"
+
 SDL_VERSION = "3.4.22"
 SDL_CHECKSUM = "60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427"
 SDL_URL = "https://github.com/libsdl-org/SDL/releases/download/release-#{SDL_VERSION}/SDL3-#{SDL_VERSION}.tar.gz".freeze
@@ -20,7 +22,8 @@ SDL_PLATFORM_FLAGS = {
 }.freeze
 
 def sdl_directory(platform)
-  "#{TOOLS_DIR}/sdl-#{SDL_VERSION}-#{platform}"
+  options = [SDL_CHECKSUM, *SDL_CMAKE_FLAGS, *SDL_PLATFORM_FLAGS.fetch(platform_system(platform))]
+  "#{TOOLS_DIR}/sdl-#{SDL_VERSION}-#{platform}-#{Digest::SHA256.hexdigest(options.join("\n"))[0, 8]}"
 end
 
 def sdl_source
@@ -28,13 +31,25 @@ def sdl_source
   SDL_SOURCE_DIR
 end
 
-def sdl_build_commands(platform)
+def sdl_build_commands(platform, prefix)
   work = "#{BUILD_DIR}/work/sdl-#{platform}"
   [
-    ["cmake", "-S", sdl_source, "-B", work, "-G", "Ninja", *SDL_CMAKE_FLAGS, *SDL_PLATFORM_FLAGS.fetch(platform_system(platform))],
+    ["cmake", "--fresh", "-S", sdl_source, "-B", work, "-G", "Ninja", *SDL_CMAKE_FLAGS, *SDL_PLATFORM_FLAGS.fetch(platform_system(platform))],
     ["cmake", "--build", work],
-    ["cmake", "--install", work, "--prefix", sdl_directory(platform)]
+    ["cmake", "--install", work, "--prefix", prefix]
   ]
+end
+
+def install_sdl(platform, run)
+  lock_tools do
+    target = sdl_directory(platform)
+    next if File.directory?(target)
+
+    staged = "#{target}.staged"
+    rm_rf staged, verbose: false
+    sdl_build_commands(platform, staged).each(&run)
+    mv staged, target, verbose: false
+  end
 end
 
 def pinned_sdl(platform)
@@ -106,7 +121,7 @@ end
 namespace :sdl do
   desc "Build the pinned static SDL #{SDL_VERSION}"
   task :install do
-    sdl_build_commands(HOST_PLATFORM).each { |command| sh(*command) }
+    install_sdl(HOST_PLATFORM, ->(command) { sh(*command) })
   end
 
   task :setup do

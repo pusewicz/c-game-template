@@ -13,7 +13,7 @@ AllCops:
   SuggestExtensions: false
   Include:
     - .githooks/pre-commit
-    - .claude/hooks/format-c
+    - .claude/hooks/check-c
     - .claude/hooks/check-setup
   Exclude:
     - build/**/*

@@ -7,6 +7,13 @@ def git_output(*arguments)
   status.success? ? output.strip : ""
 end
 
+def own_hooks_path?(path, directory = Dir.pwd)
+  return false if path.empty?
+
+  worktrees = git_output("-C", directory, "worktree", "list", "--porcelain").scan(/^worktree (.+)$/).flatten
+  worktrees.any? { |worktree| File.expand_path(path, directory) == File.join(worktree, HOOKS_PATH) }
+end
+
 namespace :commit do
   task check: %w[lint:format lint:types lint:layers]
 end
@@ -19,12 +26,12 @@ namespace :hooks do
     current = git_output("config", "--get", "core.hooksPath")
     next if current == HOOKS_PATH
 
-    unless current.empty?
+    unless current.empty? || own_hooks_path?(current)
       abort "core.hooksPath is already #{current}. To use the hooks of this repository, run `git config --local core.hooksPath #{HOOKS_PATH}`"
     end
 
     own = FileList["#{git_output("rev-parse", "--git-common-dir")}/hooks/*"].exclude(/\.sample$/)
-    abort "This repository already has hooks: #{own.join(", ")}. Move them to #{HOOKS_PATH} first" if own.any?
+    abort "This repository already has hooks: #{own.join(", ")}. Move them to #{HOOKS_PATH} first" if current.empty? && own.any?
 
     sh "git", "config", "--local", "core.hooksPath", HOOKS_PATH
   end

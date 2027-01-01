@@ -10,11 +10,15 @@ def template_itself?
   git_output("config", "--get", "remote.origin.url").delete_suffix(".git").end_with?("/#{TEMPLATE_REPOSITORY}", ":#{TEMPLATE_REPOSITORY}")
 end
 
+def missing_tools
+  [SLANG_DIR, *(sdl_directory(HOST_PLATFORM) unless system_sdl), MINIAUDIO_SOURCE_DIR].reject { |path| Dir.exist?(path) }
+end
+
 def tool_gaps
-  missing = [SLANG_DIR, *(sdl_directory(HOST_PLATFORM) unless system_sdl), MINIAUDIO_SOURCE_DIR].reject { |path| Dir.exist?(path) }
+  missing = missing_tools
   gaps = []
   gaps << "Run `rake setup`: #{missing.join(", ")} is missing" if missing.any?
-  gaps << "Run `rake hooks:install`: the commit hook is not active" if git_output("config", "--get", "core.hooksPath") != HOOKS_PATH
+  gaps << "Run `rake hooks:install`: the commit hook is not active" unless own_hooks_path?(git_output("config", "--get", "core.hooksPath"))
   gaps
 end
 

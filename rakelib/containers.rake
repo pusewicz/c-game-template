@@ -23,8 +23,13 @@ def container_user(command)
   ["--user", "#{Process.uid}:#{Process.gid}", "--env", "HOME=/tmp"]
 end
 
+def container_volumes
+  shared = File.symlink?(TOOLS_DIR) ? [File.readlink(TOOLS_DIR)] : []
+  ["#{Dir.pwd}:/game", *shared.map { |path| "#{path}:#{path}" }].flat_map { |volume| ["--volume", volume] }
+end
+
 def container_command(system, *command)
-  ["docker", "run", "--rm", "--init", *container_platform(system), *container_user(command), "--volume", "#{Dir.pwd}:/game",
+  ["docker", "run", "--rm", "--init", *container_platform(system), *container_user(command), *container_volumes,
    "--env", "GAME_COMMIT=#{game_commit}", "--env", "GENERATED=ready", *(["--env", "HOST_PLATFORM=#{LINUX_PLATFORM}"] if system == :linux),
    "--env", "SDL_AUDIO_DRIVER=dummy", container_image(system), *command]
 end
@@ -62,9 +67,7 @@ def build_container(system, directory)
 end
 
 def install_in_container(system, platform)
-  return if File.directory?(sdl_directory(platform))
-
-  sdl_build_commands(platform).each { |command| run_in_container system, *command }
+  install_sdl(platform, ->(command) { run_in_container system, *command })
 end
 
 def check_windows_manifest

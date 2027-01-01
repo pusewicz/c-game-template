@@ -102,7 +102,7 @@ The menu changes the volumes, full screen, the language, and the keys and button
 | `src/engine` | `platform`, `renderer`, `audio`, `storage`, `diagnostics`, `hot_reload`, `recorder` |
 | `tests`, `fuzz`, `doctor` | test programs, fuzz targets, and planted bugs that prove that the tools work |
 | `tools`, `packaging`, `rakelib` | small tools for checks, package files, Rake tasks |
-| `.claude`, `.githooks` | skills, a setup hook and a format hook for Claude Code, and the commit hook |
+| `.claude`, `.githooks` | skills, a setup hook and a check of C edits for Claude Code, and the commit hook |
 
 A usual game changes only `game.rb`, `README.md`, `references`, `assets`, `src/game`, `src/view`, `src/passes`, `src/shared/picture.h` and the tests of game and view. `rake -T` lists all tasks.
 

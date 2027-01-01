@@ -40,8 +40,9 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
   Ruby 3.3, which the Steam container has. Do not use newer syntax: RuboCop does not find it.
 - `rake doctor`: prove that the sanitizers and warnings find planted bugs on this computer. `rake fuzz` and `rake leaks`: fuzz the parsers, and look for leaks.
 - `rake test:compiler COMPILER=gcc-16`: use another compiler. `rake windows:programs windows:test`: the tests for Windows, from Clang and GCC.
+- `rake fmt lint:tidy lint:types lint:safety FILES=a.c:b.h`: format and check only these files.
 - `rake compdb`: write `build/compile_commands.json` for clangd. Use the clangd of LLVM 23, not the one of Xcode or Swift.
-- `rake lint:tidy` checks sources and headers, also for includes that are not used. `src/**/*_windows.c` is checked only by the Windows compilers.
+- `rake lint:tidy` checks sources and headers, also for includes that are not used and for compiler warnings. `src/**/*_windows.c` is checked only by the Windows compilers.
 - `rake run`: hot reload. `rake run:release`: full speed.
 - `rake shot SEED=7 AT=4`: save a picture without a window. The same seed and time give the same bytes.
 - `rake record SEED=7 SECONDS=10`: save a video with sound. Without ffmpeg it fails, but `sound.wav` is complete. A shot also saves `sound.wav`, and needs no ffmpeg.
@@ -54,6 +55,15 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 - `rake replay FILE=...`: play a session of a player again. `replay:record` does it without a window.
 - `rake app`, `rake package:macos`, `package:windows`, `package:linux`: make the packages. `app:release` notarizes.
 - The binary takes `-help`. `-data:<folder>` uses other files for settings, save and logs. `-paused` starts in the menu.
+
+## Hooks
+
+- `.claude/hooks/check-c` formats and checks each C file after an edit by Claude Code or Serena. If C files changed since the prompt, also from a shell
+  command, it runs `rake lint` before Claude finishes. A second failure only warns the user.
+- For another edit tool, add its name to the matcher in `.claude/settings.json`. If it changes many files, add it also to `MANY_FILES_TOOLS`.
+- `core.hooksPath` is relative, so each Git worktree uses its own `.githooks`. An absolute path to `.githooks` of a worktree of this repository also counts.
+- In a Git worktree, `.tools` is a link to the one of the main checkout. Rake makes it, if the worktree has no `.tools`. All worktrees use one `rake setup`.
+  A folder in `.tools` has the version in its name, and SDL also a hash of its build flags. Never change a folder there: another worktree can use it.
 
 ## Skills
 
