@@ -33,17 +33,17 @@ There is no Rake task for the upload. The owner needs an app id, one depot for e
 
 - Start the downloaded package on macOS, Windows and Linux. Not from the folder where it was built.
 - Sound, full screen, two displays, and the change of the display scale.
-- One Xbox, one PlayStation and one Nintendo gamepad: prompts, new buttons in the menu, removal during a game.
+- One Xbox, one PlayStation and one Nintendo gamepad: prompts, new buttons in `settings.txt`, removal during a game.
 - Sleep and wake, lost focus, minimized window: the game pauses and has no large step.
 - A save and settings from the last released version.
-- Play one game to the end in each language.
+- Play one game to the end.
 
 ## Nobody has tested
 
 - Signing with a real Developer ID, notarization and stapling.
 - An upload to Steam.
-- The Windows version on a real GPU and a real desktop.
-- The Linux version on a real GPU and a real desktop. A software driver ran it.
+- The Windows version on a real desktop.
+- The Linux version on a real desktop.
 
 When a step has been done with success, remove it from this list.
 

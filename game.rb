@@ -11,8 +11,7 @@ GAME = {
 
 # GAME: replace the scenes with moments that show the most of your game, then run `rake reference:update`.
 REFERENCE_SCENES = {
-  "play" => %w[-seed:7 -from:8],
-  "menu" => %w[-seed:7 -paused]
+  "play" => %w[-seed:7 -seconds:8]
 }.freeze
 
 SPEED_LIMITS = { "rules" => 5.0, "frame" => 5.0 }.freeze

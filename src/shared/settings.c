@@ -10,7 +10,7 @@ Settings settings_default(void) {
 }
 
 bool settings_equal(Settings const *a, Settings const *b) {
-  bool equal = a->full_screen == b->full_screen && a->language == b->language;
+  bool equal = a->full_screen == b->full_screen;
   for (int volume = 0; volume < VOLUME_COUNT; volume++) {
     equal = equal && a->volumes[volume] == b->volumes[volume];
   }

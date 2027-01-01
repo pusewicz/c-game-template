@@ -3,8 +3,7 @@
 #include "base/types.h"
 
 static constexpr usize ARENA_SIZE = (usize)64 * 1024 * 1024;
-static constexpr u32 HIDDEN_WAIT_MS = 10;
-static constexpr u64 FRAME_LIMIT_TIMEOUT = 30 * (u64)SDL_NS_PER_SECOND;
+static constexpr u64 FRAME_TIME = (u64)SDL_NS_PER_SECOND / TICKS_PER_SECOND;
 
 App *app_create(void) {
   App *app = SDL_calloc(1, sizeof *app);
@@ -23,9 +22,7 @@ void app_free(App *app) {
 }
 
 bool app_load_assets(App *app) {
-  Assets const *assets = &app->module.api.assets;
-  return passes_load(&app->passes, &app->renderer, assets->picture) &&
-         audio_set_sounds(&app->audio, assets->sounds);
+  return audio_set_sounds(&app->audio, app->module.api.assets.sounds);
 }
 
 void app_apply_settings(App *app, Window *window) {
@@ -47,12 +44,6 @@ void app_apply_settings(App *app, Window *window) {
   window_set_bindings(window, &app->settings);
 }
 
-bool app_opens_menu(App *app) {
-  bool const open = app->options.paused && !app->menu_opened;
-  app->menu_opened |= open;
-  return open;
-}
-
 [[nodiscard]] static bool start_game(App *app) {
   if (app->replay.loaded) {
     app->user_data.save_locked = true;
@@ -71,15 +62,10 @@ bool app_start(void *user_data, Window *window) {
   App *app = user_data;
   app->started = SDL_GetTicksNS();
   app->last_frame = app->started;
-  if (!module_init(&app->module, app->library_name, app->options.seed) ||
-      !renderer_init(&app->renderer, window->handle) ||
-      !passes_init(&app->passes, &app->renderer)) {
+  if (!module_init(&app->module, app->library_name, app->options.seed)) {
     return false;
   }
-  char driver[CRASH_FACT_TEXT_SIZE];
-  renderer_driver(&app->renderer, sizeof driver, driver);
-  add_fact("GPU", renderer_gpu(&app->renderer));
-  add_fact("Driver", driver);
+  add_fact("Video", SDL_GetCurrentVideoDriver());
   if (!audio_init(&app->audio, nullptr)) {
     return false;
   }
@@ -102,17 +88,10 @@ bool app_start(void *user_data, Window *window) {
   return true;
 }
 
-void app_destroy_renderer(App *app) {
-  renderer_wait(&app->renderer);
-  passes_destroy(&app->passes, &app->renderer);
-  renderer_destroy(&app->renderer);
-}
-
 void app_stop(void *user_data) {
   App *app = user_data;
   session_close(&app->session, SESSION_END);
   audio_destroy(&app->audio);
-  app_destroy_renderer(app);
   module_destroy(&app->module);
 }
 
@@ -133,8 +112,7 @@ void app_stop(void *user_data) {
   return true;
 }
 
-void app_update(App *app, Window_Input const *input, Prompts const *prompts, f64 seconds,
-                Picture_Layout layout) {
+void app_update(App *app, Window_Input const *input, Prompts const *prompts, f64 seconds) {
   Module *m = &app->module;
   if (!app->frame.paused && !input->interrupted) {
     int const ticks = clock_advance(&app->clock, seconds, input->input.pressed);
@@ -154,7 +132,7 @@ void app_update(App *app, Window_Input const *input, Prompts const *prompts, f64
   };
   static_assert(sizeof view_input.prompts == sizeof prompts->prompts);
   SDL_memcpy(view_input.prompts, prompts->prompts, sizeof view_input.prompts);
-  frame_clear(&app->frame, layout);
+  frame_clear(&app->frame);
   m->api.view_update(m->view, m->game, &view_input, &app->settings, &app->frame);
   bool const paused[SOUND_GROUP_COUNT] = {
       [SOUND_EFFECTS] = app->frame.paused,
@@ -188,43 +166,19 @@ static void store_game(App *app) {
   }
 }
 
-static void present(App *app, Window *window) {
-  if (!window_is_visible(window)) {
-    SDL_Delay(HIDDEN_WAIT_MS);
-    return;
-  }
-  Target target;
-  switch (window_begin(&app->renderer, &target)) {
-  case TARGET_READY: {
-    bool const drawn = passes_draw(&app->passes, &app->renderer, &target, &app->frame.picture);
-    if (window_end(&target) && drawn) {
-      app->presented_frames += 1;
-    } else {
-      window_quit(window, true);
-    }
-    break;
-  }
-  case TARGET_SKIPPED:
-    SDL_Delay(HIDDEN_WAIT_MS);
-    break;
-  case TARGET_FAILED:
-    window_quit(window, true);
-    break;
+static void wait_for_next_frame(App const *app) {
+  u64 const now = SDL_GetTicksNS();
+  u64 const next = app->last_frame + FRAME_TIME;
+  if (now < next) {
+    SDL_DelayNS(next - now);
   }
 }
 
 static void check_frame_limit(App *app, Window *window) {
-  if (app->options.frames <= 0 || window->quit_requested) {
-    return;
-  }
-  if (app->presented_frames >= app->options.frames) {
-    SDL_Log("Presented %d frames", app->presented_frames);
+  app->frames += 1;
+  if (app->frames == app->options.frames) {
+    SDL_Log("Ran %d frames", app->frames);
     window_quit(window, false);
-  } else if (SDL_GetTicksNS() - app->started > FRAME_LIMIT_TIMEOUT) {
-    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                 "Presented only %d of %d frames. A locked or sleeping display presents none",
-                 app->presented_frames, app->options.frames);
-    window_quit(window, true);
   }
 }
 
@@ -253,13 +207,11 @@ static void update_from_window(App *app, Window *window) {
 
   Window_Input input = window_take_input(window);
   bool const slept = clock_slept(&app->clock, wall);
-  if (slept || app_opens_menu(app)) {
-    input.interrupted = true;
-  }
+  input.interrupted |= slept;
   take_window_changes(app, window, &input);
   Settings const previous = app->settings;
   Prompts const prompts = window_prompts(window);
-  app_update(app, &input, &prompts, seconds, picture_layout(window_size(window), PICTURE_KIND));
+  app_update(app, &input, &prompts, seconds);
   if (!settings_equal(&app->settings, &previous)) {
     app_apply_settings(app, window);
     if (app->settings.full_screen != previous.full_screen) {
@@ -284,10 +236,10 @@ void app_frame(void *user_data, Window *window) {
   }
   audio_set_output_active(&app->audio, !window_is_away(window));
   store_game(app);
-  present(app, window);
   display_update(app, window);
   check_frame_limit(app, window);
   if (app->replay.end != REPLAY_RUNNING) {
     window_quit(window, !replay_report(&app->replay));
   }
+  wait_for_next_frame(app);
 }

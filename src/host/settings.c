@@ -42,18 +42,6 @@ static char const *action_name(Action action) {
   unreachable();
 }
 
-static char const *language_name(Language language) {
-  switch (language) {
-  case LANGUAGE_ENGLISH:
-    return "English";
-  case LANGUAGE_GERMAN:
-    return "German";
-  case LANGUAGE_COUNT:
-    break;
-  }
-  unreachable();
-}
-
 static Settings_Entry number_entry(char const *group, char const *name, int *number, int limit) {
   Settings_Entry entry = {.kind = ENTRY_NUMBER, .as.number = {limit, number}};
   SDL_snprintf(entry.name, sizeof entry.name, "%s.%s", group, name);
@@ -70,9 +58,6 @@ Settings_Entries settings_entries(Settings *settings) {
   }
   result.entries[count] = (Settings_Entry){
       .name = "full_screen", .kind = ENTRY_SWITCH, .as.flag = &settings->full_screen};
-  count += 1;
-  result.entries[count] = (Settings_Entry){
-      .name = "language", .kind = ENTRY_LANGUAGE, .as.language = &settings->language};
   count += 1;
   for (int action = 0; action < ACTION_COUNT; action++) {
     char const *name = action_name((Action)action);
@@ -99,9 +84,6 @@ void settings_format(Settings const *settings, char text[SETTINGS_TEXT_SIZE]) {
       break;
     case ENTRY_SWITCH:
       value = **variant_get(entry, ENTRY_SWITCH, flag) ? "true" : "false";
-      break;
-    case ENTRY_LANGUAGE:
-      value = language_name(**variant_get(entry, ENTRY_LANGUAGE, language));
       break;
     }
     SDL_strlcat(text, entry->name, SETTINGS_TEXT_SIZE);
@@ -168,16 +150,6 @@ static Chars take_until(Chars *rest, char letter) {
   return true;
 }
 
-[[nodiscard]] static bool parse_language(Chars span, Language *language) {
-  for (int index = 0; index < LANGUAGE_COUNT; index++) {
-    if (span_is(span, language_name((Language)index))) {
-      *language = (Language)index;
-      return true;
-    }
-  }
-  return false;
-}
-
 [[nodiscard]] static bool parse_entry(Settings_Entries const *all, Chars name, Chars value) {
   for (int index = 0; index < SETTINGS_ENTRY_COUNT; index++) {
     Settings_Entry const *entry = &all->entries[index];
@@ -189,8 +161,6 @@ static Chars take_until(Chars *rest, char letter) {
       return parse_number(value, *variant_get(entry, ENTRY_NUMBER, number));
     case ENTRY_SWITCH:
       return parse_switch(value, *variant_get(entry, ENTRY_SWITCH, flag));
-    case ENTRY_LANGUAGE:
-      return parse_language(value, *variant_get(entry, ENTRY_LANGUAGE, language));
     }
   }
   return false;

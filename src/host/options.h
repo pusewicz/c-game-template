@@ -9,11 +9,7 @@ typedef struct {
   bool mute;
   int frames;
   char const *record;
-  f64 from;
   f64 seconds;
-  int width;
-  int height;
-  bool paused;
   char const *replay;
   bool display;
   char const *data;

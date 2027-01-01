@@ -4,7 +4,6 @@
 #include "game/bot.h"
 #include "game/state.h"
 #include "layouts.h"
-#include "view/atlas.h"
 #include "view/sounds.h"
 #include "view/view.h"
 
@@ -58,7 +57,7 @@ u64 module_layout(void) {
 Api module_api(Guard_Handler handler) {
   guard_set_handler(handler);
   return (Api){
-      .assets = {.picture = {.atlas = atlas_file()}, .sounds = sound_files()},
+      .assets = {.sounds = sound_files()},
       .game = {sizeof(Game_State), alignof(Game_State), LAYOUT_GAME},
       .view = {sizeof(View_State), alignof(View_State), LAYOUT_VIEW},
       .save = {SAVE_VERSION, sizeof(Save), LAYOUT_SAVE},

@@ -4,7 +4,6 @@
 #include "base/types.h"
 #include "shared/frame.h"
 #include "shared/input.h"
-#include "shared/picture.h"
 #include "shared/settings.h"
 
 constexpr int TICKS_PER_SECOND = 60;
@@ -12,7 +11,6 @@ constexpr int TICKS_PER_SECOND = 60;
 constexpr f64 TICK_SECONDS = 1.0 / TICKS_PER_SECOND;
 
 typedef struct {
-  Picture_Assets picture;
   Byte_Files sounds;
 } Assets;
 

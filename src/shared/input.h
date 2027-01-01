@@ -7,6 +7,8 @@ enum {
   PROMPT_LIMIT = 20
 };
 
+// TODO-UPDATE-COMMENT: There is no menu now. ACTION_MENU pauses the game
+// ---
 // GAME: add your actions. The menu needs those that are here.
 typedef enum Action : u8 {
   ACTION_UP,

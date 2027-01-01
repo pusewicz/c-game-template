@@ -4,14 +4,13 @@
 #include "shared/settings.h"
 
 enum {
-  SETTINGS_ENTRY_COUNT = VOLUME_COUNT + 2 + 2 * ACTION_COUNT,
+  SETTINGS_ENTRY_COUNT = VOLUME_COUNT + 1 + 2 * ACTION_COUNT,
   SETTINGS_TEXT_SIZE = SETTINGS_ENTRY_COUNT * 64,
 };
 
 typedef enum Entry_Kind {
   ENTRY_NUMBER,
   ENTRY_SWITCH,
-  ENTRY_LANGUAGE,
 } Entry_Kind;
 
 typedef struct {
@@ -25,7 +24,6 @@ typedef struct {
   union {
     Number_Entry number;
     bool *flag;
-    Language *language;
   } as;
 } Settings_Entry;
 

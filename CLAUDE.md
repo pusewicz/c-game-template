@@ -1,6 +1,6 @@
 # C Game Template
 
-A base for one game in C23 on SDL3. `README.md` tells how to start a game and how to update from the template.
+A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no renderer, no menu and no text: each game builds its own. `README.md` tells how to start a game and how to update from the template.
 
 ## Rules
 
@@ -34,7 +34,7 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 
 ## Commands
 
-- `rake setup`: install the pinned SDL, miniaudio and `slangc`. Do this first. It does not build SDL if the system has the same or a newer one.
+- `rake setup`: install the pinned SDL and miniaudio. Do this first. It does not build SDL if the system has the same or a newer one.
 - `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
   Ruby 3.3, which the Steam container has. Do not use newer syntax: RuboCop does not find it.
@@ -44,17 +44,16 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 - `rake compdb`: write `build/compile_commands.json` for clangd. Use the clangd of LLVM 23, not the one of Xcode or Swift.
 - `rake lint:tidy` checks sources and headers, also for includes that are not used and for compiler warnings. `src/**/*_windows.c` is checked only by the Windows compilers.
 - `rake run`: hot reload. `rake run:release`: full speed.
-- `rake shot SEED=7 AT=4`: save a picture without a window. The same seed and time give the same bytes.
-- `rake record SEED=7 SECONDS=10`: save a video with sound. Without ffmpeg it fails, but `sound.wav` is complete. A shot also saves `sound.wav`, and needs no ffmpeg.
+- `rake record SEED=7 SECONDS=10`: play a bot game without a window, save `sound.wav` and print the state hash. The same seed and time give the same bytes.
 - `rake playtest SEEDS=500`: the bot must finish each seed, and `game_is_valid` must accept each state. It prints a hash of the last states.
-- `rake reference:check`: compare pictures, sound and states with `references`. Only a person decides about `reference:update`.
-- `rake speed`: measure the rules and the building of the frame. It warns above the limits in `game.rb`.
-- `rake smoke`: present frames with Metal validation. It needs an unlocked display. `smoke:linux` and `smoke:windows` use Docker.
+- `rake reference:check`: compare sound and states with `references`. Only a person decides about `reference:update`.
+- `rake speed`: measure the rules and the view. It warns above the limits in `game.rb`.
+- `rake smoke`: run frames in a window. `smoke:linux` and `smoke:windows` use Docker.
 - `rake smoke:crash`: crash in four ways and check the reports. `-crash` ends with code 86 after the report. `-crash-to-system` gives the crash to the system,
   as a real crash does, and macOS opens a window. No task uses it.
 - `rake replay FILE=...`: play a session of a player again. `replay:record` does it without a window.
 - `rake app`, `rake package:macos`, `package:windows`, `package:linux`: make the packages. `app:release` notarizes.
-- The binary takes `-help`. `-data:<folder>` uses other files for settings, save and logs. `-paused` starts in the menu.
+- The binary takes `-help`. `-data:<folder>` uses other files for settings, save and logs.
 
 ## Hooks
 
@@ -67,7 +66,7 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 
 ## Skills
 
-- `verify-change`: prove a change. `add-content`: add a sprite, sound, action, text, shader or setting. `release`: make a release.
+- `verify-change`: prove a change. `add-content`: add a sound, action or setting. `release`: make a release.
 
 ## Build
 
@@ -104,21 +103,26 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 
 ## Renderer
 
-- `src/engine/renderer` is the base: device, window, frame, capture, textures, buffers and pipelines. It includes only `src/base`.
-- `src/passes` belongs to the game: `passes_draw` is the list of passes. The host calls it, the view only fills `Picture`.
-- `picture_layout` in `src/shared/picture.h` gives the size of the picture. The rules use `CANVAS_SMALLEST`, never the size of the window.
-- `tests/test_layout.c` checks scenes, menu pages and a bot game in all languages: no text over a text, all in the picture and in the atlas.
+There is none. The window stays empty, and some systems do not show an empty window (Wayland). To add one:
 
-## Font
+- Put it in `src/renderer`, and let only the host call it. Keep `src/game` without it. Add a rule for its includes to `rake lint:layers`.
+- Recommend SDL_GPU: it is in the pinned SDL, and it is good for 2D and 3D. `SDL_Renderer` is not in the build: `SDL_RENDER=OFF` in `rakelib/sdl.rake`.
+- Put the data to draw in `Frame` in `src/shared/frame.h`, and fill it in `view_update`. Put pictures and shaders in `Assets` in `src/shared/api.h`, so that they reload too.
+- In `src/host/app.c`, create it in `app_start`, load its assets in `app_load_assets`, draw at the end of `app_frame`, and destroy it in `app_stop`.
+- `wait_for_next_frame` in `src/host/app.c` limits the loop to 60 frames in a second. Replace it when the swapchain waits for the display. Keep a wait for a hidden window.
+- Draw positions between two ticks with `View_Input.tick_fraction`. `Square.previous` is an example.
+- Add the GPU and its driver to the crash report with `add_fact`.
+- Shaders need a Rake task with a pinned compiler. SDL_GPU needs Vulkan 1.1 for SPIR-V 1.3, and asks for 1.0 if the device properties do not set it.
+- Use the debug device of SDL_GPU in debug builds, and Metal validation in `rake smoke`. Linux and Windows containers and the Windows CI need a software Vulkan driver.
+  ASan stops its JIT, so use a config without ASan there.
+- Let `-record` save a picture, and compare it in `rake reference:check`.
 
-- The font is `assets/fonts/monogram-extended.ttf`. `rake assets:draw` draws its letters in `assets/atlas.png` with `assets/truetype.rb`. The game reads only the atlas.
-- The TTF has no ○, □ and △ for the PlayStation buttons, and its × is small. `SHAPES` in `assets/draw.rb` draws these four.
 
 ## HiDPI
 
 - SDL window sizes are pixels on Windows and X11, and points on macOS and Wayland. `src/engine/platform/display.c` converts them. Do not give SDL a size without it.
-- The picture, the swapchain and the layout use real pixels, and read the size in each frame. Do not store it.
-- SDL gives a mouse position in window units. `window_to_canvas` changes it to the canvas.
+- A renderer uses real pixels, and reads `window_size` in each frame. Do not store it.
+- SDL gives a mouse position in window units. Multiply it with the density of `window_scale` for pixels.
 - `-display` writes sizes and scales to the log, and exits. A crash report has the last values.
 - Windows reads the DPI awareness from `packaging/windows/game.manifest`, before SDL sets the same one. `build:windows` checks it in the exe.
 
@@ -140,11 +144,11 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
   Keep all old steps. `tests/test_shared.c` has an example with three versions.
 - A test loads all samples. It fails if `Save` changed after its sample, or if an old version has no sample.
 - The host writes when `Status.save_revision` changes. The old good file becomes the backup. A save from a newer version is never replaced.
-- The view changes the settings, and the host applies and stores them.
+- The view can change the settings, and the host applies and stores them. For a new key, set `Frame.capturing` and `Frame.capture`. The example does neither.
 
 ## Pause
 
-- Lost focus, a minimized window, a removed gamepad and a sleep of the computer set `View_Input.interrupted`. The view opens the menu.
+- Lost focus, a minimized window, a removed gamepad and a sleep of the computer set `View_Input.interrupted`. The view pauses. `ACTION_MENU` pauses and continues.
 - While `Frame.paused` is true, the game gets no ticks, and effects and music stop. The interface group continues.
 
 ## Audio
@@ -164,7 +168,7 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 - macOS: the unwinder stops at a fault in a system function. `crash_unix.c` then follows the frame pointers.
 - Release binaries on Linux and Windows have no names. The report has offsets, and `rake crash` finds the names.
 - `rake smoke:windows` tests only assertions. Wine on Rosetta stops at each real fault and trap with "rosetta error". `rake windows:smoke` tests all
-  four crashes, and needs a real Windows. CI runs it with a software Vulkan driver.
+  four crashes, and needs a real Windows. CI runs it.
   Also some starts stop with "rosetta error". The task then tries again, at most three times.
 - Only the main thread has a stack for the signal handler. An overflow on another thread gives no report.
 - Do not put a path or the name of the player in a report or a log.
@@ -174,16 +178,11 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
 - Rake removes `CPATH`, `C_INCLUDE_PATH` and `LIBRARY_PATH`. With them, Clang finds the Homebrew SDL, also with `-nostdlibinc`.
 - A newer SDL of the system has functions that the pinned SDL does not have. `rake` does not find their use. `rake check` and the CI do.
 - The tests use `strict_string_checks=1` for ASan. The game does not: Apple CoreGraphics gives a false report with it.
-- ASan stops the JIT of the software Vulkan driver on Linux. `smoke:linux` therefore uses the config `gpu`: UBSan and GPU validation, without ASan.
 - The memory sanitizer sees all results of SDL as not initialized, because SDL is not built with it. It runs only the tests in `test:msan`.
 - `tests/tsan.supp` ignores a lock order inside the system library `libdbus`. Do not add our own code to it.
 - The thread sanitizer does not start in a usual container or on Rosetta. Use a real Linux, macOS, or `--security-opt seccomp=unconfined`.
 - If Ubuntu has `gcc-16` without `g++-16`, Clang 22 and 23 stop with a warning about the GCC folder. Install `g++-16`.
 - The Steam container has its own platform folder, `linux-x86_64-steam`. An SDL that Ubuntu built needs a newer glibc.
-- Test with a debug build. Only the debug device of SDL_GPU finds wrong texture and buffer usage.
-- Slang makes SPIR-V 1.3 at least. This needs Vulkan 1.1, and SDL asks for 1.0 if `create_device` does not set it.
 - `rake build:linux` uses the Steam Runtime 4 SDK, pinned by digest in `packaging/linux/Dockerfile`. On ARM computers it is emulated and slow.
-- SDL_GPU needs the SDL video system, also for `-record`.
-- The colors are not linear. Blending is done on the values of the picture files.
 - A missing entry in an array with `[NAME] = value` is zero, and the compiler says nothing. Use an X list with `ENUM_LIST_IS_COMPLETE`, or a test.
 - The static analyzer does not know `DEFER`. If a function in the same file fills the variable, it can report a leak that is not there. Release that memory by hand.

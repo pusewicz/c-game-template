@@ -92,7 +92,6 @@ static void test_settings_come_back_from_their_text(void) {
   Settings settings = settings_default();
   settings.volumes[VOLUME_MUSIC] = 3;
   settings.full_screen = true;
-  settings.language = LANGUAGE_GERMAN;
   settings.keys[ACTION_PRIMARY] = 44;
   settings.keys[ACTION_LEFT] = 10;
   settings.buttons[ACTION_MENU] = 5;
@@ -104,7 +103,7 @@ static void test_settings_come_back_from_their_text(void) {
 
 static void test_wrong_settings_get_the_default(void) {
   Settings const settings = parse_text("\nvolume.Music = 99\nvolume.Effects = many\n"
-                                       "language = Klingon\nfull_screen = true\r\n"
+                                       "language = German\nfull_screen = true\r\n"
                                        "key.Up = 100000\ncolor = red\nno value");
   Settings expected = settings_default();
   expected.full_screen = true;
@@ -292,8 +291,8 @@ static void test_options_are_read_and_wrong_ones_are_refused(void) {
   Options options;
   GUARD(parse_option(&options, (char[]){"-seed:18446744073709551615"}) == OPTIONS_START);
   GUARD(options.seed == UINT64_MAX);
-  GUARD(parse_option(&options, (char[]){"-from:2.5"}) == OPTIONS_START);
-  GUARD(options.from == 2.5);
+  GUARD(parse_option(&options, (char[]){"-seconds:2.5"}) == OPTIONS_START);
+  GUARD(options.seconds == 2.5);
   GUARD(parse_option(&options, (char[]){"-data:C:\\folder"}) == OPTIONS_START);
   GUARD(SDL_strcmp(options.data, "C:\\folder") == 0);
   GUARD(parse_option(&options, (char[]){"-crash:Stack"}) == OPTIONS_START);
@@ -302,10 +301,12 @@ static void test_options_are_read_and_wrong_ones_are_refused(void) {
   GUARD(options.bot);
   GUARD(parse_option(&options, (char[]){"-help"}) == OPTIONS_HELP);
   char *const wrong[] = {
-      (char[]){"seed"},       (char[]){"-seed"},    (char[]){"-seed:"},
-      (char[]){"-seed:-1"},   (char[]){"-seed:1x"}, (char[]){"-bot:1"},
-      (char[]){"-crash:Fun"}, (char[]){"-width:0"}, (char[]){"-frames:9999999999"},
-      (char[]){"-from:nan"},  (char[]){"-from:-1"}, (char[]){"-unknown"},
+      (char[]){"seed"},         (char[]){"-seed"},
+      (char[]){"-seed:"},       (char[]){"-seed:-1"},
+      (char[]){"-seed:1x"},     (char[]){"-bot:1"},
+      (char[]){"-crash:Fun"},   (char[]){"-frames:9999999999"},
+      (char[]){"-seconds:nan"}, (char[]){"-seconds:-1"},
+      (char[]){"-unknown"},
   };
   for (usize index = 0; index < SDL_arraysize(wrong); index++) {
     GUARD(parse_option(&options, wrong[index]) == OPTIONS_WRONG);

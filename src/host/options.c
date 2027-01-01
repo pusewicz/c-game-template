@@ -27,17 +27,11 @@ static Option const OPTIONS[] = {
     {"bot", OPTION_SWITCH, offsetof(Options, bot), "Let the bot play."},
     {"mute", OPTION_SWITCH, offsetof(Options, mute), "Start without sound."},
     {"frames", OPTION_NUMBER, offsetof(Options, frames),
-     "Exit after this number of presented frames. 0 runs until quit."},
+     "Exit after this number of frames. 0 runs until quit."},
     {"record", OPTION_TEXT, offsetof(Options, record),
-     "Play without a window and write a picture or a video to this folder."},
-    {"from", OPTION_REAL, offsetof(Options, from), "Start -record at this second of the game."},
+     "Play without a window and write the sound to this folder."},
     {"seconds", OPTION_REAL, offsetof(Options, seconds),
-     "The length of the video. 0 saves one picture."},
-    {"width", OPTION_NUMBER, offsetof(Options, width),
-     "The width of the picture. The default is 1280."},
-    {"height", OPTION_NUMBER, offsetof(Options, height),
-     "The height of the picture. The default is 720."},
-    {"paused", OPTION_SWITCH, offsetof(Options, paused), "Start with the open menu."},
+     "The length of -record. 0 makes one step, or plays all of -replay."},
     {"replay", OPTION_TEXT, offsetof(Options, replay),
      "Play this replay file. It replaces -seed, -bot and the save."},
     {"display", OPTION_SWITCH, offsetof(Options, display),
@@ -51,7 +45,7 @@ static Option const OPTIONS[] = {
 };
 
 Options options_default(void) {
-  return (Options){.width = 1280, .height = 720, .record = "", .replay = "", .data = ""};
+  return (Options){.record = "", .replay = "", .data = ""};
 }
 
 void options_print_help(void) {
@@ -142,11 +136,6 @@ Options_Result options_parse(Options *options, int count, char *arguments[]) {
                    arguments[index]);
       return OPTIONS_WRONG;
     }
-  }
-  if (options->width < 1 || options->height < 1 || options->width > 16384 ||
-      options->height > 16384) {
-    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "The size of the picture is wrong");
-    return OPTIONS_WRONG;
   }
   return OPTIONS_START;
 }

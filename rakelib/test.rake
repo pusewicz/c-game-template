@@ -22,7 +22,7 @@ def make_test_worktrees(main, *others)
 end
 
 desc "Run the tests with ASan and UBSan, and the proofs of the checks"
-task test: %w[test:dev test:layouts test:layers test:includes test:types test:safety test:private test:hooks test:worktree]
+task test: %w[test:dev test:layouts test:layers test:types test:safety test:private test:hooks test:worktree]
 
 namespace :test do
   task(:dev) { run_tests :dev }
@@ -58,7 +58,7 @@ FORBIDDEN_INCLUDES = {
   "base" => %w[shared/api.h SDL3/SDL.h],
   "shared" => %w[engine/audio/audio.h game/state.h SDL3/SDL.h unistd.h],
   "game" => %w[engine/platform/platform.h view/view.h SDL3/SDL.h stdio.h stdlib.h time.h math.h threads.h],
-  "view" => %w[engine/renderer/renderer.h passes/passes.h module/module.h SDL3/SDL.h miniaudio.h stdio.h pthread.h]
+  "view" => %w[engine/platform/platform.h module/module.h SDL3/SDL.h miniaudio.h stdio.h pthread.h]
 }.freeze
 REFUSED_CODE = ["int counter; int use(void); int use(void) { return counter++; }",
                 "static int counter; int use(void); int use(void) { return counter++; }",
@@ -75,7 +75,7 @@ def layer_errors_with(layer, text)
   rm_rf root
   mkdir_p root
   LAYERS.each_key { |name| cp_r "src/#{name}", root }
-  FORBIDDEN_INCLUDES.values.flatten.grep(%r{\A(engine|passes)/}).each do |path|
+  FORBIDDEN_INCLUDES.values.flatten.grep(%r{\Aengine/}).each do |path|
     mkdir_p "#{root}/#{File.dirname(path)}"
     File.write("#{root}/#{path}", "#pragma once\n")
   end
@@ -88,7 +88,7 @@ namespace :test do
   task layers: :layouts do
     FORBIDDEN_INCLUDES.each do |layer, paths|
       paths.each do |path|
-        opening, closing = path.match?(%r{\A(engine|passes|shared|game|view|module)/}) ? %w[" "] : %w[< >]
+        opening, closing = path.match?(%r{\A(engine|shared|game|view|module)/}) ? %w[" "] : %w[< >]
         errors = layer_errors_with(layer, "#include #{opening}#{path}#{closing}\nint use(void);")
         expected = /must not include .*#{Regexp.escape(path)}|'#{Regexp.escape(path)}' file not found/
         abort "The layer check accepts #{path} in src/#{layer}:\n#{errors}" unless errors.match?(expected)
@@ -105,17 +105,6 @@ namespace :test do
     end
     count = FORBIDDEN_INCLUDES.values.sum(&:size) + (layers.size * REFUSED_CODE.size)
     puts "The layer check refuses #{count} forbidden includes, functions and globals"
-  end
-
-  desc "Prove that the renderer base and the passes cannot include other parts of the project"
-  task :includes do
-    refused = [["src/engine/renderer", "shared/api.h"], ["src/engine/renderer", "passes/passes.h"], ["src/passes", "game/state.h"],
-               ["src/passes", "view/view.h"], ["src/passes", "engine/platform/platform.h"], ["src/passes", "host/app.h"]]
-    accepted = refused.select { |folder, path| forbidden_includes(folder, "#pragma once\n\n#include \"#{path}\"\n").empty? }
-    abort "The check accepts:\n#{accepted.map(&:inspect).join("\n")}" if accepted.any?
-    permitted = %w[shared/picture.h engine/renderer/renderer.h game_info.h].map { |path| "#include \"#{path}\"\n" }.join
-    abort "The check refuses a permitted include" if forbidden_includes("src/passes", permitted).any?
-    puts "The check refuses #{refused.size} includes of the renderer base and the passes"
   end
 
   desc "Prove that the commit hook is found from each worktree, and that a hook of another folder is refused"

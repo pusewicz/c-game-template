@@ -14,11 +14,6 @@ void window_set_full_screen(Window *window, bool full_screen) {
   }
 }
 
-bool window_is_visible(Window const *window) {
-  SDL_WindowFlags const hidden = SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED | SDL_WINDOW_OCCLUDED;
-  return (SDL_GetWindowFlags(window->handle) & hidden) == 0;
-}
-
 bool window_is_away(Window const *window) {
   return window->unfocused || window->minimized;
 }

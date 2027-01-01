@@ -4,7 +4,6 @@
 #include "base/slice.h"
 #include "base/types.h"
 #include "shared/input.h"
-#include "shared/picture.h"
 
 enum {
   MAX_SOUNDS = 32,
@@ -37,7 +36,6 @@ DEFINE_SLICE(Sound_Requests, Sound_Request const);
 DEFINE_SLICE(Loop_Requests, Loop_Request const);
 
 typedef struct {
-  Picture picture;
   int sound_count;
   Sound_Request sounds[MAX_SOUNDS];
   int loop_count;
@@ -49,6 +47,6 @@ typedef struct {
 } Frame;
 
 [[nodiscard]] Sound_Request sound_request(int sound, Sound_Group group);
-void frame_clear(Frame *frame, Picture_Layout layout);
+void frame_clear(Frame *frame);
 void frame_sound(Frame *frame, Sound_Request request);
 void frame_loop(Frame *frame, Loop_Id id, Sound_Request request);

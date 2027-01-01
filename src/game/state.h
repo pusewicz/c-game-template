@@ -1,12 +1,12 @@
 #pragma once
 
 #include "base/types.h"
+#include "base/vector.h"
 #include "game/random.h"
 #include "game/save.h"
 #include "shared/input.h"
-#include "shared/picture.h"
 
-constexpr Int2 ROOM_SIZE = CANVAS_SMALLEST;
+constexpr Int2 ROOM_SIZE = {320, 180};
 enum {
   SQUARE_SIZE = 16,
   SQUARE_SPEED = 80

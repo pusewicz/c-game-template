@@ -15,16 +15,9 @@ typedef enum Volume : u8 {
   VOLUME_COUNT,
 } Volume;
 
-typedef enum Language : u8 {
-  LANGUAGE_ENGLISH,
-  LANGUAGE_GERMAN,
-  LANGUAGE_COUNT,
-} Language;
-
 typedef struct {
   int volumes[VOLUME_COUNT];
   bool full_screen;
-  Language language;
   int keys[ACTION_COUNT];
   int buttons[ACTION_COUNT];
 } Settings;

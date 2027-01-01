@@ -11,6 +11,8 @@ static char const *const LIBRARY_NAME = "module";
 static char const *const LIBRARY_NAME = nullptr;
 #endif
 
+static constexpr Int2 WINDOW_SIZE = {1280, 720};
+static constexpr Int2 WINDOW_MINIMUM = {320, 180};
 static char const START_FAILURE[] =
     "The game cannot start. Install the newest system and graphics updates, and try again.";
 
@@ -29,8 +31,8 @@ static char const START_FAILURE[] =
       .title = GAME_WINDOW_TITLE,
       .id = GAME_BUNDLE_ID,
       .version = GAME_VERSION,
-      .size = {CANVAS_SMALLEST.x * 4, CANVAS_SMALLEST.y * 4},
-      .minimum = CANVAS_SMALLEST,
+      .size = WINDOW_SIZE,
+      .minimum = WINDOW_MINIMUM,
   };
   Callbacks const callbacks = {
       .user_data = app,

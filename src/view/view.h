@@ -2,11 +2,10 @@
 
 #include "game/state.h"
 #include "shared/api.h"
-#include "view/menu.h"
 
 typedef struct {
   int beeps;
-  Menu menu;
+  bool paused;
 } View_State;
 
 void view_init(View_State *state, Game_State const *rules);

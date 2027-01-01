@@ -7,7 +7,7 @@ WINDOWS_WORK_DIR = "#{BUILD_DIR}/work/windows".freeze
 WINDOWS_BINARY = "#{BUILD_DIR}/#{WINDOWS_PLATFORM}/package/#{GAME.fetch(:id)}.exe".freeze
 WINDOWS_SYMBOLS = "#{BUILD_DIR}/#{WINDOWS_PLATFORM}/release/#{GAME.fetch(:id)}.exe".freeze
 START_ATTEMPTS = 3
-SMOKE_FAILURE = /\[ERROR|\[FATAL|panic|validation (error|warning)|VUID-|runtime error|Sanitizer/i
+SMOKE_FAILURE = /\[ERROR|\[FATAL|panic|runtime error|Sanitizer/i
 
 def container_image(system)
   "#{GAME.fetch(:id)}-clang-#{system}"
@@ -42,7 +42,7 @@ def capture_in_container(system, *command)
   output = status = nil
   START_ATTEMPTS.times do
     output, status = Open3.capture2e(*container_command(system, *VIRTUAL_DISPLAY, *command))
-    break unless output.include?("rosetta error") && !output.include?("GPU: ")
+    break unless output.include?("rosetta error") && !output.include?("Video: ")
 
     warn "Rosetta stopped Wine before the game had a window. The task tries again"
   end
@@ -117,17 +117,17 @@ namespace :build do
 end
 
 namespace :smoke do
-  desc "Test the Linux version, and present FRAMES frames with GPU validation; needs Docker"
+  desc "Test the Linux version, and run FRAMES frames in a window; needs Docker"
   task linux: ["container:linux", :generated] do
     run_in_container :linux, "rake", "test:dev", "test:release"
-    run_in_container :linux, *VIRTUAL_DISPLAY, "rake", "reference:check"
-    run_in_container :linux, "rake", "build:gpu", "build:release"
+    run_in_container :linux, "rake", "reference:check"
+    run_in_container :linux, "rake", "build:debug", "build:release"
     directory = "#{BUILD_DIR}/#{LINUX_PLATFORM}"
-    smoke_in_container :linux, "#{directory}/gpu/#{GAME.fetch(:id)}", "-frames:#{ENV.fetch("FRAMES", "60")}", *smoke_flags(LINUX_PLATFORM)
+    smoke_in_container :linux, "#{directory}/dev/#{GAME.fetch(:id)}", "-frames:#{ENV.fetch("FRAMES", "60")}", *smoke_flags(LINUX_PLATFORM)
     check_crash_reports("#{directory}/release/#{GAME.fetch(:id)}") { |*command| capture_in_container(:linux, *command) }
   end
 
-  desc "Present FRAMES frames of the Windows version in Wine; needs Docker"
+  desc "Run FRAMES frames of the Windows version in Wine; needs Docker"
   task windows: "build:windows" do
     smoke_in_container :windows, "wine", WINDOWS_BINARY, "-frames:#{ENV.fetch("FRAMES", "20")}", *smoke_flags(WINDOWS_PLATFORM)
     check_crash_reports(WINDOWS_BINARY, CRASH_KINDS.slice("Assertion")) do |*command|

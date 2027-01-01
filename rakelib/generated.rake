@@ -29,15 +29,8 @@ def game_info_text
 end
 
 def generated_ninja_text
-  shaders = shader_builds.map do |output, source, flags|
-    "build #{output}: slang #{source} | #{[*FileList["#{SHADER_SOURCE_DIR}/*.slang"], SLANG_COMPILER].join(" ")}\n  flags = #{flags.join(" ")}\n"
-  end
   <<~NINJA
     builddir = #{GENERATED_DIR}
-
-    rule slang
-      command = #{SLANG_COMPILER} $in $flags -o $out
-      description = SLANG $out
 
     rule layouts
       command = #{RbConfig.ruby} rakelib/layouts.rb #{llvm("clang")} $out
@@ -46,14 +39,12 @@ def generated_ninja_text
       description = LAYOUTS $out
 
     build #{LAYOUTS_HEADER}: layouts | rakelib/layouts.rb
-    #{shaders.join}
   NINJA
 end
 
 def make_generated
   return if ENV["GENERATED"] == "ready"
 
-  abort "#{SLANG_COMPILER} is missing. Run `rake slang:install`" unless File.exist?(SLANG_COMPILER)
   clang_version
   write_if_changed GAME_INFO, game_info_text
   write_if_changed GENERATED_NINJA, generated_ninja_text
@@ -68,7 +59,7 @@ task :layouts do
   run_ninja GENERATED_NINJA, LAYOUTS_HEADER
 end
 
-desc "Make the shaders, the hashes of the types and the header with the names"
+desc "Make the hashes of the types and the header with the names"
 task :generated do
   make_generated
 end

@@ -7,7 +7,7 @@ CRASH_KINDS = {
   "Stack" => /Signal SIG(SEGV|BUS)|Exception 0xC00000FD/i
 }.freeze
 CRASH_TEST_EXIT_CODE = 86
-REPORT_FACTS = %w[Commit GPU System Display].freeze
+REPORT_FACTS = %w[Commit Video System Display].freeze
 
 def check_crash_reports(binary, kinds = CRASH_KINDS)
   data = "#{File.dirname(binary)}/crash_data"
@@ -21,7 +21,7 @@ def check_crash_reports(binary, kinds = CRASH_KINDS)
 
     report = File.read(path, encoding: "UTF-8")
     abort "#{kind}: the report has no message:\n#{report}" unless report.match?(message)
-    abort "#{kind}: the report has no commit, GPU, system or display" unless REPORT_FACTS.all? { |fact| report.include?("#{fact}: ") }
+    abort "#{kind}: the report has no commit, video driver, system or display" unless REPORT_FACTS.all? { |fact| report.include?("#{fact}: ") }
     abort "#{kind}: the report has no call stack:\n#{report}" unless report.scan(/\+0x\h+/).size >= 3
     abort "#{kind}: the report has a private path:\n#{report}" if report.include?(Dir.home) || report.include?(Dir.pwd)
     yield(binary, "-data:#{data}", "-mute", "-frames:1")
@@ -56,7 +56,7 @@ task :crash do
 end
 
 namespace :smoke do
-  desc "Crash in #{CRASH_KINDS.size} ways and check the reports; needs an unlocked display"
+  desc "Crash in #{CRASH_KINDS.size} ways and check the reports"
   task crash: "build:release" do
     check_crash_reports(host_binary(:release)) { |*command| Open3.capture2e(*command) }
   end
