@@ -1,13 +1,14 @@
 # C Game Template
 
-A small base for one game in strict C23 on SDL3. It has a window, pixel art, sound, a menu, settings, saves, two languages, hot
-reload, crash reports, a bot, tests and packages for macOS, Windows and Linux. The example is a square that moves in an empty room and beeps.
+A small, generic base for one game in strict C23 on SDL3. It is for 2D and 3D games alike, and it has no renderer: you build the one that
+your game needs. It has a window, input, sound, settings, saves, hot reload, crash reports, replays, a bot, tests and packages for macOS, Windows
+and Linux. The example is only rules and a sound: a square moves in an empty room and beeps. The window stays empty.
 
 ## Tools
 
 - LLVM 23 or newer (Clang, clang-tidy, clang-format), Ninja, CMake and Ruby with Rake. macOS: `brew install llvm ninja cmake`.
   Ubuntu: `sudo packaging/ubuntu/setup.sh`. `LLVM_BIN` names another folder of LLVM.
-- `ffmpeg` for `rake record`. Docker for the Steam Runtime and Windows builds.
+- Docker for the Steam Runtime and Windows builds.
 - `.ruby-version` names Ruby 4.1. The Rake files also run on Ruby 3.3 and later. `bundle install` installs RuboCop for `rake check`; other tasks do not need it.
 - Rake is the only interface. It writes `build/<platform>/<config>/build.ninja`, and Ninja compiles.
 
@@ -21,20 +22,22 @@ reload, crash reports, a bot, tests and packages for macOS, Windows and Linux. T
    git remote add origin <address of the new, empty repository>
    ```
 
-2. Install the pinned SDL, miniaudio and shader compiler in `.tools`: `rake setup`. If the system has the same or a newer SDL3
+2. Install the pinned SDL and miniaudio in `.tools`: `rake setup`. If the system has the same or a newer SDL3
    (macOS: `brew install sdl3 pkgconf`), setup does not build SDL, and development builds use the one of the system. The first release build,
-   also for `rake shot` and `rake playtest`, makes the pinned SDL. `SDL=pinned` always uses the pinned one. Setup also sets
+   also for `rake record` and `rake playtest`, makes the pinned SDL. `SDL=pinned` always uses the pinned one. Setup also sets
    `core.hooksPath` of this repository to `.githooks`. Before each commit, the hook checks format, type names and layers of the staged files.
 3. Answer the questions below, and write a new `README.md`.
 4. Run `rake game:check` until it finds nothing. In Claude Code, a hook runs it at the start of each session, and Claude offers to do the missing steps.
 5. Run `rake game:todo`. It lists each part to replace, with file and line. Remove the `GAME:` comment when a part is done.
-6. Leave `rake run` open while you work: rules, picture and assets change at once. At the end, run `rake reference:update`, and look at the pictures in `references`.
-7. Run `rake`, commit, and push: `git push -u origin main`
+6. Build the parts of "What to build next".
+7. Leave `rake run` open while you work: rules, view and sounds change at once. At the end, run `rake reference:update`.
+8. Run `rake`, commit, and push: `git push -u origin main`
 
 Do not use the GitHub button "Use this template". It drops the common history, and then updates cannot merge.
 
 ### Questions before you start
 
+- 2D or 3D?
 - Which systems, and which oldest GPU?
 - How long is one run, and why does a player start a second one?
 - What must be deterministic, and on one computer or on all?
@@ -52,6 +55,7 @@ Start a new game from the template https://github.com/pusewicz/c-game-template.
    - the name of the game, the window title and the bundle id
    - the id: a short name in lowercase for the project folder and for the folder of the player. It must not change after a release
    - the address of the new, empty Git repository. If I have none, offer to make one with `gh`, and ask if it is private or public
+   - 2D or 3D?
    - which systems, and which oldest GPU?
    - how long is one run, and why does a player start a second one?
    - what must be deterministic, and on one computer or on all?
@@ -70,19 +74,33 @@ Start a new game from the template https://github.com/pusewicz/c-game-template.
    update from the template. Keep LICENSE.
 7. Run `rake game:check` and `rake`. Correct the causes until both pass. Do not remove a check or a warning.
 8. Show me the changes. Ask before you commit, and ask before you run `git push -u origin main`.
-9. Show me the list of `rake game:todo`, and recommend which part to do first. Do not start on these parts.
+9. Show me the list of `rake game:todo`, and recommend which part to do first. Use "Renderer" in CLAUDE.md for the
+   renderer. Do not start on these parts.
    Tell me to open a new Claude Code session in the new folder, because its hooks and skills load only there.
 ```
+
+## What to build next
+
+The template makes no choice for these parts. A usual order:
+
+1. **Renderer.** Put it in a new folder `src/renderer`. SDL_GPU is in the pinned SDL and is a good start for 2D and 3D: Metal on macOS, Vulkan on
+   Linux and Windows. The places to connect it are in "Renderer" in `CLAUDE.md`.
+   - 2D: one pass for sprites with an atlas, a fixed canvas size, and a scale in whole steps for pixel art.
+   - 3D: a camera, a depth buffer, meshes and materials. Add matrices to `src/base` when you need them.
+2. **Shaders.** Add a Rake task with a pinned shader compiler, and embed its result with `#embed`.
+3. **Text.** Draw letters from an atlas. Start with one language.
+4. **Menu.** Escape only pauses now. The host can already change volumes, full screen, keys and buttons, and quit. Only the pages are missing.
+5. **Pictures in the checks.** Let `-record` also save a picture, and compare it in `rake reference:check`.
 
 ## Play
 
 | | Keyboard | Gamepad |
 |---|---|---|
 | Move | WASD or arrow keys | left stick or D-pad |
-| Beep, select in the menu | Space or Enter | bottom button |
-| Menu | Escape | Start |
+| Beep | Space or Enter | bottom button |
+| Pause | Escape | Start |
 
-The menu changes the volumes, full screen, the language, and the keys and buttons.
+Volumes, full screen, keys and buttons are in `settings.txt`.
 
 ## Structure
 
@@ -91,20 +109,18 @@ The menu changes the volumes, full screen, the language, and the keys and button
 | `game.rb` | name, window title, bundle id, version, reference scenes and speed limits |
 | `src/base` | the small runtime: number types, guards, arena, slices, variants, ids, cleanup, hash, vectors and math with equal results on all systems |
 | `src/game` | rules, state, save, bot and random numbers. A fixed step of 1/60 s and a seed. The same input gives the same game |
-| `src/view` | turns the state into sprites, sounds and loops. It also has the menu and the texts |
-| `src/passes` | the drawing passes of the game and their shaders. The example has one pass for sprites |
-| `src/shared/picture.h` | the picture size, and the data that the view gives to the passes |
-| `assets` | atlas with the font, sound and icon. `rake assets:draw` makes them with `assets/draw.rb`. If you draw them by hand, delete `draw.rb` and `truetype.rb`, because the script writes over them |
-| `references` | pictures and hashes of the bot games. `rake reference:check` compares them |
+| `src/view` | turns the state into sounds, loops and the pause. Later also into the data for your renderer |
+| `assets` | sound and icon. `rake assets:draw` makes them with `assets/draw.rb`. If you make them by hand, delete `draw.rb`, because the script writes over them |
+| `references` | hashes of the states and the sound of the bot games. `rake reference:check` compares them |
 | `src/shared` | the types between all parts: input, settings, frame, module API |
 | `src/module` | exports game and view as one library for hot reload |
 | `src/host` | the main program. It owns the memory, the settings file and the save file, and connects everything |
-| `src/engine` | `platform`, `renderer`, `audio`, `storage`, `diagnostics`, `hot_reload`, `recorder` |
+| `src/engine` | `platform`, `audio`, `storage`, `diagnostics`, `hot_reload`, `recorder` |
 | `tests`, `fuzz`, `doctor` | test programs, fuzz targets, and planted bugs that prove that the tools work |
 | `tools`, `packaging`, `rakelib` | small tools for checks, package files, Rake tasks |
 | `.claude`, `.githooks` | skills, a setup hook and a check of C edits for Claude Code, and the commit hook |
 
-A usual game changes only `game.rb`, `README.md`, `references`, `assets`, `src/game`, `src/view`, `src/passes`, `src/shared/picture.h` and the tests of game and view. `rake -T` lists all tasks.
+A usual game changes only `game.rb`, `README.md`, `references`, `assets`, `src/game`, `src/view`, its own renderer and the tests of game and view. `rake -T` lists all tasks.
 
 ## Checks
 
@@ -145,25 +161,22 @@ rake template:update
 ```
 
 `template:update` needs a clean tree. It fetches the template, merges `template/main` and runs the tests. It always keeps your
-version of `game.rb`, `README.md`, `references`, `assets`, `src/game`, `src/view`, `src/passes`, `src/shared/picture.h` and the tests of game and view. If you and the template changed the same other file, it
-stops and lists the file. If the tests fail after the merge, the types in `src/shared` or the renderer base changed: adapt your game.
+version of `game.rb`, `README.md`, `references`, `assets`, `src/game`, `src/view` and the tests of game and view. If you and the template changed the same other file, it
+stops and lists the file. If the tests fail after the merge, the types in `src/shared` changed: adapt your game.
 
 If you use only `git merge template/main`, Git also merges changes of the example into your game.
 
 ## Limits
 
+- There is no renderer, no menu and no text. "What to build next" tells how to start.
 - There is no browser version. SDL 3.4 has no WebGPU driver. The host and the engine are separate from the game, so that
   a browser version can come with SDL 3.6.
 - There is no console version. `src/shared`, `src/game` and `src/view` compile for bare ARM64 without a system, so that
   another host can use them.
-- Windows and Linux need a Vulkan 1.1 driver. There are no Direct3D shaders.
 
 ## License
 
 The template has the zlib license, in `LICENSE`. You can use it for commercial and closed games, and a released game does not
 need to name it. Keep `LICENSE` in the source of your game: it covers the parts that come from the template, not your own work.
 
-The font `assets/fonts/monogram-extended.ttf` is [monogram](https://datagoblin.itch.io/monogram) 1.1.0 by datagoblin (Vinicius Menezio). It is
-CC0: you can use it for all purposes, and you need not name it.
-
-The repository does not contain SDL (zlib), miniaudio (public domain or MIT-0) or Slang. `rake setup` downloads them.
+The repository does not contain SDL (zlib), or miniaudio (public domain or MIT-0). `rake setup` downloads them.

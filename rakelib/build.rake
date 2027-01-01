@@ -98,10 +98,6 @@ namespace :build do
     build_config :dev, "game", "module"
   end
 
-  task gpu: :generated do
-    build_config :gpu, "game"
-  end
-
   desc "Build the release binary"
   task release: :generated do
     build_config :release, "game"

@@ -3,8 +3,7 @@
 TEMPLATE_REPOSITORY = "pusewicz/c-game-template"
 TEMPLATE_URL = "https://github.com/#{TEMPLATE_REPOSITORY}.git".freeze
 TEMPLATE_BRANCH = "template/main"
-GAME_OWNED_PATHS = %w[game.rb README.md assets references src/game src/view src/passes src/shared/picture.h
-                      tests/test_game.c tests/test_view.c tests/test_layout.c tests/view_fixture.h].freeze
+GAME_OWNED_PATHS = %w[game.rb README.md assets references src/game src/view tests/test_game.c tests/test_view.c].freeze
 
 def git_lines(*arguments)
   output, status = Open3.capture2("git", *arguments)

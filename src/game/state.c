@@ -3,8 +3,7 @@
 #include "base/types.h"
 #include "shared/api.h"
 
-static constexpr Int2 SQUARE_LIMIT = {CANVAS_SMALLEST.x - SQUARE_SIZE,
-                                      CANVAS_SMALLEST.y - SQUARE_SIZE};
+static constexpr Int2 SQUARE_LIMIT = {ROOM_SIZE.x - SQUARE_SIZE, ROOM_SIZE.y - SQUARE_SIZE};
 
 void game_init(Game_State *state, u64 seed) {
   *state = (Game_State){.seed = seed, .random = {seed}};

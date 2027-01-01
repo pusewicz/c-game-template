@@ -43,4 +43,4 @@ verbose(false) unless ENV["V"]
 task default: %i[lint test build]
 
 desc "Install the pinned tools and libraries in #{TOOLS_DIR}"
-task setup: %w[slang:install sdl:setup miniaudio:install hooks:install]
+task setup: %w[sdl:setup miniaudio:install hooks:install]

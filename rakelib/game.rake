@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-MARKED_SOURCES = FileList["game.rb", "{src,tests,assets}/**/*.{c,h,slang,rb}"]
+MARKED_SOURCES = FileList["game.rb", "{src,tests,assets}/**/*.{c,h,rb}"]
 GAME_MARK = %r{\A\s*(?://|#)\s*GAME:\s*(.*)}
 
 EXAMPLE_NAMES = { id: "game", name: "Game", window_title: "Game", bundle_id: "com.example.game" }.freeze
@@ -11,7 +11,7 @@ def template_itself?
 end
 
 def missing_tools
-  [SLANG_DIR, *(sdl_directory(HOST_PLATFORM) unless system_sdl), MINIAUDIO_SOURCE_DIR].reject { |path| Dir.exist?(path) }
+  [*(sdl_directory(HOST_PLATFORM) unless system_sdl), MINIAUDIO_SOURCE_DIR].reject { |path| Dir.exist?(path) }
 end
 
 def tool_gaps

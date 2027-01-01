@@ -85,7 +85,6 @@ constexpr int BUTTON_LIMIT = SDL_GAMEPAD_BUTTON_COUNT;
 [[nodiscard]] bool window_run(Window *window, Window_Desc const *desc, Callbacks callbacks);
 void window_quit(Window *window, bool failed);
 void window_set_full_screen(Window *window, bool full_screen);
-[[nodiscard]] bool window_is_visible(Window const *window);
 [[nodiscard]] bool window_is_away(Window const *window);
 [[nodiscard]] Int2 window_size(Window const *window);
 [[nodiscard]] Window_Scale window_scale(Window const *window);

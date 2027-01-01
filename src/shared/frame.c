@@ -4,8 +4,7 @@ Sound_Request sound_request(int sound, Sound_Group group) {
   return (Sound_Request){.sound = sound, .group = group, .gain = 1, .pan = 0, .pitch = 1};
 }
 
-void frame_clear(Frame *frame, Picture_Layout layout) {
-  picture_clear(&frame->picture, layout);
+void frame_clear(Frame *frame) {
   frame->sound_count = 0;
   frame->loop_count = 0;
   frame->paused = false;

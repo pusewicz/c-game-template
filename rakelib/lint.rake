@@ -12,11 +12,6 @@ LAYERS = {
 LAYER_TARGET = %w[--target=aarch64-none-elf -ffreestanding -nostdlibinc].freeze
 LAYER_SYMBOLS = %w[memcpy memmove memset memcmp floorf roundf ceilf sqrtf floor sqrt].freeze
 LAYERS_WITH_GLOBALS = %w[base].freeze
-RENDERER_INCLUDES = {
-  "src/engine/renderer" => %w[base engine/renderer],
-  "src/passes" => %w[base shared engine/renderer passes]
-}.freeze
-PROJECT_INCLUDE = /^\s*#\s*include\s+"([^"]+)"/
 CHANGING_SYMBOLS = "BbCDdGgSs"
 
 def in_parallel(items)
@@ -114,12 +109,6 @@ def safety_errors(path, *flags)
   end
 end
 
-def forbidden_includes(folder, text)
-  text.scan(PROJECT_INCLUDE).flatten.reject do |path|
-    !path.include?("/") || RENDERER_INCLUDES.fetch(folder).include?(File.dirname(path))
-  end
-end
-
 def selected_files(paths)
   ENV.key?("FILES") ? paths.to_a & ENV["FILES"].split(File::PATH_SEPARATOR) : paths.to_a
 end
@@ -150,17 +139,11 @@ namespace :lint do
     abort "Use the names of #{BASE_TYPES} (u8, u64, usize, f32):\n  #{found.join("\n  ")}" if found.any?
   end
 
-  desc "Fail if game, view or shared use the engine, the system or a changing global, or if the renderer base uses the game"
+  desc "Fail if game, view or shared use the engine, the system or a changing global"
   task layers: :layouts do
     LAYERS.each_key do |layer|
       errors = layer_errors(layer)
       abort "src/#{layer} breaks the layers:\n#{errors}" unless errors.empty?
-    end
-    RENDERER_INCLUDES.each_key do |folder|
-      FileList["#{folder}/*.{c,h}"].each do |path|
-        includes = forbidden_includes(folder, File.read(path))
-        abort "#{path} must not include #{includes.join(", ")}" if includes.any?
-      end
     end
   end
 

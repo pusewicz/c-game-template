@@ -49,7 +49,7 @@ int main(void) {
       api.game_step(game, api.game_bot(game));
     }
     u64 const middle = SDL_GetTicksNS();
-    frame_clear(frame, picture_layout(CANVAS_SMALLEST, PICTURE_KIND));
+    frame_clear(frame);
     api.view_update(view, game, &input, &settings, frame);
     rules_times[sample] = (middle - start) / TICKS_PER_SAMPLE;
     frame_times[sample] = SDL_GetTicksNS() - middle;

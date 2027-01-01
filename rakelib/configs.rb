@@ -11,11 +11,10 @@ TRAPS  = "signed-integer-overflow,bounds,null,shift,integer-divide-by-zero,unrea
 HARDEN = "-ftrivial-auto-var-init=zero -fstack-protector-strong"
 SECTIONS = "-ffunction-sections -fdata-sections"
 NEEDS_SDL = %w[test_audio test_host test_platform test_session].freeze
-READS_SDL_RESULTS = %w[test_diagnostics test_layout test_storage test_view].freeze
+READS_SDL_RESULTS = %w[test_diagnostics test_storage].freeze
 
 CONFIGS = {
-  dev:      { opt: "-O1", global: "address", checks: UBSAN, defines: "-DHOT_RELOAD -DGPU_DEBUG" },
-  gpu:      { opt: "-O1", checks: UBSAN, defines: "-DGPU_DEBUG" },
+  dev:      { opt: "-O1", global: "address", checks: UBSAN, defines: "-DHOT_RELOAD" },
   o0:       { opt: "-O0", global: "address", checks: UBSAN },
   tsan:     { opt: "-O1", global: "thread" },
   type:     { opt: "-O0", global: "type", skip: NEEDS_SDL },
@@ -28,7 +27,7 @@ CONFIGS = {
 DETERMINISTIC = "-ffp-contract=off -fno-math-errno -fno-fast-math"
 
 COMMON = "-std=c23 -g -fno-omit-frame-pointer -fvisibility=hidden #{DETERMINISTIC} " \
-         "-Isrc -Ibuild/generated --embed-dir=assets --embed-dir=build/generated -isystem vendor/include".freeze
+         "-Isrc -Ibuild/generated --embed-dir=assets -isystem vendor/include".freeze
 
 WARNINGS = %w[
   -Wall -Wextra -Wpedantic -Werror

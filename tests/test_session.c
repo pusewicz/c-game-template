@@ -6,7 +6,6 @@ enum {
   STEPS = 900
 };
 
-static constexpr Picture_Layout LAYOUT = {CANVAS_SMALLEST, CANVAS_SMALLEST, 1};
 static constexpr Loaded_Save NO_SAVE = {};
 static constexpr Window_Input NO_INPUT = {};
 static Prompts const NO_PROMPTS = {};
@@ -85,7 +84,7 @@ static Recorded record_session(char const *directory, int steps) {
   for (int step = 0; step < steps; step++) {
     app->options.bot = step % 200 < 100;
     Window_Input const input = input_at(step);
-    app_update(app, &input, &NO_PROMPTS, TICK_SECONDS * (1 + step % 3) / 2, LAYOUT);
+    app_update(app, &input, &NO_PROMPTS, TICK_SECONDS * (1 + step % 3) / 2);
   }
   Status const status = module_status(&app->module);
   recorded.tick = status.tick;
@@ -102,7 +101,7 @@ static Played play_again(char const *path) {
   GUARD(replay_begin(&app->replay, &app->module));
   for (int step = 0; step < 4 * STEPS && app->replay.end == REPLAY_RUNNING; step++) {
     Window_Input const input = input_at(step / 7);
-    app_update(app, &input, &NO_PROMPTS, TICK_SECONDS * (1 + step % 4), LAYOUT);
+    app_update(app, &input, &NO_PROMPTS, TICK_SECONDS * (1 + step % 4));
   }
   Status const status = module_status(&app->module);
   Played const played = {app->replay.end, status.tick, status.hash, app->replay.checks};
@@ -110,7 +109,7 @@ static Played play_again(char const *path) {
   return played;
 }
 
-static void test_a_session_with_bot_input_and_menu_plays_again(void) {
+static void test_a_session_with_bot_input_and_pause_plays_again(void) {
   Test_Folder const folder = folder_create("session");
   Recorded const recorded = record_session(folder.path, STEPS);
   GUARD(recorded.tick > STEPS / 2);
@@ -178,10 +177,10 @@ static void test_a_reload_ends_the_replay_at_its_tick(void) {
   open_session(app, folder.path, NO_SAVE, path);
   app->options.bot = true;
   for (int step = 0; step < 100; step++) {
-    app_update(app, &NO_INPUT, &NO_PROMPTS, TICK_SECONDS, LAYOUT);
+    app_update(app, &NO_INPUT, &NO_PROMPTS, TICK_SECONDS);
   }
   session_close(&app->session, SESSION_RELOAD);
-  app_update(app, &NO_INPUT, &NO_PROMPTS, TICK_SECONDS, LAYOUT);
+  app_update(app, &NO_INPUT, &NO_PROMPTS, TICK_SECONDS);
   game_destroy(app);
   Played const played = play_again(path);
   GUARD(played.end == REPLAY_RELOADED);
@@ -268,7 +267,7 @@ static void test_a_replay_file_has_a_limit_in_size(void) {
 
 int main(void) {
   SDL_SetLogPriorities(SDL_LOG_PRIORITY_CRITICAL);
-  test_a_session_with_bot_input_and_menu_plays_again();
+  test_a_session_with_bot_input_and_pause_plays_again();
   test_a_session_that_is_cut_off_plays_up_to_the_cut();
   test_a_replay_reports_the_first_different_hash();
   test_a_reload_ends_the_replay_at_its_tick();

@@ -9,7 +9,7 @@ RUN chmod 644 /etc/apt/keyrings/llvm.asc \
   && apt-get install -y --no-install-recommends \
     clang-23 cmake ninja-build imagemagick \
     gcc-mingw-w64-x86-64-win32 g++-mingw-w64-x86-64-win32 \
-    wine wine64 libvulkan1 mesa-vulkan-drivers xvfb xauth \
+    wine wine64 xvfb xauth \
   && rm -rf /var/lib/apt/lists/*
 ENV WINEPREFIX=/opt/wine WINEDEBUG=-all
 RUN xvfb-run wineboot --init && wineserver --wait

@@ -1,7 +1,6 @@
+#include "base/guard.h"
 #include "base/types.h"
 #include "engine/platform/platform_internal.h"
-
-#include "shared/fit.h"
 
 static constexpr Int2 WANTED = {1280, 720};
 static constexpr Int2 MINIMUM = {320, 180};
@@ -74,12 +73,6 @@ static void test_the_first_window_fits_the_scale_and_the_display(void) {
     GUARD(int2_equal(display_first_size(WANTED, &scale, available), cases[index].size));
     Int2 const minimum = display_smallest_size(MINIMUM, &scale, available);
     GUARD(int2_equal(minimum, cases[index].minimum));
-    Int2 const pixels = {(int)((f32)minimum.x * scale.density),
-                         (int)((f32)minimum.y * scale.density)};
-    for (int kind = 0; kind < PICTURE_KIND_COUNT; kind++) {
-      int const text = canvas_scale(picture_layout(pixels, (Picture_Kind)kind), pixels);
-      GUARD((f32)text >= scale.display);
-    }
   }
 }
 

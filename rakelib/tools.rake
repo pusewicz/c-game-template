@@ -9,7 +9,7 @@ task playtest: :generated do
   sh build_tool("playtest"), ENV.fetch("SEEDS", "100")
 end
 
-desc "Measure the rules with the bot and the building of the frame, and warn above the limits in game.rb"
+desc "Measure the rules with the bot and the view, and warn above the limits in game.rb"
 task speed: :generated do
   output, status = Open3.capture2(build_tool("speed"))
   abort "The measurement failed" unless status.success?
