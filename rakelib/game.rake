@@ -11,7 +11,7 @@ def template_itself?
 end
 
 def tool_gaps
-  missing = [SLANG_DIR, sdl_directory(HOST_PLATFORM), MINIAUDIO_SOURCE_DIR].reject { |path| Dir.exist?(path) }
+  missing = [SLANG_DIR, *(sdl_directory(HOST_PLATFORM) unless system_sdl), MINIAUDIO_SOURCE_DIR].reject { |path| Dir.exist?(path) }
   gaps = []
   gaps << "Run `rake setup`: #{missing.join(", ")} is missing" if missing.any?
   gaps << "Run `rake hooks:install`: the commit hook is not active" if git_output("config", "--get", "core.hooksPath") != HOOKS_PATH

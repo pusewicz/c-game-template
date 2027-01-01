@@ -21,8 +21,10 @@ reload, crash reports, a bot, tests and packages for macOS, Windows and Linux. T
    git remote add origin <address of the new, empty repository>
    ```
 
-2. Install the pinned SDL, miniaudio and shader compiler in `.tools`: `rake setup`. It also sets `core.hooksPath` of this repository to
-   `.githooks`. Before each commit, the hook checks format, type names and layers of the staged files.
+2. Install the pinned SDL, miniaudio and shader compiler in `.tools`: `rake setup`. If the system has the same or a newer SDL3
+   (macOS: `brew install sdl3 pkgconf`), setup does not build SDL, and development builds use the one of the system. The first release build,
+   also for `rake shot` and `rake playtest`, makes the pinned SDL. `SDL=pinned` always uses the pinned one. Setup also sets
+   `core.hooksPath` of this repository to `.githooks`. Before each commit, the hook checks format, type names and layers of the staged files.
 3. Answer the questions below, and write a new `README.md`.
 4. Run `rake game:check` until it finds nothing. In Claude Code, a hook runs it at the start of each session, and Claude offers to do the missing steps.
 5. Run `rake game:todo`. It lists each part to replace, with file and line. Remove the `GAME:` comment when a part is done.
