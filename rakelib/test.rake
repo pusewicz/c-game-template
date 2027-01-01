@@ -14,8 +14,15 @@ def run_test_programs(config, tests)
   puts "#{config}: #{tests.size} test programs passed"
 end
 
+def make_test_worktrees(main, *others)
+  sh "git", "init", "--quiet", main
+  sh "git", "-C", main, "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
+     "-c", "core.hooksPath=/dev/null", "commit", "--quiet", "--allow-empty", "-m", "start"
+  others.each { |path| sh "git", "-C", main, "worktree", "add", "--quiet", "--detach", path }
+end
+
 desc "Run the tests with ASan and UBSan, and the proofs of the checks"
-task test: %w[test:dev test:layouts test:layers test:includes test:types test:safety test:private test:hooks]
+task test: %w[test:dev test:layouts test:layers test:includes test:types test:safety test:private test:hooks test:worktree]
 
 namespace :test do
   task(:dev) { run_tests :dev }
@@ -116,10 +123,7 @@ namespace :test do
     Dir.mktmpdir do |directory|
       main = "#{File.realpath(directory)}/main"
       other = "#{File.realpath(directory)}/other"
-      sh "git", "init", "--quiet", main
-      sh "git", "-C", main, "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
-         "-c", "core.hooksPath=/dev/null", "commit", "--quiet", "--allow-empty", "-m", "start"
-      sh "git", "-C", main, "worktree", "add", "--quiet", "--detach", other
+      make_test_worktrees(main, other)
       wrong = [main, other].flat_map do |place|
         permitted = [HOOKS_PATH, "#{main}/#{HOOKS_PATH}", "#{other}/#{HOOKS_PATH}"].reject { |path| own_hooks_path?(path, place) }
         permitted + ["", "hooks", "#{directory}/#{HOOKS_PATH}"].select { |path| own_hooks_path?(path, place) }
@@ -127,6 +131,20 @@ namespace :test do
       abort "The check of core.hooksPath is wrong for: #{wrong.map(&:inspect).join(", ")}" if wrong.any?
     end
     puts "The commit hook is found from each worktree"
+  end
+
+  desc "Prove that a worktree shares the tools of the main checkout, and keeps a folder that it has"
+  task :worktree do
+    Dir.mktmpdir do |directory|
+      main, linked, own = %w[main linked own].map { |name| "#{File.realpath(directory)}/#{name}" }
+      make_test_worktrees(main, linked, own)
+      mkdir_p "#{own}/#{TOOLS_DIR}", verbose: false
+      [main, linked, own].each { |place| share_tools(place) }
+      abort "The worktree does not share #{TOOLS_DIR}" unless File.symlink?("#{linked}/#{TOOLS_DIR}") &&
+                                                              File.realpath("#{linked}/#{TOOLS_DIR}") == "#{main}/#{TOOLS_DIR}"
+      abort "The main checkout or a worktree lost its own #{TOOLS_DIR}" if [main, own].any? { |place| File.symlink?("#{place}/#{TOOLS_DIR}") }
+    end
+    puts "A worktree shares the tools of the main checkout"
   end
 
   desc "Prove that the check for type names finds the long names"

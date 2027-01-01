@@ -14,8 +14,10 @@ def unpack_archive(archive, directory, *tar_flags)
 end
 
 def install_archive(url, checksum, target, *tar_flags)
-  return if File.directory?(target)
+  lock_tools { download_archive(url, checksum, target, *tar_flags) unless File.directory?(target) }
+end
 
+def download_archive(url, checksum, target, *tar_flags)
   archive = "#{target}#{url[/\.(tar\.gz|zip|7z)\z/]}"
   staged = "#{target}.staged"
   mkdir_p File.dirname(target), verbose: false

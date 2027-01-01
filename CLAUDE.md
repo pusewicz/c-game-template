@@ -62,7 +62,8 @@ A base for one game in C23 on SDL3. `README.md` tells how to start a game and ho
   command, it runs `rake lint` before Claude finishes. A second failure only warns the user.
 - For another edit tool, add its name to the matcher in `.claude/settings.json`. If it changes many files, add it also to `MANY_FILES_TOOLS`.
 - `core.hooksPath` is relative, so each Git worktree uses its own `.githooks`. An absolute path to `.githooks` of a worktree of this repository also counts.
-  Each worktree needs its own `rake setup`.
+- In a Git worktree, `.tools` is a link to the one of the main checkout. Rake makes it, if the worktree has no `.tools`. All worktrees use one `rake setup`.
+  A folder in `.tools` has the version in its name, and SDL also a hash of its build flags. Never change a folder there: another worktree can use it.
 
 ## Skills
 

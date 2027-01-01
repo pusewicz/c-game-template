@@ -1,5 +1,5 @@
 /build/
-/.tools/
+/.tools
 .DS_Store
 /.claude/settings.local.json
 /.bundle/
