@@ -1,6 +1,6 @@
 # C Game Template
 
-A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no renderer, no menu and no text: each game builds its own. `README.md` tells how to start a game and how to update from the template.
+A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no renderer, no menu, no text and no example game: each game builds its own. `README.md` tells how to start a game and how to update from the template.
 
 ## Rules
 
@@ -22,6 +22,8 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - Write `[[nodiscard]]` for each function that returns `bool`. `rake lint:safety` checks this, pointers, unions, `malloc` and the text functions without a length.
 - Put the length before the array in the parameters. Use `ckd_add` and `ckd_mul` for sizes from outside.
 - Set a union with `= {}`, and then its fields. `{.type = x}` leaves the other bytes undefined in GCC 15 and later.
+- The tests of host and engine use the small game in `tests/stand_in.h`, never the rules of `src/game`. So a game can change its rules, and these tests still pass.
+  Only the check of the save samples in `tests/test_host.c` uses the real game.
 - Do not remove a warning flag or a sanitizer to make a check pass.
 - Use SDL3 and miniaudio only. Do not add SDL_mixer, SDL_ttf or SDL_image.
 - `build/` and `.tools/` are generated, so an edit there is lost. Change the source or the task that makes the file.
@@ -110,7 +112,7 @@ There is none. The window stays empty, and some systems do not show an empty win
 - Put the data to draw in `Frame` in `src/shared/frame.h`, and fill it in `view_update`. Put pictures and shaders in `Assets` in `src/shared/api.h`, so that they reload too.
 - In `src/host/app.c`, create it in `app_start`, load its assets in `app_load_assets`, draw at the end of `app_frame`, and destroy it in `app_stop`.
 - `wait_for_next_frame` in `src/host/app.c` limits the loop to 60 frames in a second. Replace it when the swapchain waits for the display. Keep a wait for a hidden window.
-- Draw positions between two ticks with `View_Input.tick_fraction`. `Square.previous` is an example.
+- Draw positions between two ticks with `View_Input.tick_fraction`. Keep the position of the last tick in the state for this.
 - Add the GPU and its driver to the crash report with `add_fact`.
 - Shaders need a Rake task with a pinned compiler. SDL_GPU needs Vulkan 1.1 for SPIR-V 1.3, and asks for 1.0 if the device properties do not set it.
 - Use the debug device of SDL_GPU in debug builds, and Metal validation in `rake smoke`. Linux and Windows containers and the Windows CI need a software Vulkan driver.
@@ -144,7 +146,7 @@ There is none. The window stays empty, and some systems do not show an empty win
   Keep all old steps. `tests/test_shared.c` has an example with three versions.
 - A test loads all samples. It fails if `Save` changed after its sample, or if an old version has no sample.
 - The host writes when `Status.save_revision` changes. The old good file becomes the backup. A save from a newer version is never replaced.
-- The view can change the settings, and the host applies and stores them. For a new key, set `Frame.capturing` and `Frame.capture`. The example does neither.
+- The view can change the settings, and the host applies and stores them. For a new key, set `Frame.capturing` and `Frame.capture`. The view does neither now.
 
 ## Pause
 

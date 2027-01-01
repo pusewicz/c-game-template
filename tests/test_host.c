@@ -7,6 +7,7 @@
 #include "host/settings.h"
 #include "host/user_data.h"
 #include "layouts.h"
+#include "stand_in.h"
 #include "test_files.h"
 
 enum {
@@ -150,13 +151,14 @@ static void test_the_save_survives_a_restart(void) {
   GUARD(user_data_open(&data, folder.path));
   GUARD(SDL_strcmp(data.directory, folder.path) == 0);
   Module first = {};
-  GUARD(module_init(&first, nullptr, 7));
+  Api const api = stand_in_api();
+  module_start(&first, &api, 7);
   for (int tick = 0; tick < BOT_LIMIT_TICKS && !module_status(&first).bot_finished; tick++) {
     first.api.game_step(first.game, first.api.game_bot(first.game));
   }
   user_data_store_game(&data, &arena, &first);
   Module second = {};
-  GUARD(module_init(&second, nullptr, 8));
+  module_start(&second, &api, 8);
   Bytes const fresh = saved_bytes(&arena, &second);
   user_data_load_game(&data, &arena, &second);
   Bytes const loaded = saved_bytes(&arena, &second);

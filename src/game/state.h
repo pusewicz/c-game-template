@@ -1,30 +1,19 @@
 #pragma once
 
 #include "base/types.h"
-#include "base/vector.h"
 #include "game/random.h"
 #include "game/save.h"
 #include "shared/input.h"
 
-constexpr Int2 ROOM_SIZE = {320, 180};
-enum {
-  SQUARE_SIZE = 16,
-  SQUARE_SPEED = 80
-};
-
+// TODO-UPDATE-COMMENT: There is no square now. The state is empty, and a new game adds its own
+// fields and rules
+// ---
 // GAME: replace the square, its state and its rules with your own.
 // Keep the names game_init, game_step and game_is_valid.
-typedef struct {
-  Vec2 position;
-  Vec2 previous;
-} Square;
-
 typedef struct {
   u64 seed;
   Random random;
   u64 tick;
-  Square square;
-  int beeps;
   Save save;
   int save_revision;
 } Game_State;

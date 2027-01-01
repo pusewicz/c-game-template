@@ -7,9 +7,11 @@ enum {
   SAVE_VERSION = 1
 };
 
+// TODO-UPDATE-COMMENT: The field is an empty placeholder now, not a count
+// ---
 // GAME: replace the count with what a player keeps between two runs.
 typedef struct {
-  u32 count;
+  u32 placeholder;
 } Save;
 
 void save_write(Save const *save, usize size, void *data);

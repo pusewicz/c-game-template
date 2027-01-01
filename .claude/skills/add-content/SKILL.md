@@ -11,7 +11,31 @@ description: Lists the files that change together for a new sound, loop, action,
 
 1. Add a WAV file in `assets/sounds`.
 2. Add a value in `src/view/sounds.h`, and an `#embed` and a line of `SOUND_LIST` in `sounds.c`. A missing file or line is found by the compiler.
-3. Call `frame_sound` at the event, or `frame_loop` in each frame with its own `Loop_Id`. A loop fades out when the call stops. The example has no loop. The argument `group` selects
+   The template has no sound, so `sounds.c` has no list. For the first sound, write it like this:
+
+   ```c
+   #include "view/sounds.h"
+
+   #include "base/enum_list.h"
+   #include "base/types.h"
+
+   static u8 const JUMP[] = {
+   #embed "sounds/jump.wav"
+   };
+
+   #define SOUND_LIST(X) X(SOUND_JUMP, JUMP)
+   #define SOUND_FILE(sound, file) [sound] = {.count = sizeof(file), .data = (file)},
+
+   ENUM_LIST_IS_COMPLETE(SOUND_LIST, SOUND_COUNT);
+
+   static Bytes const SOUNDS[SOUND_COUNT] = {SOUND_LIST(SOUND_FILE)};
+
+   Byte_Files sound_files(void) {
+     return slice_of(Byte_Files, SOUNDS);
+   }
+   ```
+
+3. Call `frame_sound` at the event, or `frame_loop` in each frame with its own `Loop_Id`. A loop fades out when the call stops. The argument `group` selects
    effects, music or interface. No check finds a sound that is never played.
 
 ## Action, key or button
@@ -36,4 +60,4 @@ The template has none of them. Read "Renderer" in `CLAUDE.md` and "What to build
 
 ## Marks
 
-A comment that starts with `GAME:` marks an example part. When you replace the part, tell the person that the mark can go. Do not add marks.
+A comment that starts with `GAME:` marks a part that a new game replaces. When you replace the part, tell the person that the mark can go. Do not add marks.
