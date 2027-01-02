@@ -114,7 +114,7 @@ class Layouts
 end
 
 LAYOUT_HEADERS = %w[shared/api.h game/state.h view/view.h].freeze
-LAYOUT_TYPES = { "API" => "Api", "GAME" => "Game_State", "VIEW" => "View_State", "SAVE" => "Save", "INPUT" => "Input" }.freeze
+LAYOUT_TYPES = { "API" => "API", "GAME" => "GameState", "VIEW" => "ViewState", "SAVE" => "Save", "INPUT" => "Input" }.freeze
 LAYOUT_FIELDS = { "SETTINGS" => "Settings" }.freeze
 
 if $PROGRAM_NAME == __FILE__

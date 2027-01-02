@@ -18,13 +18,13 @@ typedef struct {
   u16 bits;
   char data_name[4];
   u32 data_size;
-} Wave_Header;
+} WaveHeader;
 
-static_assert(sizeof(Wave_Header) == 44);
+static_assert(sizeof(WaveHeader) == 44);
 
-bool wave_save(char const *path, Wave_Frames frames, int rate) {
-  u32 const data_size = (u32)(frames.count * sizeof(Wave_Frame));
-  Wave_Header const header = {
+bool wave_save(char const *path, WaveFrames frames, int rate) {
+  u32 const data_size = (u32)(frames.count * sizeof(WaveFrame));
+  WaveHeader const header = {
       .riff = {'R', 'I', 'F', 'F'},
       .size = 36 + data_size,
       .wave = {'W', 'A', 'V', 'E'},

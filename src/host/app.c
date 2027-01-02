@@ -32,7 +32,7 @@ void app_apply_settings(App *app, Window *window) {
     f32 const level = (f32)app->settings.volumes[volume] / (f32)VOLUME_STEPS;
     levels[volume] = level * level;
   }
-  Audio_Volumes const volumes = {
+  AudioVolumes const volumes = {
       .master = app->options.mute ? 0 : levels[VOLUME_MASTER],
       .groups =
           {
@@ -50,7 +50,7 @@ void app_apply_settings(App *app, Window *window) {
     app->user_data.save_locked = true;
     return replay_begin(&app->replay, &app->module);
   }
-  Loaded_Save const save = user_data_load_game(&app->user_data, &app->arena, &app->module);
+  LoadedSave const save = user_data_load_game(&app->user_data, &app->arena, &app->module);
   char name[SESSION_NAME_SIZE];
   if (user_data_is_open(&app->user_data) &&
       session_open(&app->session, app->user_data.directory, &app->module, save, name)) {
@@ -114,7 +114,7 @@ void app_stop(void *user_data) {
   return true;
 }
 
-void app_update(App *app, Window_Input const *input, Prompts const *prompts, f64 seconds) {
+void app_update(App *app, WindowInput const *input, Prompts const *prompts, f64 seconds) {
   PROFILE_ZONE("Update");
   Module *m = &app->module;
   if (!app->frame.paused && !input->interrupted) {
@@ -125,7 +125,7 @@ void app_update(App *app, Window_Input const *input, Prompts const *prompts, f64
       }
     }
   }
-  View_Input view_input = {
+  ViewInput view_input = {
       .seconds = (f32)SDL_min(seconds, MAX_FRAME_SECONDS),
       .tick_fraction = clock_tick_fraction(&app->clock),
       .pressed = input->input.pressed,
@@ -142,12 +142,12 @@ void app_update(App *app, Window_Input const *input, Prompts const *prompts, f64
       [SOUND_MUSIC] = app->frame.paused,
   };
   audio_set_paused(&app->audio, paused);
-  Sound_Requests const sounds = {.count = (usize)app->frame.sound_count, .data = app->frame.sounds};
-  Loop_Requests const loops = {.count = (usize)app->frame.loop_count, .data = app->frame.loops};
+  SoundRequests const sounds = {.count = (usize)app->frame.sound_count, .data = app->frame.sounds};
+  LoopRequests const loops = {.count = (usize)app->frame.loop_count, .data = app->frame.loops};
   audio_update(&app->audio, sounds, loops);
 }
 
-static void take_window_changes(App *app, Window *window, Window_Input const *input) {
+static void take_window_changes(App *app, Window *window, WindowInput const *input) {
   Settings const before = app->settings;
   if (input->has_captured) {
     bindings_assign(&app->settings, input->captured);
@@ -188,7 +188,7 @@ static void check_frame_limit(App *app, Window *window) {
 }
 
 [[nodiscard]] static bool reload_module(App *app) {
-  Module_Change const change = module_poll(&app->module);
+  ModuleChange const change = module_poll(&app->module);
   if (!change.reloaded) {
     return true;
   }
@@ -210,7 +210,7 @@ static void update_from_window(App *app, Window *window) {
   SDL_Time wall = 0;
   SDL_GetCurrentTime(&wall);
 
-  Window_Input input = window_take_input(window);
+  WindowInput input = window_take_input(window);
   bool const slept = clock_slept(&app->clock, wall);
   input.interrupted |= slept;
   take_window_changes(app, window, &input);

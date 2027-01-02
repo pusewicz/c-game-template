@@ -4,15 +4,15 @@
 
 #include <windows.h>
 
-typedef DPI_AWARENESS_CONTEXT(WINAPI *Get_Context)(void);
-typedef BOOL(WINAPI *Contexts_Equal)(DPI_AWARENESS_CONTEXT a, DPI_AWARENESS_CONTEXT b);
+typedef DPI_AWARENESS_CONTEXT(WINAPI *GetContext)(void);
+typedef BOOL(WINAPI *ContextsEqual)(DPI_AWARENESS_CONTEXT a, DPI_AWARENESS_CONTEXT b);
 
 char const *dpi_awareness(void) {
   HMODULE const library = GetModuleHandleW(L"user32.dll");
-  Get_Context const get =
-      (Get_Context)(void (*)(void))GetProcAddress(library, "GetThreadDpiAwarenessContext");
-  Contexts_Equal const equal =
-      (Contexts_Equal)(void (*)(void))GetProcAddress(library, "AreDpiAwarenessContextsEqual");
+  GetContext const get =
+      (GetContext)(void (*)(void))GetProcAddress(library, "GetThreadDpiAwarenessContext");
+  ContextsEqual const equal =
+      (ContextsEqual)(void (*)(void))GetProcAddress(library, "AreDpiAwarenessContextsEqual");
   if (get == nullptr || equal == nullptr) {
     return "not known, the system is too old";
   }

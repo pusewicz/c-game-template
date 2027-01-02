@@ -9,7 +9,7 @@
 static constexpr u64 HASH_PRIME = 0x100000001b3;
 static constexpr u64 TICK_LIMIT = 300 * (u64)TICKS_PER_SECOND;
 
-static Status play(Api const *api, void *game, u64 seed) {
+static Status play(API const *api, void *game, u64 seed) {
   api->game_init(game, seed);
   for (;;) {
     Status const status = api->game_status(game);
@@ -30,7 +30,7 @@ int main(int argc, char *argv[]) {
     (void)fprintf(stderr, "Give the number of seeds\n");
     return 1;
   }
-  Api const api = module_api(nullptr, (Profiler){});
+  API const api = module_api(nullptr, (Profiler){});
   FREE_LATER void *game = SDL_calloc(1, api.game.size);
   GUARD(game != nullptr);
   unsigned long finished = 0;

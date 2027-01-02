@@ -42,21 +42,21 @@ static char const *action_name(Action action) {
   unreachable();
 }
 
-static Settings_Entry number_entry(char const *group, char const *name, int *number, int limit) {
-  Settings_Entry entry = {.kind = ENTRY_NUMBER, .as.number = {limit, number}};
+static SettingsEntry number_entry(char const *group, char const *name, int *number, int limit) {
+  SettingsEntry entry = {.kind = ENTRY_NUMBER, .as.number = {limit, number}};
   SDL_snprintf(entry.name, sizeof entry.name, "%s.%s", group, name);
   return entry;
 }
 
-Settings_Entries settings_entries(Settings *settings) {
-  Settings_Entries result = {};
+SettingsEntries settings_entries(Settings *settings) {
+  SettingsEntries result = {};
   int count = 0;
   for (int volume = 0; volume < VOLUME_COUNT; volume++) {
     result.entries[count] = number_entry("volume", volume_name((Volume)volume),
                                          &settings->volumes[volume], VOLUME_STEPS);
     count += 1;
   }
-  result.entries[count] = (Settings_Entry){
+  result.entries[count] = (SettingsEntry){
       .name = "full_screen", .kind = ENTRY_SWITCH, .as.flag = &settings->full_screen};
   count += 1;
   for (int action = 0; action < ACTION_COUNT; action++) {
@@ -72,10 +72,10 @@ Settings_Entries settings_entries(Settings *settings) {
 
 void settings_format(Settings const *settings, char text[SETTINGS_TEXT_SIZE]) {
   Settings copy = *settings;
-  Settings_Entries const all = settings_entries(&copy);
+  SettingsEntries const all = settings_entries(&copy);
   text[0] = '\0';
   for (int index = 0; index < SETTINGS_ENTRY_COUNT; index++) {
-    Settings_Entry const *entry = &all.entries[index];
+    SettingsEntry const *entry = &all.entries[index];
     char number[16];
     char const *value = number;
     switch (entry->kind) {
@@ -122,7 +122,7 @@ static Chars take_until(Chars *rest, char letter) {
   return span.count == SDL_strlen(text) && SDL_memcmp(span.data, text, span.count) == 0;
 }
 
-[[nodiscard]] static bool parse_number(Chars span, Number_Entry entry) {
+[[nodiscard]] static bool parse_number(Chars span, NumberEntry entry) {
   int value = 0;
   if (span.count == 0) {
     return false;
@@ -150,9 +150,9 @@ static Chars take_until(Chars *rest, char letter) {
   return true;
 }
 
-[[nodiscard]] static bool parse_entry(Settings_Entries const *all, Chars name, Chars value) {
+[[nodiscard]] static bool parse_entry(SettingsEntries const *all, Chars name, Chars value) {
   for (int index = 0; index < SETTINGS_ENTRY_COUNT; index++) {
-    Settings_Entry const *entry = &all->entries[index];
+    SettingsEntry const *entry = &all->entries[index];
     if (!span_is(name, entry->name)) {
       continue;
     }
@@ -166,7 +166,7 @@ static Chars take_until(Chars *rest, char letter) {
   return false;
 }
 
-static void parse_line(Settings_Entries const *all, Chars line) {
+static void parse_line(SettingsEntries const *all, Chars line) {
   line = trim(line);
   if (line.count == 0) {
     return;
@@ -182,7 +182,7 @@ static void parse_line(Settings_Entries const *all, Chars line) {
 
 Settings settings_parse(Bytes text) {
   Settings settings = settings_default();
-  Settings_Entries const all = settings_entries(&settings);
+  SettingsEntries const all = settings_entries(&settings);
   Chars rest = {.count = text.count, .data = (char const *)text.data};
   while (rest.count > 0) {
     parse_line(&all, take_until(&rest, '\n'));

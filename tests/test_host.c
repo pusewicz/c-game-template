@@ -57,8 +57,8 @@ static void fake_view_init(void *view, void const *game) {
   *(u64 *)view = 100;
 }
 
-static Api fake_api(u64 game_layout, u64 view_layout) {
-  return (Api){
+static API fake_api(u64 game_layout, u64 view_layout) {
+  return (API){
       .game = {sizeof(u64), alignof(u64), game_layout},
       .view = {sizeof(u64), alignof(u64), view_layout},
       .game_init = fake_game_init,
@@ -67,9 +67,9 @@ static Api fake_api(u64 game_layout, u64 view_layout) {
   };
 }
 
-static void expect_after_replace(Api replacement, u64 game, u64 view) {
+static void expect_after_replace(API replacement, u64 game, u64 view) {
   Module m = {};
-  Api const first = fake_api(1, 1);
+  API const first = fake_api(1, 1);
   module_start(&m, &first, 5);
   *(u64 *)m.game = 77;
   *(u64 *)m.view = 88;
@@ -145,13 +145,13 @@ static bool bytes_equal(Bytes a, Bytes b) {
 }
 
 static void test_the_save_survives_a_restart(void) {
-  Test_Folder const folder = folder_create("host");
+  TestFolder const folder = folder_create("host");
   Arena arena = arena_make(memory, sizeof memory);
-  User_Data data = {};
+  UserData data = {};
   GUARD(user_data_open(&data, folder.path));
   GUARD(SDL_strcmp(data.directory, folder.path) == 0);
   Module first = {};
-  Api const api = stand_in_api();
+  API const api = stand_in_api();
   module_start(&first, &api, 7);
   for (int tick = 0; tick < BOT_LIMIT_TICKS && !module_status(&first).bot_finished; tick++) {
     first.api.game_step(first.game, first.api.game_bot(first.game));
@@ -179,7 +179,7 @@ static bool sample_loads(Arena *arena, Module const *m, char const *path, u32 ve
 
 static bool version_is_correct(Arena *arena, Module const *m, char const *directory, u32 version,
                                char fault[FAULT_SIZE]) {
-  Save_Format const format = m->api.save;
+  SaveFormat const format = m->api.save;
   bool const newest = version == format.version;
   char newest_name[64];
   SDL_snprintf(newest_name, sizeof newest_name, "%u-%016" SDL_PRIx64 ".save", format.version,
@@ -260,7 +260,7 @@ static void expect_sample_fault(Module const *m, char const *directory, char con
 }
 
 static void test_the_check_of_the_save_samples_finds_each_fault(void) {
-  Test_Folder const folder = folder_create("saves");
+  TestFolder const folder = folder_create("saves");
   char const *directory = folder.path;
   Module m = {
       .api = {.save = {.version = 2, .size = 2, .layout = 0xab}, .game_load = fake_game_load}};
@@ -282,7 +282,7 @@ static void test_the_check_of_the_save_samples_finds_each_fault(void) {
   folder_remove(&folder);
 }
 
-static Options_Result parse_option(Options *options, char *argument) {
+static OptionsResult parse_option(Options *options, char *argument) {
   char name[] = "game";
   char *arguments[] = {name, argument, nullptr};
   *options = options_default();

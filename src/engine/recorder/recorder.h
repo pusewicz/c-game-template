@@ -6,8 +6,8 @@
 typedef struct {
   f32 left;
   f32 right;
-} Wave_Frame;
+} WaveFrame;
 
-DEFINE_SLICE(Wave_Frames, Wave_Frame const);
+DEFINE_SLICE(WaveFrames, WaveFrame const);
 
-[[nodiscard]] bool wave_save(char const *path, Wave_Frames frames, int rate);
+[[nodiscard]] bool wave_save(char const *path, WaveFrames frames, int rate);

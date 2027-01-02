@@ -3,8 +3,8 @@
 #include "view/view.h"
 
 typedef struct {
-  Game_State rules;
-  View_State view;
+  GameState rules;
+  ViewState view;
   Settings settings;
   Frame frame;
 } Fixture;
@@ -16,7 +16,7 @@ static Fixture fixture_create(void) {
   return fixture;
 }
 
-static void fixture_step(Fixture *fixture, View_Input input) {
+static void fixture_step(Fixture *fixture, ViewInput input) {
   input.seconds = (f32)TICK_SECONDS;
   frame_clear(&fixture->frame);
   view_update(&fixture->view, &fixture->rules, &input, &fixture->settings, &fixture->frame);
@@ -24,20 +24,20 @@ static void fixture_step(Fixture *fixture, View_Input input) {
 
 static void test_the_menu_action_pauses_and_continues(void) {
   Fixture fixture = fixture_create();
-  fixture_step(&fixture, (View_Input){});
+  fixture_step(&fixture, (ViewInput){});
   GUARD(!fixture.frame.paused);
-  fixture_step(&fixture, (View_Input){.pressed = action_bit(ACTION_MENU)});
+  fixture_step(&fixture, (ViewInput){.pressed = action_bit(ACTION_MENU)});
   GUARD(fixture.frame.paused);
-  fixture_step(&fixture, (View_Input){});
+  fixture_step(&fixture, (ViewInput){});
   GUARD(fixture.frame.paused);
-  fixture_step(&fixture, (View_Input){.pressed = action_bit(ACTION_MENU)});
+  fixture_step(&fixture, (ViewInput){.pressed = action_bit(ACTION_MENU)});
   GUARD(!fixture.frame.paused);
 }
 
 static void test_an_interruption_pauses_and_never_continues(void) {
   Fixture fixture = fixture_create();
   for (int step = 0; step < 2; step++) {
-    fixture_step(&fixture, (View_Input){.pressed = action_bit(ACTION_MENU), .interrupted = true});
+    fixture_step(&fixture, (ViewInput){.pressed = action_bit(ACTION_MENU), .interrupted = true});
     GUARD(fixture.frame.paused);
   }
 }

@@ -153,7 +153,7 @@ bool storage_store(Arena *arena, char const *path, u32 version, Bytes data) {
 Stored storage_load(Arena *arena, char const *path, u32 newest_version) {
   Stored stored = read_stored(arena, path);
   if (stored.status != STORAGE_LOADED) {
-    Storage_Status const main_status = stored.status;
+    StorageStatus const main_status = stored.status;
     char backup_path[PATH_SIZE];
     storage_backup_path(backup_path, path);
     stored = read_stored(arena, backup_path);

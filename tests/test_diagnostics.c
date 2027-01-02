@@ -6,9 +6,9 @@
 #include "test_files.h"
 
 static void test_old_logs_have_a_limit_in_number(void) {
-  Test_Folder const folder = folder_create("log");
+  TestFolder const folder = folder_create("log");
   for (int run = 0; run < LOG_KEPT_FILES + 3; run++) {
-    Log_File log;
+    LogFile log;
     GUARD(log_open(&log, folder.path));
     SDL_Log("Run %d", run);
     log_close(&log);
@@ -25,8 +25,8 @@ static void test_old_logs_have_a_limit_in_number(void) {
 }
 
 static void test_a_log_has_a_limit_in_size(void) {
-  Test_Folder const folder = folder_create("log");
-  Log_File log = {.file = nullptr};
+  TestFolder const folder = folder_create("log");
+  LogFile log = {.file = nullptr};
   GUARD(log_open(&log, folder.path));
   log.size = LOG_SIZE_LIMIT - 1000;
   usize const start = log.size;

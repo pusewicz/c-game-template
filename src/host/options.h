@@ -13,16 +13,16 @@ typedef struct {
   char const *replay;
   bool display;
   char const *data;
-  Test_Crash crash;
+  TestCrash crash;
   bool crash_to_system;
 } Options;
 
-typedef enum Options_Result {
+typedef enum OptionsResult {
   OPTIONS_START,
   OPTIONS_HELP,
   OPTIONS_WRONG,
-} Options_Result;
+} OptionsResult;
 
 [[nodiscard]] Options options_default(void);
-[[nodiscard]] Options_Result options_parse(Options *options, int count, char *arguments[]);
+[[nodiscard]] OptionsResult options_parse(Options *options, int count, char *arguments[]);
 void options_print_help(void);

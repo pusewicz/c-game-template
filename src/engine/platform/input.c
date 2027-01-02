@@ -13,19 +13,19 @@ static Vec2 move_direction(Actions held, Vec2 stick) {
   return length > 1 ? vec2_divide(move, length) : move;
 }
 
-Window_Input window_take_input(Window *window) {
-  Device_State const *devices = &window->devices;
-  Window_Input input = window->input;
+WindowInput window_take_input(Window *window) {
+  DeviceState const *devices = &window->devices;
+  WindowInput input = window->input;
   input.input.held = devices->held[DEVICE_KEYBOARD] | devices->held[DEVICE_GAMEPAD];
   input.input.move = move_direction(input.input.held, devices->stick);
-  window->input = (Window_Input){.device = input.device};
+  window->input = (WindowInput){.device = input.device};
   return input;
 }
 
 void window_set_bindings(Window *window, Settings const *settings) {
   window->codes[DEVICE_KEYBOARD] = bindings_codes(settings, DEVICE_KEYBOARD);
   window->codes[DEVICE_GAMEPAD] = bindings_codes(settings, DEVICE_GAMEPAD);
-  window->devices = (Device_State){};
+  window->devices = (DeviceState){};
 }
 
 Vec2 stick_position(Vec2 raw) {
@@ -38,7 +38,7 @@ Vec2 stick_position(Vec2 raw) {
 }
 
 void input_move_stick(Window *window, Vec2 raw) {
-  Device_State *devices = &window->devices;
+  DeviceState *devices = &window->devices;
   devices->stick = stick_position(raw);
   if (devices->stick.x != 0 || devices->stick.y != 0) {
     window->input.device = DEVICE_GAMEPAD;
@@ -123,7 +123,7 @@ static void remove_gamepad(Window *window, SDL_JoystickID id) {
   SDL_CloseGamepad(window->gamepad);
   window->gamepad = nullptr;
   window->input.interrupted |= window->input.device == DEVICE_GAMEPAD;
-  window->devices = (Device_State){};
+  window->devices = (DeviceState){};
   open_first_gamepad(window);
 }
 
@@ -138,7 +138,7 @@ void input_handle_event(Window *window, SDL_Event const *event) {
     handle_button(window, &event->gbutton);
     break;
   case SDL_EVENT_WINDOW_FOCUS_LOST:
-    window->devices = (Device_State){};
+    window->devices = (DeviceState){};
     window->unfocused = true;
     window->input.interrupted = true;
     break;

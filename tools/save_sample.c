@@ -8,7 +8,7 @@
 
 static constexpr int TICK_LIMIT = 300 * TICKS_PER_SECOND;
 
-[[nodiscard]] static bool store_sample(Api const *api, char const *directory, char const *path) {
+[[nodiscard]] static bool store_sample(API const *api, char const *directory, char const *path) {
   static alignas(ARENA_ALIGN) unsigned char memory[1024 * 1024];
   Arena arena = arena_make(memory, sizeof memory);
   FREE_LATER void *game = SDL_calloc(1, api->game.size);
@@ -32,7 +32,7 @@ int main(int argc, char *argv[]) {
     (void)printf("Give the folder of the samples, and -check to only look for the newest one\n");
     return 1;
   }
-  Api const api = module_api(nullptr, (Profiler){});
+  API const api = module_api(nullptr, (Profiler){});
   char path[PATH_SIZE];
   int const length = SDL_snprintf(path, sizeof path, "%s/%u-%016" SDL_PRIx64 ".save", argv[1],
                                   api.save.version, api.save.layout);

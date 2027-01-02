@@ -7,7 +7,7 @@ static void parse(Bytes file) {
   if (!replay_parse(&replay, file)) {
     return;
   }
-  GUARD(replay.entry_count * sizeof(Session_Entry) <= file.count);
+  GUARD(replay.entry_count * sizeof(SessionEntry) <= file.count);
   for (usize index = 1; index < replay.entry_count; index++) {
     GUARD(replay.entries[index].tick >= replay.entries[index - 1].tick);
   }
@@ -16,10 +16,10 @@ static void parse(Bytes file) {
 
 int LLVMFuzzerTestOneInput(u8 const *data, usize size) {
   parse((Bytes){.count = size, .data = data});
-  if (size < sizeof(Session_Header)) {
+  if (size < sizeof(SessionHeader)) {
     return 0;
   }
-  Session_Header header;
+  SessionHeader header;
   SDL_memcpy(&header, data, sizeof header);
   SDL_memcpy(header.magic, SESSION_MAGIC, sizeof header.magic);
   header.format = SESSION_FORMAT;

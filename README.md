@@ -94,7 +94,7 @@ Start a new game from the template https://github.com/pusewicz/c-game-template.
 
 The template makes no choice for these parts. A usual order:
 
-1. **Rules.** Put what changes in `Game_State` in `src/game/state.h`, change it in `game_step`, and add it to `game_hash`. Say in `game_is_valid` what
+1. **Rules.** Put what changes in `GameState` in `src/game/state.h`, change it in `game_step`, and add it to `game_hash`. Say in `game_is_valid` what
    must always be true, and let the bot in `bot.c` play one run. Replace the placeholder in `Save` with what a player keeps.
    Without a renderer, tests, `rake playtest` and `rake record` already prove the rules.
 2. **Renderer.** Put it in a new folder `src/renderer`. SDL_GPU is in the pinned SDL and is a good start for 2D and 3D: Metal on macOS, Vulkan on

@@ -68,7 +68,7 @@ static void test_the_first_window_fits_the_scale_and_the_display(void) {
       {1, 1, {600, 1000}, {600, 338}, {320, 180}},
   };
   for (usize index = 0; index < SDL_arraysize(cases); index++) {
-    Window_Scale const scale = {.density = cases[index].density, .display = cases[index].display};
+    WindowScale const scale = {.density = cases[index].density, .display = cases[index].display};
     Int2 const available = cases[index].available;
     GUARD(int2_equal(display_first_size(WANTED, &scale, available), cases[index].size));
     Int2 const minimum = display_smallest_size(MINIMUM, &scale, available);
@@ -82,8 +82,8 @@ static bool placements_equal(Placement a, Placement b) {
 }
 
 static void test_the_window_stays_in_the_display_when_its_scale_changes(void) {
-  Window_Scale const twice = {.density = 1, .display = 2};
-  Display_Change const both = {.same_display = true, .content_changed = true};
+  WindowScale const twice = {.density = 1, .display = 2};
+  DisplayChange const both = {.same_display = true, .content_changed = true};
   Area const usable = {{0, 0}, {2560, 1360}};
   Area const large = {{1200, 600}, {2560, 1440}};
   GUARD(placements_equal(display_placement(MINIMUM, &twice, large, usable, both),
@@ -91,9 +91,9 @@ static void test_the_window_stays_in_the_display_when_its_scale_changes(void) {
   Area const right = {{1500, 500}, {1280, 720}};
   GUARD(placements_equal(display_placement(MINIMUM, &twice, right, usable, both),
                          (Placement){{640, 360}, {1280, 720}, true, {1280, 500}}));
-  Display_Change const moved = {.same_display = false, .content_changed = true};
+  DisplayChange const moved = {.same_display = false, .content_changed = true};
   GUARD(!display_placement(MINIMUM, &twice, right, usable, moved).move);
-  Display_Change const same = {.same_display = true, .content_changed = false};
+  DisplayChange const same = {.same_display = true, .content_changed = false};
   GUARD(!display_placement(MINIMUM, &twice, right, usable, same).move);
   Area const small = {{-1900, 40}, {400, 200}};
   Area const second = {{-1920, 30}, {1920, 1050}};
@@ -105,7 +105,7 @@ static void test_a_short_press_between_two_frames_is_not_lost(void) {
   Window window = fake_window();
   press_key(&window, SDL_SCANCODE_SPACE);
   send_key(&window, SDL_SCANCODE_SPACE, false, SDL_KMOD_NONE);
-  Window_Input const input = window_take_input(&window);
+  WindowInput const input = window_take_input(&window);
   GUARD(input.input.pressed == action_bit(ACTION_PRIMARY));
   GUARD(input.input.held == 0);
   expect_pressed(&window, 0);
@@ -129,7 +129,7 @@ static void test_a_window_that_is_away_interrupts_the_game(void) {
   Window window = fake_window();
   press_key(&window, SDL_SCANCODE_W);
   send_window_event(&window, SDL_EVENT_WINDOW_FOCUS_LOST);
-  Window_Input const input = window_take_input(&window);
+  WindowInput const input = window_take_input(&window);
   GUARD(input.interrupted);
   GUARD(input.input.held == 0);
   GUARD(window_is_away(&window));
@@ -164,7 +164,7 @@ static void test_a_captured_key_swaps_with_the_action_that_had_it(void) {
   window.capturing = true;
   window.capture = ACTION_PRIMARY;
   press_key(&window, SDL_SCANCODE_W);
-  Window_Input const input = window_take_input(&window);
+  WindowInput const input = window_take_input(&window);
   GUARD(input.input.pressed == 0);
   GUARD(input.has_captured);
   bindings_assign(&settings, input.captured);

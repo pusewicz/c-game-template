@@ -10,43 +10,43 @@ enum {
   MAX_LOOPS = 8
 };
 
-typedef enum Sound_Group : u8 {
+typedef enum SoundGroup : u8 {
   SOUND_EFFECTS,
   SOUND_MUSIC,
   SOUND_INTERFACE,
   SOUND_GROUP_COUNT,
-} Sound_Group;
+} SoundGroup;
 
 typedef struct {
   int sound;
-  Sound_Group group;
+  SoundGroup group;
   f32 gain;
   f32 pan;
   f32 pitch;
-} Sound_Request;
+} SoundRequest;
 
-DEFINE_ID(Loop_Id);
+DEFINE_ID(LoopID);
 
 typedef struct {
-  Loop_Id id;
-  Sound_Request request;
-} Loop_Request;
+  LoopID id;
+  SoundRequest request;
+} LoopRequest;
 
-DEFINE_SLICE(Sound_Requests, Sound_Request const);
-DEFINE_SLICE(Loop_Requests, Loop_Request const);
+DEFINE_SLICE(SoundRequests, SoundRequest const);
+DEFINE_SLICE(LoopRequests, LoopRequest const);
 
 typedef struct {
   int sound_count;
-  Sound_Request sounds[MAX_SOUNDS];
+  SoundRequest sounds[MAX_SOUNDS];
   int loop_count;
-  Loop_Request loops[MAX_LOOPS];
+  LoopRequest loops[MAX_LOOPS];
   bool paused;
   bool quit;
   bool capturing;
   Action capture;
 } Frame;
 
-[[nodiscard]] Sound_Request sound_request(int sound, Sound_Group group);
+[[nodiscard]] SoundRequest sound_request(int sound, SoundGroup group);
 void frame_clear(Frame *frame);
-void frame_sound(Frame *frame, Sound_Request request);
-void frame_loop(Frame *frame, Loop_Id id, Sound_Request request);
+void frame_sound(Frame *frame, SoundRequest request);
+void frame_loop(Frame *frame, LoopID id, SoundRequest request);

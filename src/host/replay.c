@@ -36,10 +36,10 @@ void replay_destroy(Replay *replay) {
   return true;
 }
 
-static usize good_entries(usize count, Session_Entry const entries[]) {
+static usize good_entries(usize count, SessionEntry const entries[]) {
   u32 tick = 0;
   for (usize index = 0; index < count; index++) {
-    Session_Entry const *entry = &entries[index];
+    SessionEntry const *entry = &entries[index];
     if (entry->kind < SESSION_INPUT || entry->kind > SESSION_END || entry->tick < tick) {
       return index;
     }
@@ -49,7 +49,7 @@ static usize good_entries(usize count, Session_Entry const entries[]) {
 }
 
 [[nodiscard]] static bool parse_start(Replay *replay, Bytes *rest) {
-  Session_Header *header = &replay->header;
+  SessionHeader *header = &replay->header;
   if (!take(rest, header, sizeof *header) ||
       SDL_memcmp(header->magic, SESSION_MAGIC, sizeof header->magic) != 0 ||
       header->format != SESSION_FORMAT || header->save_size > rest->count) {
@@ -72,8 +72,8 @@ bool replay_parse(Replay *replay, Bytes file) {
     replay_destroy(replay);
     return false;
   }
-  usize const count = rest.count / sizeof(Session_Entry);
-  Session_Entry *entries = SDL_calloc(count, sizeof *entries);
+  usize const count = rest.count / sizeof(SessionEntry);
+  SessionEntry *entries = SDL_calloc(count, sizeof *entries);
   GUARD(entries != nullptr);
   bool const copied = take(&rest, entries, count * sizeof *entries);
   GUARD(copied);
@@ -84,7 +84,7 @@ bool replay_parse(Replay *replay, Bytes file) {
 }
 
 bool replay_fits(Replay const *replay, Module const *m) {
-  Session_Header const *header = &replay->header;
+  SessionHeader const *header = &replay->header;
   if (SDL_strcmp(header->version, GAME_VERSION) != 0 ||
       SDL_strcmp(header->commit, GAME_COMMIT) != 0) {
     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
@@ -126,8 +126,8 @@ static u64 cut_tick(Replay const *replay) {
   return (last / SESSION_HASH_TICKS + 1) * SESSION_HASH_TICKS;
 }
 
-static void take_entry(Replay *replay, Session_Entry const *entry) {
-  switch ((Session_Entry_Kind)entry->kind) {
+static void take_entry(Replay *replay, SessionEntry const *entry) {
+  switch ((SessionEntryKind)entry->kind) {
   case SESSION_INPUT:
     replay->input = (Input){.move = entry->move, .held = entry->held, .pressed = entry->pressed};
     break;
@@ -164,7 +164,7 @@ void replay_hash(Replay *replay, Module const *m) {
   if (replay->index >= replay->entry_count) {
     return;
   }
-  Session_Entry const *entry = &replay->entries[replay->index];
+  SessionEntry const *entry = &replay->entries[replay->index];
   if (entry->kind != SESSION_HASH || entry->tick != replay->tick) {
     return;
   }
