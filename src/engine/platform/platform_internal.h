@@ -21,14 +21,14 @@ typedef struct {
 typedef struct {
   bool same_display;
   bool content_changed;
-} Display_Change;
+} DisplayChange;
 
 [[nodiscard]] char const *dpi_awareness(void);
 
-[[nodiscard]] Int2 display_first_size(Int2 wanted, Window_Scale const *scale, Int2 available);
-[[nodiscard]] Int2 display_smallest_size(Int2 minimum, Window_Scale const *scale, Int2 available);
-[[nodiscard]] Placement display_placement(Int2 minimum, Window_Scale const *scale, Area window,
-                                          Area usable, Display_Change change);
+[[nodiscard]] Int2 display_first_size(Int2 wanted, WindowScale const *scale, Int2 available);
+[[nodiscard]] Int2 display_smallest_size(Int2 minimum, WindowScale const *scale, Int2 available);
+[[nodiscard]] Placement display_placement(Int2 minimum, WindowScale const *scale, Area window,
+                                          Area usable, DisplayChange change);
 [[nodiscard]] bool display_start(Window *window, Int2 wanted, Int2 minimum);
 void display_follow(Window *window);
 

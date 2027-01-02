@@ -9,13 +9,13 @@
 DEFINE_SLICE(Numbers, int);
 DEFINE_POOL(Enemy, enemy, 2);
 
-typedef enum Shape_Kind {
+typedef enum ShapeKind {
   SHAPE_CIRCLE,
   SHAPE_SQUARE,
-} Shape_Kind;
+} ShapeKind;
 
 typedef struct {
-  Shape_Kind kind;
+  ShapeKind kind;
   union {
     f32 radius;
     int side;
@@ -80,20 +80,20 @@ static void test_a_variant_gives_only_its_kind(void) {
 }
 
 static void test_a_released_id_is_never_live_again(void) {
-  Enemy_Pool pool = {};
-  GUARD(!enemy_is_live(&pool, (Enemy_Id){}));
-  Enemy_Id const first = enemy_acquire(&pool);
-  Enemy_Id const second = enemy_acquire(&pool);
+  EnemyPool pool = {};
+  GUARD(!enemy_is_live(&pool, (EnemyID){}));
+  EnemyID const first = enemy_acquire(&pool);
+  EnemyID const second = enemy_acquire(&pool);
   GUARD(enemy_index(&pool, first) == 0 && enemy_index(&pool, second) == 1);
   GUARD(!enemy_is_live(&pool, enemy_acquire(&pool)));
   enemy_release(&pool, first);
   GUARD(!enemy_is_live(&pool, first) && enemy_is_live(&pool, second));
   EXPECT_STOP(enemy_index(&pool, first));
   EXPECT_STOP((enemy_release(&pool, first), 0));
-  Enemy_Id const third = enemy_acquire(&pool);
+  EnemyID const third = enemy_acquire(&pool);
   GUARD(third.index == first.index && third.generation != first.generation);
   GUARD(enemy_is_live(&pool, third) && !enemy_is_live(&pool, first));
-  GUARD(!enemy_is_live(&pool, (Enemy_Id){.index = 2, .generation = 1}));
+  GUARD(!enemy_is_live(&pool, (EnemyID){.index = 2, .generation = 1}));
 }
 
 static int cleanup_order;

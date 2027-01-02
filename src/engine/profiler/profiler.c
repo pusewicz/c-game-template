@@ -7,18 +7,18 @@
 
 #include "base/types.h"
 
-typedef struct ___tracy_source_location_data Tracy_Place;
+typedef struct ___tracy_source_location_data TracyPlace;
 
-static_assert(sizeof(Zone_Place) == sizeof(Tracy_Place));
-static_assert(offsetof(Zone_Place, name) == offsetof(Tracy_Place, name));
-static_assert(offsetof(Zone_Place, function) == offsetof(Tracy_Place, function));
-static_assert(offsetof(Zone_Place, file) == offsetof(Tracy_Place, file));
-static_assert(offsetof(Zone_Place, line) == offsetof(Tracy_Place, line));
-static_assert(offsetof(Zone_Place, color) == offsetof(Tracy_Place, color));
+static_assert(sizeof(ZonePlace) == sizeof(TracyPlace));
+static_assert(offsetof(ZonePlace, name) == offsetof(TracyPlace, name));
+static_assert(offsetof(ZonePlace, function) == offsetof(TracyPlace, function));
+static_assert(offsetof(ZonePlace, file) == offsetof(TracyPlace, file));
+static_assert(offsetof(ZonePlace, line) == offsetof(TracyPlace, line));
+static_assert(offsetof(ZonePlace, color) == offsetof(TracyPlace, color));
 static_assert(sizeof(Zone) == sizeof(TracyCZoneCtx));
 
-static Zone begin(Zone_Place const *place) {
-  TracyCZoneCtx const context = ___tracy_emit_zone_begin((Tracy_Place const *)place, 1);
+static Zone begin(ZonePlace const *place) {
+  TracyCZoneCtx const context = ___tracy_emit_zone_begin((TracyPlace const *)place, 1);
   return (Zone){.id = context.id, .active = context.active, .connection = context.connectionId};
 }
 

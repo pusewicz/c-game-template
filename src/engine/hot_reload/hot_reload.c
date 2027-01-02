@@ -41,9 +41,9 @@ void loader_destroy(Loader *loader) {
   *loader = (Loader){};
 }
 
-[[nodiscard]] static bool keep_library(Loader *loader, Loaded_Library library) {
+[[nodiscard]] static bool keep_library(Loader *loader, LoadedLibrary library) {
   usize const size = ((usize)loader->count + 1) * sizeof library;
-  Loaded_Library *libraries = SDL_realloc(loader->libraries, size);
+  LoadedLibrary *libraries = SDL_realloc(loader->libraries, size);
   if (libraries == nullptr) {
     return false;
   }
@@ -71,7 +71,7 @@ SDL_SharedObject *loader_poll(Loader *loader) {
   SDL_SharedObject *handle = SDL_LoadObject(path);
   if (handle == nullptr) {
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Cannot load the library: %s", SDL_GetError());
-  } else if (keep_library(loader, (Loaded_Library){handle, path})) {
+  } else if (keep_library(loader, (LoadedLibrary){handle, path})) {
     path = nullptr;
     return handle;
   }

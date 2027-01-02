@@ -7,8 +7,8 @@ static Int2 window_units(Window const *window) {
   return size;
 }
 
-Window_Scale window_scale(Window const *window) {
-  return (Window_Scale){
+WindowScale window_scale(Window const *window) {
+  return (WindowScale){
       .size = window_units(window),
       .pixels = window_size(window),
       .density = SDL_GetWindowPixelDensity(window->handle),
@@ -17,7 +17,7 @@ Window_Scale window_scale(Window const *window) {
   };
 }
 
-bool window_scale_equal(Window_Scale const *a, Window_Scale const *b) {
+bool window_scale_equal(WindowScale const *a, WindowScale const *b) {
   return int2_equal(a->size, b->size) && int2_equal(a->pixels, b->pixels) &&
          a->density == b->density && a->display == b->display && a->full_screen == b->full_screen;
 }
@@ -57,19 +57,19 @@ void window_log_displays(Window const *window) {
   SDL_free(displays);
 }
 
-Int2 display_first_size(Int2 wanted, Window_Scale const *scale, Int2 available) {
+Int2 display_first_size(Int2 wanted, WindowScale const *scale, Int2 available) {
   Vec2 size = vec2_divide(vec2_scale(vec2_from(wanted), scale->display), scale->density);
   f32 const fit = float_min((f32)available.x / size.x, (f32)available.y / size.y);
   size = vec2_round(vec2_scale(size, float_min(1, fit)));
   return (Int2){(int)size.x, (int)size.y};
 }
 
-static int smallest_length(int minimum, Window_Scale const *scale, int available) {
+static int smallest_length(int minimum, WindowScale const *scale, int available) {
   f32 const steps = SDL_ceilf(scale->display);
   return int_min((int)SDL_ceilf((f32)minimum * steps / scale->density), available);
 }
 
-Int2 display_smallest_size(Int2 minimum, Window_Scale const *scale, Int2 available) {
+Int2 display_smallest_size(Int2 minimum, WindowScale const *scale, Int2 available) {
   return (Int2){smallest_length(minimum.x, scale, available.x),
                 smallest_length(minimum.y, scale, available.y)};
 }
@@ -78,8 +78,8 @@ static int keep_inside(int position, int size, int area_position, int area_size)
   return int_max(int_min(position, area_position + area_size - size), area_position);
 }
 
-Placement display_placement(Int2 minimum, Window_Scale const *scale, Area window, Area usable,
-                            Display_Change change) {
+Placement display_placement(Int2 minimum, WindowScale const *scale, Area window, Area usable,
+                            DisplayChange change) {
   Int2 const smallest = display_smallest_size(minimum, scale, usable.size);
   Int2 const size = {int_max(int_min(window.size.x, usable.size.x), smallest.x),
                      int_max(int_min(window.size.y, usable.size.y), smallest.y)};
@@ -115,7 +115,7 @@ bool display_start(Window *window, Int2 wanted, Int2 minimum) {
   if (!usable_area(window, &usable)) {
     return false;
   }
-  Window_Scale const scale = window_scale(window);
+  WindowScale const scale = window_scale(window);
   Int2 const size = display_first_size(wanted, &scale, usable.size);
   Int2 const smallest = display_smallest_size(minimum, &scale, usable.size);
   window->minimum = minimum;
@@ -136,7 +136,7 @@ bool display_start(Window *window, Int2 wanted, Int2 minimum) {
 
 void display_follow(Window *window) {
   Area usable;
-  Window_Scale const scale = window_scale(window);
+  WindowScale const scale = window_scale(window);
   SDL_WindowFlags const fixed = SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED | SDL_WINDOW_MINIMIZED;
   if (!usable_area(window, &usable) || scale.density <= 0 ||
       (SDL_GetWindowFlags(window->handle) & fixed) != 0) {
@@ -146,7 +146,7 @@ void display_follow(Window *window) {
   SDL_GetWindowPosition(window->handle, &area.position.x, &area.position.y);
   SDL_DisplayID const display = SDL_GetDisplayForWindow(window->handle);
   f32 const content = scale.display / scale.density;
-  Display_Change const change = {
+  DisplayChange const change = {
       .same_display = display == window->display,
       .content_changed = content != window->content_scale,
   };

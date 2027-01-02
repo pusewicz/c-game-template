@@ -6,7 +6,7 @@ void profiler_set(Profiler profiler) {
   current = profiler;
 }
 
-Zone zone_begin(Zone_Place const *place) {
+Zone zone_begin(ZonePlace const *place) {
   return current.begin == nullptr ? (Zone){} : current.begin(place);
 }
 

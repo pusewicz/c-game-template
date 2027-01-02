@@ -11,9 +11,9 @@ typedef enum Family {
 typedef struct {
   SDL_GamepadButton button;
   char const *names[FAMILY_COUNT];
-} Button_Names;
+} ButtonNames;
 
-static Button_Names const BUTTON_NAMES[] = {
+static ButtonNames const BUTTON_NAMES[] = {
     {SDL_GAMEPAD_BUTTON_BACK, {"View", "Create", "-"}},
     {SDL_GAMEPAD_BUTTON_START, {"Menu", "Options", "+"}},
     {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, {"LB", "L1", "L"}},

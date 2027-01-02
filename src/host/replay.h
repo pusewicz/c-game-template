@@ -3,26 +3,26 @@
 #include "base/types.h"
 #include "host/session.h"
 
-typedef enum Replay_End {
+typedef enum ReplayEnd {
   REPLAY_RUNNING,
   REPLAY_COMPLETE,
   REPLAY_CUT,
   REPLAY_RELOADED,
   REPLAY_DIFFERENT,
-} Replay_End;
+} ReplayEnd;
 
 typedef struct {
   bool loaded;
-  Session_Header header;
+  SessionHeader header;
   u8 *save;
   usize entry_count;
-  Session_Entry *entries COUNTED_BY(entry_count);
+  SessionEntry *entries COUNTED_BY(entry_count);
   usize index;
   u32 tick;
   Input input;
   u32 equal_tick;
   int checks;
-  Replay_End end;
+  ReplayEnd end;
   bool reported;
 } Replay;
 

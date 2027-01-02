@@ -34,7 +34,7 @@ static char const START_FAILURE[] =
 }
 
 [[nodiscard]] static int play(App *app) {
-  User_Data *data = &app->user_data;
+  UserData *data = &app->user_data;
   if (!user_data_open(data, app->options.data)) {
     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "The game does not keep settings, saves and logs");
   } else if (log_open(&data->log_file, data->directory)) {
@@ -44,7 +44,7 @@ static char const START_FAILURE[] =
   user_data_describe_program();
   platform_log_dpi_awareness();
 
-  Window_Desc const desc = {
+  WindowDesc const desc = {
       .title = GAME_WINDOW_TITLE,
       .id = GAME_BUNDLE_ID,
       .version = GAME_VERSION,

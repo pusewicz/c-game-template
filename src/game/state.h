@@ -16,9 +16,9 @@ typedef struct {
   u64 tick;
   Save save;
   int save_revision;
-} Game_State;
+} GameState;
 
-void game_init(Game_State *state, u64 seed);
-void game_step(Game_State *state, Input input);
-[[nodiscard]] bool game_is_valid(Game_State const *state);
-[[nodiscard]] u64 game_hash(Game_State const *state);
+void game_init(GameState *state, u64 seed);
+void game_step(GameState *state, Input input);
+[[nodiscard]] bool game_is_valid(GameState const *state);
+[[nodiscard]] u64 game_hash(GameState const *state);

@@ -5,14 +5,14 @@
 typedef struct {
   SDL_SharedObject *handle;
   char *path;
-} Loaded_Library;
+} LoadedLibrary;
 
 typedef struct {
   char const *directory;
   char *source_path;
   SDL_Time last_write;
   int count;
-  Loaded_Library *libraries;
+  LoadedLibrary *libraries;
 } Loader;
 
 [[nodiscard]] bool loader_init(Loader *loader, char const *name);

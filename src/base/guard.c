@@ -4,9 +4,9 @@
 #include <stdio.h>
 #endif
 
-static Guard_Handler guard_handler;
+static GuardHandler guard_handler;
 
-void guard_set_handler(Guard_Handler handler) {
+void guard_set_handler(GuardHandler handler) {
   guard_handler = handler;
 }
 

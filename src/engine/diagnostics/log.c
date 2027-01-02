@@ -41,7 +41,7 @@ static char const *level_name(SDL_LogPriority priority) {
   return priority >= SDL_LOG_PRIORITY_WARN ? "WARN" : "INFO";
 }
 
-static void write_file(Log_File *log, char const *level, char const *message) {
+static void write_file(LogFile *log, char const *level, char const *message) {
   if (log->size >= LOG_SIZE_LIMIT) {
     return;
   }
@@ -72,11 +72,11 @@ void log_to_console(void) {
   SDL_SetLogOutputFunction(write_log, nullptr);
 }
 
-bool log_open(Log_File *log, char const *directory) {
+bool log_open(LogFile *log, char const *directory) {
   diagnostics_rotate(directory, LOG_NAME);
   char path[PATH_SIZE];
   diagnostics_path(path, directory, LOG_NAME, 0);
-  *log = (Log_File){.file = file_create_unbuffered(path)};
+  *log = (LogFile){.file = file_create_unbuffered(path)};
   if (log->file == nullptr) {
     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Cannot create the log file");
     return false;
@@ -85,10 +85,10 @@ bool log_open(Log_File *log, char const *directory) {
   return true;
 }
 
-void log_close(Log_File *log) {
+void log_close(LogFile *log) {
   if (log->file != nullptr) {
     log_to_console();
     SDL_CloseIO(log->file);
   }
-  *log = (Log_File){};
+  *log = (LogFile){};
 }

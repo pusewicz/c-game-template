@@ -6,18 +6,18 @@
 #include <stddef.h>
 #include <stdio.h>
 
-typedef enum Option_Kind {
+typedef enum OptionKind {
   OPTION_SWITCH,
   OPTION_NUMBER,
   OPTION_SEED,
   OPTION_REAL,
   OPTION_TEXT,
   OPTION_CRASH,
-} Option_Kind;
+} OptionKind;
 
 typedef struct {
   char const *name;
-  Option_Kind kind;
+  OptionKind kind;
   usize offset;
   char const *usage;
 } Option;
@@ -55,14 +55,14 @@ void options_print_help(void) {
   }
 }
 
-[[nodiscard]] static bool parse_crash(char const *text, Test_Crash *crash) {
+[[nodiscard]] static bool parse_crash(char const *text, TestCrash *crash) {
   static char const *const names[] = {
       [CRASH_NONE] = "None",     [CRASH_ASSERTION] = "Assertion", [CRASH_BOUNDS] = "Bounds",
       [CRASH_MEMORY] = "Memory", [CRASH_STACK] = "Stack",
   };
   for (usize index = 0; index < SDL_arraysize(names); index++) {
     if (SDL_strcmp(text, names[index]) == 0) {
-      *crash = (Test_Crash)index;
+      *crash = (TestCrash)index;
       return true;
     }
   }
@@ -126,7 +126,7 @@ void options_print_help(void) {
   return false;
 }
 
-Options_Result options_parse(Options *options, int count, char *arguments[]) {
+OptionsResult options_parse(Options *options, int count, char *arguments[]) {
   for (int index = 1; index < count; index++) {
     if (SDL_strcmp(arguments[index], "-help") == 0) {
       return OPTIONS_HELP;

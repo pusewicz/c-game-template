@@ -6,7 +6,7 @@
 #include "engine/audio/audio.h"
 
 static constexpr f32 LEVEL = 0.25f;
-static constexpr Sound_Request FULL = {.gain = 1, .pitch = 1};
+static constexpr SoundRequest FULL = {.gain = 1, .pitch = 1};
 static bool const NOTHING_PAUSED[SOUND_GROUP_COUNT] = {};
 static bool const EFFECTS_PAUSED[SOUND_GROUP_COUNT] = {[SOUND_EFFECTS] = true};
 static bool const MUSIC_PAUSED[SOUND_GROUP_COUNT] = {[SOUND_MUSIC] = true};
@@ -47,17 +47,17 @@ static Stereo *output_create(usize count) {
   return output;
 }
 
-static void play(Audio *audio, Sound_Request request) {
-  audio_update(audio, (Sound_Requests){.count = 1, .data = &request}, (Loop_Requests){});
+static void play(Audio *audio, SoundRequest request) {
+  audio_update(audio, (SoundRequests){.count = 1, .data = &request}, (LoopRequests){});
 }
 
-static void loop(Audio *audio, Sound_Request request) {
-  Loop_Request const requested = {.id = {3}, .request = request};
-  audio_update(audio, (Sound_Requests){}, (Loop_Requests){.count = 1, .data = &requested});
+static void loop(Audio *audio, SoundRequest request) {
+  LoopRequest const requested = {.id = {3}, .request = request};
+  audio_update(audio, (SoundRequests){}, (LoopRequests){.count = 1, .data = &requested});
 }
 
 static void update_nothing(Audio *audio) {
-  audio_update(audio, (Sound_Requests){}, (Loop_Requests){});
+  audio_update(audio, (SoundRequests){}, (LoopRequests){});
 }
 
 static bool is_silent(int count, Stereo const frames[]) {
@@ -75,7 +75,7 @@ static bool near(f32 value, f32 expected) {
 
 static void test_a_sound_plays_one_time_with_its_gain_and_pan(void) {
   Audio *audio = fixture_create(1000, LEVEL, 1);
-  Sound_Request request = FULL;
+  SoundRequest request = FULL;
   request.gain = 0.5f;
   request.pan = -1;
   play(audio, request);
@@ -91,7 +91,7 @@ static void test_a_sound_plays_one_time_with_its_gain_and_pan(void) {
 
 static void test_the_pitch_changes_the_length(void) {
   Audio *audio = fixture_create(1000, LEVEL, 1);
-  Sound_Request request = FULL;
+  SoundRequest request = FULL;
   request.pitch = 2;
   play(audio, request);
   Stereo output[1000];
@@ -135,8 +135,8 @@ static void test_a_group_has_its_volume_and_pauses_alone(void) {
   };
   Audio *audio = fixture_create(SAMPLE_RATE, LEVEL, 1);
   Stereo *output = output_create(COUNT);
-  audio_set_volume(audio, (Audio_Volumes){.master = 0.5f, .groups = {1, 0.5f, 0}});
-  Sound_Request request = FULL;
+  audio_set_volume(audio, (AudioVolumes){.master = 0.5f, .groups = {1, 0.5f, 0}});
+  SoundRequest request = FULL;
   request.group = SOUND_MUSIC;
   play(audio, request);
   request.group = SOUND_INTERFACE;
@@ -176,7 +176,7 @@ static Stereo *play_script(void) {
   Audio *audio = fixture_create(5000, LEVEL, 3);
   Stereo *output = output_create((usize)SAMPLE_RATE);
   for (int block = 0; block < SAMPLE_RATE / 800; block++) {
-    Sound_Request request = FULL;
+    SoundRequest request = FULL;
     request.sound = block % 3;
     request.pan = (f32)(block % 5) / 2 - 1;
     request.pitch = 1 + (f32)(block % 7) / 10;
@@ -205,7 +205,7 @@ static void test_a_used_voice_leaves_nothing(void) {
   Audio *used = fixture_create(900, 0.1f, 1);
   Stereo first[1000];
   Stereo second[1000];
-  Sound_Request loud = FULL;
+  SoundRequest loud = FULL;
   loud.gain = 4;
   loud.pan = 1;
   loud.pitch = 1.7f;
@@ -255,7 +255,7 @@ static void test_rendering_does_not_allocate(void) {
   GUARD(atomic_load(&allocations) > 0);
   Stereo output[800];
   for (int step = 0; step < 200; step++) {
-    Sound_Request request = FULL;
+    SoundRequest request = FULL;
     request.pitch = 1 + (f32)(step % 9) / 10;
     play(audio, request);
     loop(audio, request);
@@ -302,7 +302,7 @@ static void test_the_game_and_the_sound_thread_run_together(void) {
   Audio *audio = fixture_create(500, LEVEL, 1);
   GUARD(audio_open_output(audio));
   for (int step = 0; step < 20'000; step++) {
-    Sound_Request request = FULL;
+    SoundRequest request = FULL;
     request.pitch = 1 + (f32)(step % 13) / 10;
     play(audio, request);
     if (step % 3 == 0) {

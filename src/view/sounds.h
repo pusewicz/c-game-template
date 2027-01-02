@@ -9,4 +9,4 @@ typedef enum Sound {
   SOUND_COUNT,
 } Sound;
 
-[[nodiscard]] Byte_Files sound_files(void);
+[[nodiscard]] ByteFiles sound_files(void);

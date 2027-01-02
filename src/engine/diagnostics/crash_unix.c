@@ -72,7 +72,7 @@ static constexpr uptr ADDRESS_MASK = 0x7fffffffffff;
 typedef struct {
   uptr next;
   uptr caller;
-} Frame_Link;
+} FrameLink;
 
 static int walk_frame_links(int count, int limit, uptr frames[], ucontext_t const *context) {
   uptr const top = (uptr)pthread_get_stackaddr_np(pthread_self());
@@ -82,9 +82,9 @@ static int walk_frame_links(int count, int limit, uptr frames[], ucontext_t cons
     frames[count] = arm_thread_state64_get_lr(context->uc_mcontext->__ss) & ADDRESS_MASK;
     count += 1;
   }
-  while (count < limit && link >= bottom && link <= top - sizeof(Frame_Link) &&
-         link % alignof(Frame_Link) == 0) {
-    Frame_Link const frame = *(Frame_Link const *)link;
+  while (count < limit && link >= bottom && link <= top - sizeof(FrameLink) &&
+         link % alignof(FrameLink) == 0) {
+    FrameLink const frame = *(FrameLink const *)link;
     if (frame.caller == 0 || frame.next <= link) {
       break;
     }
@@ -145,9 +145,9 @@ usize crash_system_stack(usize size, char text[]) {
   return 0;
 }
 
-void crash_address_owner(uptr address, Address_Owner *owner) {
+void crash_address_owner(uptr address, AddressOwner *owner) {
   Dl_info info;
-  *owner = (Address_Owner){.module = "unknown", .procedure = ""};
+  *owner = (AddressOwner){.module = "unknown", .procedure = ""};
   if (dladdr((void const *)address, &info) == 0) {
     return;
   }

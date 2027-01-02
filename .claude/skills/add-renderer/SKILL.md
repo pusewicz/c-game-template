@@ -112,7 +112,7 @@ Proof: `rake lint test:layers`, and `rake smoke` with "Metal GPU Validation Enab
 The data goes one way: the rules, then `view_update`, then `Frame`, then the host, then the renderer. The renderer never reads the state of the game.
 
 1. Put the data to draw in `Frame` in `src/shared/frame.h` as arrays with a limit and a count, like `sounds`. Clear the counts in `frame_clear`.
-2. Fill it in `view_update`. Keep the position of the last tick in the state, and mix both with `View_Input.tick_fraction`. Without this, movement is not smooth on a fast display.
+2. Fill it in `view_update`. Keep the position of the last tick in the state, and mix both with `ViewInput.tick_fraction`. Without this, movement is not smooth on a fast display.
 3. Put pictures and meshes in `Assets` in `src/shared/api.h`, embed them in `src/view`, and load them in `app_load_assets`. Then they reload while the game runs.
    Shaders that the renderer embeds do not reload: start the game again.
 4. Draw in a texture of your own, and show it with `target_show`. The format of the swapchain is different on each system, and a capture uses the same pass.

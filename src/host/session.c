@@ -7,8 +7,8 @@
 
 #define SESSION_PATTERN "replay-*.dat"
 
-static_assert(sizeof GAME_VERSION <= sizeof((Session_Header){}.version));
-static_assert(sizeof GAME_COMMIT <= sizeof((Session_Header){}.commit));
+static_assert(sizeof GAME_VERSION <= sizeof((SessionHeader){}.version));
+static_assert(sizeof GAME_COMMIT <= sizeof((SessionHeader){}.commit));
 
 u64 session_layout(Module const *m) {
   u64 hash = hash_number(HASH_SEED, m->api.game.layout);
@@ -16,7 +16,7 @@ u64 session_layout(Module const *m) {
   return hash_number(hash, LAYOUT_INPUT);
 }
 
-u32 session_checksum(Session_Header const *header, Bytes save) {
+u32 session_checksum(SessionHeader const *header, Bytes save) {
   return SDL_crc32(SDL_crc32(0, header, sizeof *header), save.data, save.count);
 }
 
@@ -73,7 +73,7 @@ static void remove_old_sessions(char const *directory) {
   SDL_free(names);
 }
 
-bool session_open(Session *session, char const *directory, Module const *m, Loaded_Save save,
+bool session_open(Session *session, char const *directory, Module const *m, LoadedSave save,
                   char name[SESSION_NAME_SIZE]) {
   remove_old_sessions(directory);
   char path[PATH_SIZE];
@@ -83,7 +83,7 @@ bool session_open(Session *session, char const *directory, Module const *m, Load
     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Cannot create the replay file");
     return false;
   }
-  Session_Header header = {
+  SessionHeader header = {
       .format = SESSION_FORMAT,
       .version = GAME_VERSION,
       .commit = GAME_COMMIT,
@@ -102,7 +102,7 @@ bool session_open(Session *session, char const *directory, Module const *m, Load
   return session->file != nullptr;
 }
 
-static void write_entry(Session *session, Session_Entry entry) {
+static void write_entry(Session *session, SessionEntry entry) {
   if (session->size + 2 * sizeof entry > SESSION_SIZE_LIMIT) {
     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
                 "The replay file is full. The rest of this session is not in it");
@@ -118,10 +118,10 @@ void session_input(Session *session, Input input) {
     return;
   }
   if (session->tick == 0 || !input_equal(session->input, input)) {
-    write_entry(session, (Session_Entry){.kind = SESSION_INPUT,
-                                         .move = input.move,
-                                         .held = input.held,
-                                         .pressed = input.pressed});
+    write_entry(session, (SessionEntry){.kind = SESSION_INPUT,
+                                        .move = input.move,
+                                        .held = input.held,
+                                        .pressed = input.pressed});
     session->input = input;
   }
   session->tick += 1;
@@ -131,14 +131,14 @@ void session_hash(Session *session, Module const *m) {
   if (session->file == nullptr || session->tick % SESSION_HASH_TICKS != 0) {
     return;
   }
-  write_entry(session, (Session_Entry){.kind = SESSION_HASH, .hash = module_status(m).hash});
+  write_entry(session, (SessionEntry){.kind = SESSION_HASH, .hash = module_status(m).hash});
 }
 
-void session_close(Session *session, Session_Entry_Kind kind) {
+void session_close(Session *session, SessionEntryKind kind) {
   if (session->file == nullptr) {
     return;
   }
-  Session_Entry const entry = {.tick = session->tick, .kind = kind};
+  SessionEntry const entry = {.tick = session->tick, .kind = kind};
   write_bytes(session, &entry, sizeof entry);
   if (session->file != nullptr) {
     SDL_CloseIO(session->file);

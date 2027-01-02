@@ -11,16 +11,16 @@ enum {
   STORAGE_SIZE_LIMIT = 16 * 1024 * 1024
 };
 
-typedef enum Storage_Status {
+typedef enum StorageStatus {
   STORAGE_MISSING,
   STORAGE_LOADED,
   STORAGE_LOADED_BACKUP,
   STORAGE_DAMAGED,
   STORAGE_NEWER,
-} Storage_Status;
+} StorageStatus;
 
 typedef struct {
-  Storage_Status status;
+  StorageStatus status;
   u32 version;
   Bytes data;
 } Stored;

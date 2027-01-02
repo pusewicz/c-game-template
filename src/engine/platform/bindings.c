@@ -24,9 +24,9 @@ static Codes const DEFAULT_BUTTONS = {{BINDING_LIST(DEFAULT_BUTTON)}};
 typedef struct {
   SDL_Scancode code;
   Action action;
-} Extra_Key;
+} ExtraKey;
 
-static Extra_Key const EXTRA_KEYS[] = {
+static ExtraKey const EXTRA_KEYS[] = {
     {SDL_SCANCODE_UP, ACTION_UP},          {SDL_SCANCODE_DOWN, ACTION_DOWN},
     {SDL_SCANCODE_LEFT, ACTION_LEFT},      {SDL_SCANCODE_RIGHT, ACTION_RIGHT},
     {SDL_SCANCODE_RETURN, ACTION_PRIMARY},

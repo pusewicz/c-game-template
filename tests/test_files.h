@@ -8,10 +8,10 @@
 
 typedef struct {
   char path[PATH_SIZE];
-} Test_Folder;
+} TestFolder;
 
-static inline Test_Folder folder_create(char const *name) {
-  Test_Folder folder;
+static inline TestFolder folder_create(char const *name) {
+  TestFolder folder;
   int const length =
       SDL_snprintf(folder.path, sizeof folder.path, "build/test_data/%s-%" SDL_PRIu64 "-%d", name,
                    SDL_GetPerformanceCounter(), SDL_rand(1000000));
@@ -20,7 +20,7 @@ static inline Test_Folder folder_create(char const *name) {
   return folder;
 }
 
-static inline void folder_remove(Test_Folder const *folder) {
+static inline void folder_remove(TestFolder const *folder) {
   int count = 0;
   char **names = SDL_GlobDirectory(folder->path, nullptr, 0, &count);
   GUARD(names != nullptr);
