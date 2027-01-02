@@ -1,11 +1,16 @@
+#include <inttypes.h>
+#include <stdio.h>
+
 #include "base/types.h"
 #include "host/app.h"
+#include "stand_in.h"
 #include "test_files.h"
 
 enum {
   STEPS = 900
 };
 
+static constexpr u64 STAND_IN_HASH = 0x01da329a7e4acd1e;
 static constexpr Loaded_Save NO_SAVE = {};
 static constexpr Window_Input NO_INPUT = {};
 static Prompts const NO_PROMPTS = {};
@@ -26,10 +31,10 @@ typedef struct {
 static App *game_create(u64 seed) {
   App *app = app_create();
   app->settings = settings_default();
-  GUARD(module_init(&app->module, nullptr, seed));
+  Api const api = stand_in_api();
+  module_start(&app->module, &api, seed);
   GUARD(audio_init(&app->audio, nullptr));
-  Assets const *assets = &app->module.api.assets;
-  GUARD(audio_set_sounds(&app->audio, assets->sounds));
+  GUARD(app_load_assets(app));
   return app;
 }
 
@@ -69,6 +74,20 @@ static Window_Input input_at(int step) {
     input.input.pressed |= action_bit(ACTION_MENU);
   }
   return input;
+}
+
+static void test_the_same_input_gives_the_same_hash_on_each_system(void) {
+  App *app = game_create(7);
+  Module *m = &app->module;
+  for (int step = 0; step < STEPS; step++) {
+    m->api.game_step(m->game, input_at(step).input);
+  }
+  u64 const hash = module_status(m).hash;
+  if (hash != STAND_IN_HASH) {
+    (void)fprintf(stderr, "The hash is 0x%016" PRIx64 "\n", hash);
+  }
+  GUARD(hash == STAND_IN_HASH);
+  game_destroy(app);
 }
 
 static void open_session(App *app, char const *directory, Loaded_Save save, char path[PATH_SIZE]) {
@@ -192,7 +211,8 @@ static void test_another_version_commit_or_layout_gives_a_warning(void) {
   Test_Folder const folder = folder_create("session");
   Recorded const recorded = record_session(folder.path, 10);
   Module m = {};
-  GUARD(module_init(&m, nullptr, 1));
+  Api const api = stand_in_api();
+  module_start(&m, &api, 1);
   Replay replay = {};
   GUARD(replay_load(&replay, recorded.path));
   Session_Header const good = replay.header;
@@ -267,6 +287,7 @@ static void test_a_replay_file_has_a_limit_in_size(void) {
 
 int main(void) {
   SDL_SetLogPriorities(SDL_LOG_PRIORITY_CRITICAL);
+  test_the_same_input_gives_the_same_hash_on_each_system();
   test_a_session_with_bot_input_and_pause_plays_again();
   test_a_session_that_is_cut_off_plays_up_to_the_cut();
   test_a_replay_reports_the_first_different_hash();

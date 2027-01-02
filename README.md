@@ -2,7 +2,8 @@
 
 A small, generic base for one game in strict C23 on SDL3. It is for 2D and 3D games alike, and it has no renderer: you build the one that
 your game needs. It has a window, input, sound, settings, saves, hot reload, crash reports, replays, a bot, tests and packages for macOS, Windows
-and Linux. The example is only rules and a sound: a square moves in an empty room and beeps. The window stays empty.
+and Linux. There is no example game: the state is empty, the rules only count
+ticks, and the window stays empty. "What to build next" tells where to start.
 
 ## Tools
 
@@ -83,21 +84,27 @@ Start a new game from the template https://github.com/pusewicz/c-game-template.
 
 The template makes no choice for these parts. A usual order:
 
-1. **Renderer.** Put it in a new folder `src/renderer`. SDL_GPU is in the pinned SDL and is a good start for 2D and 3D: Metal on macOS, Vulkan on
+1. **Rules.** Put what changes in `Game_State` in `src/game/state.h`, change it in `game_step`, and add it to `game_hash`. Say in `game_is_valid` what
+   must always be true, and let the bot in `bot.c` play one run. Replace the placeholder in `Save` with what a player keeps.
+   Without a renderer, tests, `rake playtest` and `rake record` already prove the rules.
+2. **Renderer.** Put it in a new folder `src/renderer`. SDL_GPU is in the pinned SDL and is a good start for 2D and 3D: Metal on macOS, Vulkan on
    Linux and Windows. The places to connect it are in "Renderer" in `CLAUDE.md`.
    - 2D: one pass for sprites with an atlas, a fixed canvas size, and a scale in whole steps for pixel art.
    - 3D: a camera, a depth buffer, meshes and materials. Add matrices to `src/base` when you need them.
-2. **Shaders.** Add a Rake task with a pinned shader compiler, and embed its result with `#embed`.
-3. **Text.** Draw letters from an atlas. Start with one language.
-4. **Menu.** Escape only pauses now. The host can already change volumes, full screen, keys and buttons, and quit. Only the pages are missing.
-5. **Pictures in the checks.** Let `-record` also save a picture, and compare it in `rake reference:check`.
+3. **Shaders.** Add a Rake task with a pinned shader compiler, and embed its result with `#embed`.
+4. **Text.** Draw letters from an atlas. Start with one language.
+5. **Sounds.** Put WAV files in `assets/sounds`. The skill `add-content` in `.claude/skills` shows the code for the first one.
+6. **Menu.** Escape only pauses now. The host can already change volumes, full screen, keys and buttons, and quit. Only the pages are missing.
+7. **Pictures in the checks.** Let `-record` also save a picture, and compare it in `rake reference:check`.
 
-## Play
+## Default keys and buttons
+
+The rules get all of these as `Input`. The empty game uses only the pause.
 
 | | Keyboard | Gamepad |
 |---|---|---|
 | Move | WASD or arrow keys | left stick or D-pad |
-| Beep | Space or Enter | bottom button |
+| Primary | Space or Enter | bottom button |
 | Pause | Escape | Start |
 
 Volumes, full screen, keys and buttons are in `settings.txt`.
@@ -109,8 +116,8 @@ Volumes, full screen, keys and buttons are in `settings.txt`.
 | `game.rb` | name, window title, bundle id, version, reference scenes and speed limits |
 | `src/base` | the small runtime: number types, guards, arena, slices, variants, ids, cleanup, hash, vectors and math with equal results on all systems |
 | `src/game` | rules, state, save, bot and random numbers. A fixed step of 1/60 s and a seed. The same input gives the same game |
-| `src/view` | turns the state into sounds, loops and the pause. Later also into the data for your renderer |
-| `assets` | sound and icon. `rake assets:draw` makes them with `assets/draw.rb`. If you make them by hand, delete `draw.rb`, because the script writes over them |
+| `src/view` | makes the pause. Here the state becomes sounds and loops. Later also into the data for your renderer |
+| `assets` | the icon, a placeholder. Your sounds and pictures go here |
 | `references` | hashes of the states and the sound of the bot games. `rake reference:check` compares them |
 | `src/shared` | the types between all parts: input, settings, frame, module API |
 | `src/module` | exports game and view as one library for hot reload |
@@ -164,7 +171,7 @@ rake template:update
 version of `game.rb`, `README.md`, `references`, `assets`, `src/game`, `src/view` and the tests of game and view. If you and the template changed the same other file, it
 stops and lists the file. If the tests fail after the merge, the types in `src/shared` changed: adapt your game.
 
-If you use only `git merge template/main`, Git also merges changes of the example into your game.
+If you use only `git merge template/main`, Git also merges changes of the empty game into yours.
 
 ## Limits
 

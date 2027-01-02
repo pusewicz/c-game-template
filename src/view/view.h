@@ -4,7 +4,6 @@
 #include "shared/api.h"
 
 typedef struct {
-  int beeps;
   bool paused;
 } View_State;
 

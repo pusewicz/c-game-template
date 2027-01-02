@@ -1,6 +1,5 @@
 #include "base/types.h"
 #include "game/state.h"
-#include "view/sounds.h"
 #include "view/view.h"
 
 typedef struct {
@@ -21,18 +20,6 @@ static void fixture_step(Fixture *fixture, View_Input input) {
   input.seconds = (f32)TICK_SECONDS;
   frame_clear(&fixture->frame);
   view_update(&fixture->view, &fixture->rules, &input, &fixture->settings, &fixture->frame);
-}
-
-static void test_one_press_makes_one_beep(void) {
-  Fixture fixture = fixture_create();
-  fixture_step(&fixture, (View_Input){});
-  GUARD(fixture.frame.sound_count == 0);
-  game_step(&fixture.rules, (Input){.pressed = action_bit(ACTION_PRIMARY)});
-  fixture_step(&fixture, (View_Input){});
-  GUARD(fixture.frame.sound_count == 1);
-  GUARD(fixture.frame.sounds[0].sound == SOUND_BEEP);
-  fixture_step(&fixture, (View_Input){});
-  GUARD(fixture.frame.sound_count == 0);
 }
 
 static void test_the_menu_action_pauses_and_continues(void) {
@@ -56,7 +43,6 @@ static void test_an_interruption_pauses_and_never_continues(void) {
 }
 
 int main(void) {
-  test_one_press_makes_one_beep();
   test_the_menu_action_pauses_and_continues();
   test_an_interruption_pauses_and_never_continues();
   return 0;
