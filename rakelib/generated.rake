@@ -28,7 +28,7 @@ def game_info_text
   "#pragma once\n\n#{lines.join("\n")}\n"
 end
 
-def generated_ninja_text(files = generated_files)
+def generated_ninja_text
   <<~NINJA
     builddir = #{GENERATED_DIR}
 
@@ -38,25 +38,14 @@ def generated_ninja_text(files = generated_files)
       restat = 1
       description = LAYOUTS $out
 
-    rule generate
-      command = $cmd
-      description = GENERATE $out
-
     build #{LAYOUTS_HEADER}: layouts | rakelib/layouts.rb
-    #{generated_file_rules(files)}
   NINJA
-end
-
-def check_generator_inputs(files = generated_files)
-  missing = files.flat_map { |file| [file[:source], *file[:inputs]] }.uniq.reject { |path| File.exist?(path) }
-  abort "Run `rake setup`: #{missing.join(", ")} is missing" if missing.any?
 end
 
 def make_generated
   return if ENV["GENERATED"] == "ready"
 
   clang_version
-  check_generator_inputs
   write_if_changed GAME_INFO, game_info_text
   write_if_changed GENERATED_NINJA, generated_ninja_text
   run_ninja GENERATED_NINJA
@@ -70,7 +59,7 @@ task :layouts do
   run_ninja GENERATED_NINJA, LAYOUTS_HEADER
 end
 
-desc "Make the hashes of the types, the header with the names, and the files of generate_file"
+desc "Make the hashes of the types and the header with the names"
 task :generated do
   make_generated
 end

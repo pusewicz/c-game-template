@@ -7,6 +7,7 @@ WINDOWS_WORK_DIR = "#{BUILD_DIR}/work/windows".freeze
 WINDOWS_BINARY = "#{BUILD_DIR}/#{WINDOWS_PLATFORM}/package/#{Game.config.id}.exe".freeze
 WINDOWS_SYMBOLS = "#{BUILD_DIR}/#{WINDOWS_PLATFORM}/release/#{Game.config.id}.exe".freeze
 START_ATTEMPTS = 3
+LINUX_SMOKE_CONFIG = :dev
 SMOKE_FAILURE = /\[ERROR|\[FATAL|panic|validation (error|warning)|VUID-|runtime error|Sanitizer/i
 
 def container_image(system)
@@ -64,9 +65,7 @@ def render_template(path, output)
 end
 
 def build_container(system, directory)
-  packages = BUILD.fetch(:packages).fetch(system, [])
-  sh "docker", "build", "--quiet", *container_platform(system), *(["--build-arg", "PACKAGES=#{packages.join(" ")}"] if packages.any?),
-     "--tag", container_image(system), directory
+  sh "docker", "build", "--quiet", *container_platform(system), "--tag", container_image(system), directory
 end
 
 def install_in_container(system, platform)
@@ -124,10 +123,10 @@ namespace :smoke do
   task linux: ["container:linux", :generated] do
     run_in_container :linux, "rake", "test:dev", "test:release"
     run_in_container :linux, *VIRTUAL_DISPLAY, "rake", "reference:check"
-    config = BUILD.fetch(:linux_smoke)
-    run_in_container :linux, "rake", config == :dev ? "build:debug" : "build:#{config}", "build:release"
+    run_in_container :linux, "rake", LINUX_SMOKE_CONFIG == :dev ? "build:debug" : "build:#{LINUX_SMOKE_CONFIG}", "build:release"
     directory = "#{BUILD_DIR}/#{LINUX_PLATFORM}"
-    smoke_in_container :linux, "#{directory}/#{config}/#{Game.config.id}", "-frames:#{ENV.fetch("FRAMES", "60")}", *smoke_flags(LINUX_PLATFORM)
+    smoke_in_container :linux, "#{directory}/#{LINUX_SMOKE_CONFIG}/#{Game.config.id}", "-frames:#{ENV.fetch("FRAMES", "60")}",
+                       *smoke_flags(LINUX_PLATFORM)
     check_crash_reports("#{directory}/release/#{Game.config.id}") { |*command| capture_in_container(:linux, *command) }
   end
 

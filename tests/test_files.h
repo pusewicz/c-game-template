@@ -1,6 +1,7 @@
 #pragma once
 
 #include <SDL3/SDL.h>
+#include <unistd.h>
 
 #include "base/types.h"
 #include "engine/storage/storage.h"
@@ -29,7 +30,7 @@ static inline void folder_remove(Test_Folder const *folder) {
     GUARD(SDL_RemovePath(path));
   }
   SDL_free(names);
-  GUARD(SDL_RemovePath(folder->path));
+  GUARD(rmdir(folder->path) == 0);
 }
 
 static inline Bytes load_bytes(char const *path) {

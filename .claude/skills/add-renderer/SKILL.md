@@ -74,25 +74,26 @@ Smoke needs an unlocked display, because a locked one presents no frame.
    ruby -i -pe '$_.sub!("src/passes/shaders", "src/renderer/shaders")' rakelib/shaders.rake
    ```
 
-2. Add the end of `rakelib/shaders.rake`. Then each build makes the shaders, and `rake setup` installs Slang:
+2. Make the shaders in `generated_ninja_text` in `rakelib/generated.rake`. Put this before the text:
 
    ```ruby
-   shader_builds.each do |output, source, flags|
-     generate_file output, source, [SLANG_COMPILER, source, *flags, "-o", output], inputs: [SLANG_COMPILER, *FileList["#{SHADER_SOURCE_DIR}/*.slang"]]
+   shaders = shader_builds.map do |output, source, flags|
+     "build #{output}: slang #{source} | #{[*FileList["#{SHADER_SOURCE_DIR}/*.slang"], SLANG_COMPILER].join(" ")}\n  flags = #{flags.join(" ")}\n"
    end
-
-   task setup: "slang:install"
    ```
 
-3. Change `build.rb`. `GPU_DEBUG` is the name that the base uses for the debug device:
+   Put `#{shaders.join}` at the end of the text, and this rule after `builddir`:
 
-   ```ruby
-   configs: { dev: { defines: "-DGPU_DEBUG" }, ubsan: { defines: "-DGPU_DEBUG" } },
-   includes: { "src/renderer" => %w[base shared renderer engine/font] },
-   linux_smoke: :ubsan
+   ```
+   rule slang
+     command = #{SLANG_COMPILER} $in $flags -o $out
+     description = SLANG $out
    ```
 
-   Run `rake slang:install`.
+   In `make_generated`, stop if `SLANG_COMPILER` is missing. In the `Rakefile`, add `slang:install` to the task `setup`, and run it.
+3. Change these lines. `GPU_DEBUG` is the name that the base uses for the debug device:
+   - `rakelib/configs.rb`: add `-DGPU_DEBUG` to `defines` of `dev` and `ubsan`.
+   - `rakelib/containers.rake`: `LINUX_SMOKE_CONFIG = :ubsan`.
 4. Write `<name>.vert.slang` with `vertex_main` and `<name>.frag.slang` with `fragment_main`. Embed `.msl` on Apple and `.spv` on other systems, as `src/passes/sprite.c` does.
 
 SDL_GPU fixes the sets of the bindings. A wrong set gives a black picture or a validation error:
@@ -147,7 +148,7 @@ Proof: `rake reference:check`, and it must fail after you change a color.
 
 Containers and CI computers have no GPU, so they have a software Vulkan driver. On a Windows without a GPU, `rake windows:vulkan` installs it.
 
-- ASan stops the JIT of that driver on Linux. So `linux_smoke` in step 2 chooses the config `ubsan`.
+- ASan stops the JIT of that driver on Linux. So `LINUX_SMOKE_CONFIG` in step 2 is `:ubsan`.
 - Slang makes SPIR-V 1.3 at least, which needs Vulkan 1.1. `create_device` asks for it, because SDL asks for 1.0.
 
 Proof: `rake smoke:crash`, and `rake smoke:linux` and `rake smoke:windows` if Docker runs. Then `rake check`. Say which systems nobody tested.

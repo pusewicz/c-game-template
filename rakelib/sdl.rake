@@ -6,6 +6,7 @@ SDL_VERSION = "3.4.22"
 SDL_CHECKSUM = "60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427"
 SDL_URL = "https://github.com/libsdl-org/SDL/releases/download/release-#{SDL_VERSION}/SDL3-#{SDL_VERSION}.tar.gz".freeze
 SDL_RELEASE = { version: SDL_VERSION, url: SDL_URL, checksum: SDL_CHECKSUM }.freeze
+SDL_RELEASES = { macos: SDL_RELEASE, linux: SDL_RELEASE, windows: SDL_RELEASE, web: SDL_RELEASE }.freeze
 MACOS_MINIMUM_VERSION = NinjaFile::MACOS_MINIMUM_VERSION
 SDL_CMAKE_FLAGS = %w[
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_LIBDIR=lib -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF
@@ -25,7 +26,7 @@ SDL_PLATFORM_FLAGS = {
 SYSTEM_SDL_INCLUDE = "#{HOST_BUILD_DIR}/system-sdl/include".freeze
 
 def sdl_release(platform)
-  BUILD.fetch(:sdl).fetch(platform_system(platform), SDL_RELEASE)
+  SDL_RELEASES.fetch(platform_system(platform))
 end
 
 def sdl_directory(platform)
@@ -91,7 +92,7 @@ rescue Errno::ENOENT
 end
 
 def find_system_sdl
-  return if BUILD.fetch(:sdl).key?(HOST_OS)
+  return unless SDL_RELEASES.fetch(HOST_OS) == SDL_RELEASE
   return if ENV["SDL"] == "pinned" || HOST_OS == :windows || "#{HOST_OS}-#{HOST_CPU}" != HOST_PLATFORM
   return unless pkg_config("--atleast-version=#{SDL_VERSION}")
 

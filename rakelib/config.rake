@@ -68,7 +68,7 @@ def inspected_sdl(config, platform)
   end
 
   reason = if CONFIGS.fetch(config)[:pinned_sdl] then "this configuration always uses it"
-           elsif BUILD.fetch(:sdl).key?(platform_system(platform)) then "build.rb chooses it"
+           elsif sdl_release(platform) != SDL_RELEASE then "SDL_RELEASES in rakelib/sdl.rake chooses it"
            elsif platform != HOST_PLATFORM then "other platforms always use it"
            elsif ENV["SDL"] == "pinned" then "SDL=pinned"
            else "pkg-config finds no SDL #{SDL_VERSION} or newer"
@@ -175,7 +175,7 @@ def config_report(config, platform)
     *config_section("#{config} on #{platform}", "Game" => "#{Game.config.name} #{Game.config.version}, commit #{game_commit} (game.rb)",
                                                 "Binary" => file.game, "Ninja file" => file.path),
     *config_section("Tools", { **inspected_tools(compiler, file, config, platform), "SDL" => sdl[:text], "Tracy" => (tracy_version if profiled) }),
-    *config_section("Flags to compile src, tests and tools (rakelib/configs.rb, rakelib/ninja.rb and build.rb)", file.compile_flags),
+    *config_section("Flags to compile src, tests and tools (rakelib/configs.rb and rakelib/ninja.rb)", file.compile_flags),
     *config_section("Flags to compile vendor, and LIBRARIES in rakelib/ninja.rb", "All" => "The same, without: #{only_ours.join(", ")}"),
     *(config_section("Flags to compile Tracy", file.compile_flags(own: false, language: NinjaFile::TRACY_FLAGS)) if profiled),
     *config_section("Flags to link the game", file.link_flags.merge("Libraries" => file.libraries)),
@@ -186,7 +186,7 @@ def config_report(config, platform)
 end
 
 def variables_in_rake_files
-  FileList["Rakefile", "build.rb", "rakelib/*"].flat_map { |path| File.read(path).scan(/ENV(?:\.fetch\(|\.key\?\(|\[)"(\w+)"/) }.flatten.uniq
+  FileList["Rakefile", "rakelib/*"].flat_map { |path| File.read(path).scan(/ENV(?:\.fetch\(|\.key\?\(|\[)"(\w+)"/) }.flatten.uniq
 end
 
 desc "Show compiler, linker, SDL, flags and variables of a build, and why (CONFIG, default dev; PLATFORM; COMPILER)"
