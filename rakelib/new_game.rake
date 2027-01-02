@@ -1,13 +1,6 @@
 # frozen_string_literal: true
 
-RESERVED_IDS = %w[bin game module obj].freeze
-NEW_GAME_RULES = {
-  name: [%r{\A(?![. ])[^[:cntrl:]"\\/:<>]{1,60}(?<! )\z}, "1 to 60 letters, without a control character and \" \\ / : < >"],
-  id: [/\A(?!(?:#{RESERVED_IDS.join("|")})\z)[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z/,
-       "lowercase letters, digits and single hyphens, and not #{RESERVED_IDS.join(", ")}"],
-  window_title: [/\A[^[:cntrl:]]{1,100}\z/, "1 to 100 letters, without a control character"],
-  bundle_id: [/\A(?!com\.example\.)[A-Za-z][A-Za-z0-9-]*(?:\.[A-Za-z0-9][A-Za-z0-9-]*)+\z/, "like com.company.game, and not com.example"]
-}.freeze
+EXAMPLE_ANSWERS = { id: /\Agame\z/, bundle_id: /\Acom\.example\./ }.freeze
 NEW_GAME_QUESTIONS = {
   name: "Name of the game",
   id: "Id, also the folder of the player. It must not change after a release",
@@ -26,8 +19,9 @@ def new_game_default(key, answers)
 end
 
 def answer_error(key, value)
-  rule, text = NEW_GAME_RULES.fetch(key)
-  "#{NEW_GAME_VARIABLES.fetch(key)} must be #{text}" unless value.match?(rule)
+  problem = Game.error(key, value)
+  problem ||= "must not be the example #{EXAMPLE_NAMES.fetch(key)}" if EXAMPLE_ANSWERS[key]&.match?(value)
+  "#{NEW_GAME_VARIABLES.fetch(key)} #{problem}" if problem
 end
 
 def ask_new_game(key, default)
@@ -58,9 +52,13 @@ def new_game_errors(directory, answers)
   errors
 end
 
+def game_setting(key, value)
+  "  game.#{key} = #{value.inspect}\n"
+end
+
 def example_game?(directory)
   text = File.read("#{directory}/game.rb", encoding: "UTF-8")
-  EXAMPLE_NAMES.all? { |key, value| text.include?("  #{key}: #{value.inspect}") } && example_readme?(directory)
+  EXAMPLE_NAMES.all? { |key, value| text.include?(game_setting(key, value)) } && example_readme?(directory)
 end
 
 def example_readme?(directory)
@@ -100,7 +98,7 @@ end
 
 def new_game_config(answers, text)
   EXAMPLE_NAMES.reduce(text.sub(/^# GAME: replace the names.*\n/, "")) do |config, (key, value)|
-    config.sub("  #{key}: #{value.inspect}") { "  #{key}: #{answers.fetch(key).inspect}" }
+    config.sub(game_setting(key, value)) { game_setting(key, answers.fetch(key)) }
   end
 end
 
@@ -143,7 +141,7 @@ namespace :test do
     Dir.mktmpdir do |directory|
       good = { name: "Bob's \#{1} & Café", id: "bobs-cafe", window_title: "A \"title\"", bundle_id: "com.bob.cafe" }
       make_example_checkout(directory)
-      wrong = [[:name, "a/b"], [:id, "Bobs Cafe"], [:id, "module"], [:window_title, ""], [:bundle_id, "com.example.game"]]
+      wrong = [[:name, "a/b"], [:id, "Bobs Cafe"], [:id, "module"], [:id, "game"], [:window_title, ""], [:bundle_id, "com.example.game"]]
       accepted = wrong.select { |key, value| start_new_game(directory, good.merge(key => value)).empty? }
       abort "game:new accepts #{accepted.map { |pair| pair.join(" ") }.join(", ")}" if accepted.any?
       abort "game:new changes files after a wrong answer" unless git_output("-C", directory, "status", "--porcelain").empty?
@@ -167,7 +165,8 @@ def make_example_checkout(directory)
 end
 
 def check_started_game(directory, answers)
-  text, status = Open3.capture2(RbConfig.ruby, "-rjson", "-r#{directory}/game", "-e", "print JSON.generate(GAME)")
+  text, status = Open3.capture2(RbConfig.ruby, "-rjson", "-r./rakelib/game_config", "-r#{directory}/game", "-e",
+                                "print JSON.generate(Game.config.to_h)")
   game = status.success? ? JSON.parse(text, symbolize_names: true) : {}
   different = EXAMPLE_NAMES.keys.reject { |key| game[key] == answers.fetch(key) }
   abort "game:new wrote a wrong #{different.join(", ")} in game.rb" if different.any?

@@ -123,7 +123,7 @@ Volumes, full screen, keys and buttons are in `settings.txt`.
 
 | Folder | Content |
 |---|---|
-| `game.rb` | name, window title, bundle id, version, reference scenes and speed limits |
+| `game.rb` | name, window title, bundle id, version, reference scenes and speed limits. `Game.configure` checks the names and the version |
 | `build.rb` | what the game adds to the build: flags, configs, another SDL, packages and rules for includes |
 | `src/base` | the small runtime: number types, guards, arena, slices, variants, ids, cleanup, hash, vectors and math with equal results on all systems |
 | `src/game` | rules, state, save, bot and random numbers. A fixed step of 1/60 s and a seed. The same input gives the same game |

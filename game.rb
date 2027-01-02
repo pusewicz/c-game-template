@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 # GAME: replace the names. The id is also the folder of the player, so do not change it after a release.
-GAME = {
-  id: "game",
-  name: "Game",
-  window_title: "Game",
-  bundle_id: "com.example.game",
-  version: "0.1.0"
-}.freeze
+Game.configure do |game|
+  game.id = "game"
+  game.name = "Game"
+  game.window_title = "Game"
+  game.bundle_id = "com.example.game"
+  game.version = "0.1.0"
+end
 
 # GAME: replace the scenes with moments that show the most of your game, then run `rake reference:update`.
 REFERENCE_SCENES = {

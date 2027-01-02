@@ -30,7 +30,7 @@ def tool_gaps
 end
 
 def game_gaps
-  names = EXAMPLE_NAMES.select { |key, value| GAME.fetch(key) == value }.keys
+  names = EXAMPLE_NAMES.select { |key, value| Game.config[key] == value }.keys
   gaps = []
   gaps << "Add the repository of the game: git remote add origin <address>" if origin_url.empty?
   gaps << "Run `rake game:new`, or replace the example names in game.rb: #{names.join(", ")}" if names.any?
@@ -59,5 +59,38 @@ namespace :game do
       end
     end
     puts marks, "#{marks.size} parts to replace. Remove the comment when a part is done"
+  end
+end
+
+def configure_game(text)
+  Open3.capture2e(RbConfig.ruby, "-r./rakelib/game_config", "-e", text, "-e", "print Game.config.id")
+end
+
+namespace :test do
+  desc "Prove that Game.configure refuses wrong, missing and unknown settings"
+  task :game_config do
+    good = { id: "my-game", name: "My Game", window_title: "My Game", bundle_id: "com.me.my-game", version: "1.2.3" }
+    block = ->(settings) { "Game.configure do |game|\n#{settings.map { |key, value| game_setting(key, value) }.join}end\n" }
+    refused = {
+      "id must be" => block.call(good.merge(id: "My Game")),
+      "name must be" => block.call(good.merge(name: "a/b")),
+      "window_title must be" => block.call(good.merge(window_title: "a\nb")),
+      "bundle_id must be" => block.call(good.merge(bundle_id: "game")),
+      "version must be" => block.call(good.merge(version: "1.0-beta")),
+      "up to 65535" => block.call(good.merge(version: "1.65536")),
+      "It is 1.0" => block.call(good.merge(version: 1.0)),
+      "version must be one to three numbers up to 65535, like 0.1.0. It is not set" => block.call(good.except(:version)),
+      "undefined method 'titel='" => block.call(good.merge(titel: "a")),
+      "one time only" => block.call(good) * 2,
+      "must call Game.configure" => "GAME = {}.freeze"
+    }
+    wrong = refused.reject do |expected, text|
+      output, status = configure_game(text)
+      !status.success? && output.tr("`", "'").include?(expected)
+    end
+    abort "Game.configure does not refuse:\n#{wrong.values.join("\n")}" if wrong.any?
+    output, status = configure_game(block.call(good))
+    abort "Game.configure refuses good settings:\n#{output}" unless status.success? && output == good.fetch(:id)
+    puts "Game.configure refuses #{refused.size} wrong configurations"
   end
 end

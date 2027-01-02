@@ -29,7 +29,7 @@ end
 def windows_file(compiler)
   command = WINDOWS_COMPILERS.fetch(compiler).fetch(:command)
   sdl = sdl_for(:portable, WINDOWS_PLATFORM)
-  NinjaFile.new(:portable, platform: WINDOWS_PLATFORM, clang: command, toolchain: "#{command}\n", game: GAME.fetch(:id),
+  NinjaFile.new(:portable, platform: WINDOWS_PLATFORM, clang: command, toolchain: "#{command}\n", game: Game.config.id,
                            libraries: sdl[:libraries], variant: "compiler-#{compiler}",
                            includes: [sdl[:include]]).tap(&:write)
 end

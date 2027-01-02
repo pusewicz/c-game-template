@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><%= CGI.escapeHTML(GAME.fetch(:window_title)) %></title>
+<title><%= CGI.escapeHTML(Game.config.window_title) %></title>
 <link rel="icon" href="icon.png">
 <style>
   html, body { height: 100%; margin: 0; background: #000; color: #ddd; font: 16px/1.5 system-ui, sans-serif; }
@@ -15,7 +15,7 @@
 <div class="message" id="loading">Loading</div>
 <canvas id="canvas" tabindex="-1"></canvas>
 <script>
-  const FILES = "/libsdl/<%= GAME.fetch(:id) %>";
+  const FILES = "/libsdl/<%= Game.config.id %>";
   const RECORD = "/record";
   let ended = false;
 
@@ -86,6 +86,6 @@
   addEventListener("error", (event) => fail(event.message));
   addEventListener("unhandledrejection", (event) => fail(event.reason));
 </script>
-<script src="<%= GAME.fetch(:id) %>.js"></script>
+<script src="<%= Game.config.id %>.js"></script>
 </body>
 </html>

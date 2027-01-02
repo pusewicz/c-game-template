@@ -2,19 +2,19 @@
 
 require "rubygems/package"
 
-APP_BUNDLE = "#{BUILD_DIR}/#{GAME.fetch(:name)}.app".freeze
+APP_BUNDLE = "#{BUILD_DIR}/#{Game.config.name}.app".freeze
 PACKAGE_DIR = "#{BUILD_DIR}/packages".freeze
 ICON_SIZES = [16, 32, 128, 256, 512].freeze
 
 def package_path(suffix)
   mkdir_p PACKAGE_DIR, verbose: false
-  path = File.expand_path("#{PACKAGE_DIR}/#{GAME.fetch(:id)}-#{GAME.fetch(:version)}-#{suffix}")
+  path = File.expand_path("#{PACKAGE_DIR}/#{Game.config.id}-#{Game.config.version}-#{suffix}")
   rm_f path, verbose: false
   path
 end
 
 def package_directory(system)
-  directory = "#{BUILD_DIR}/work/package-#{system}/#{GAME.fetch(:id)}"
+  directory = "#{BUILD_DIR}/work/package-#{system}/#{Game.config.id}"
   rm_rf directory, verbose: false
   mkdir_p directory, verbose: false
   directory
@@ -65,7 +65,7 @@ if HOST_OS == :macos
     contents = "#{APP_BUNDLE}/Contents"
     rm_rf APP_BUNDLE, verbose: false
     mkdir_p ["#{contents}/MacOS", "#{contents}/Resources"], verbose: false
-    cp host_binary(:release), "#{contents}/MacOS/#{GAME.fetch(:id)}", verbose: false
+    cp host_binary(:release), "#{contents}/MacOS/#{Game.config.id}", verbose: false
     make_macos_icon "#{contents}/Resources/icon.icns"
     render_template "packaging/macos/Info.plist.erb", "#{contents}/Info.plist"
     sh "codesign", "--force", "--sign", "-", APP_BUNDLE
@@ -109,7 +109,7 @@ namespace :package do
 
   desc "Pack the Linux version in #{PACKAGE_DIR}; needs Docker"
   task linux: "build:linux" do
-    id = GAME.fetch(:id)
+    id = Game.config.id
     directory = package_directory(:linux)
     cp "#{BUILD_DIR}/#{LINUX_PLATFORM}/release/#{id}", directory, verbose: false
     cp "assets/icon.png", "#{directory}/#{id}.png", verbose: false
@@ -122,7 +122,7 @@ namespace :package do
     directory = package_directory(:windows)
     cp WINDOWS_BINARY, directory, verbose: false
     pack("windows.zip", directory) do |archive|
-      cd(File.dirname(directory), verbose: false) { sh "zip", "-q", "-X", "-r", archive, GAME.fetch(:id) }
+      cd(File.dirname(directory), verbose: false) { sh "zip", "-q", "-X", "-r", archive, Game.config.id }
     end
   end
 end
