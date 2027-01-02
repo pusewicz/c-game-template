@@ -7,7 +7,7 @@ WINDOWS_WORK_DIR = "#{BUILD_DIR}/work/windows".freeze
 WINDOWS_BINARY = "#{BUILD_DIR}/#{WINDOWS_PLATFORM}/package/#{GAME.fetch(:id)}.exe".freeze
 WINDOWS_SYMBOLS = "#{BUILD_DIR}/#{WINDOWS_PLATFORM}/release/#{GAME.fetch(:id)}.exe".freeze
 START_ATTEMPTS = 3
-SMOKE_FAILURE = /\[ERROR|\[FATAL|panic|runtime error|Sanitizer/i
+SMOKE_FAILURE = /\[ERROR|\[FATAL|panic|validation (error|warning)|VUID-|runtime error|Sanitizer/i
 
 def container_image(system)
   "#{GAME.fetch(:id)}-clang-#{system}"
@@ -64,7 +64,9 @@ def render_template(path, output)
 end
 
 def build_container(system, directory)
-  sh "docker", "build", "--quiet", *container_platform(system), "--tag", container_image(system), directory
+  packages = BUILD.fetch(:packages).fetch(system, [])
+  sh "docker", "build", "--quiet", *container_platform(system), *(["--build-arg", "PACKAGES=#{packages.join(" ")}"] if packages.any?),
+     "--tag", container_image(system), directory
 end
 
 def install_in_container(system, platform)
@@ -121,10 +123,11 @@ namespace :smoke do
   desc "Test the Linux version, and run FRAMES frames in a window; needs Docker"
   task linux: ["container:linux", :generated] do
     run_in_container :linux, "rake", "test:dev", "test:release"
-    run_in_container :linux, "rake", "reference:check"
-    run_in_container :linux, "rake", "build:debug", "build:release"
+    run_in_container :linux, *VIRTUAL_DISPLAY, "rake", "reference:check"
+    config = BUILD.fetch(:linux_smoke)
+    run_in_container :linux, "rake", config == :dev ? "build:debug" : "build:#{config}", "build:release"
     directory = "#{BUILD_DIR}/#{LINUX_PLATFORM}"
-    smoke_in_container :linux, "#{directory}/dev/#{GAME.fetch(:id)}", "-frames:#{ENV.fetch("FRAMES", "60")}", *smoke_flags(LINUX_PLATFORM)
+    smoke_in_container :linux, "#{directory}/#{config}/#{GAME.fetch(:id)}", "-frames:#{ENV.fetch("FRAMES", "60")}", *smoke_flags(LINUX_PLATFORM)
     check_crash_reports("#{directory}/release/#{GAME.fetch(:id)}") { |*command| capture_in_container(:linux, *command) }
   end
 

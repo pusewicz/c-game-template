@@ -25,7 +25,7 @@ Then copy from them:
 | `src/passes` | 2D: one sprite pass with an atlas, a picture in real pixels, and a scale in whole steps |
 | `src/shared/picture.h`, `fit.h` | 2D: the list of sprites, the canvas and the letterbox |
 | `src/host/app.c`, `record.c` | how the host calls them |
-| `rakelib`, `packaging`, `.github` | shaders, GPU validation, software Vulkan drivers, pictures in the references |
+| `rakelib/shaders.rake` | the pinned Slang compiler |
 
 `git show 863b84d:<path>` shows a file. If the commit is missing, run the fetch again.
 
@@ -67,20 +67,32 @@ Smoke needs an unlocked display, because a locked one presents no frame.
 
 ## 2. Shaders
 
-1. Put the build parts back. The check refuses the patch if the game changed the same lines, and then you make the change by hand:
+1. Copy the shader compiler, and give it the folder of the shaders:
 
    ```
-   git diff 141e623 863b84d -- rakelib/shaders.rake rakelib/generated.rake rakelib/configs.rb rakelib/build.rake rakelib/lint.rake \
-     rakelib/crash.rake Rakefile .github/actions/setup/action.yml > build/renderer.patch
-   git apply --check build/renderer.patch && git apply build/renderer.patch
+   git show 863b84d:rakelib/shaders.rake > rakelib/shaders.rake
+   ruby -i -pe '$_.sub!("src/passes/shaders", "src/renderer/shaders")' rakelib/shaders.rake
    ```
 
-2. Adapt them:
-   - `rakelib/shaders.rake`: `SHADER_SOURCE_DIR = "src/renderer/shaders"`.
-   - `rakelib/configs.rb`: remove `test_layout` and `test_view` from `READS_SDL_RESULTS`.
-   - `rakelib/lint.rake`: `RENDERER_INCLUDES` gets one line, `"src/renderer" => %w[base shared renderer]`.
-   - `rakelib/play.rake`: add `GPU_VALIDATION` from `863b84d`, and use it in `smoke` in place of `GAME_SANITIZERS`.
-3. Run `rake slang:install`. `rake setup` now does it too.
+2. Add the end of `rakelib/shaders.rake`. Then each build makes the shaders, and `rake setup` installs Slang:
+
+   ```ruby
+   shader_builds.each do |output, source, flags|
+     generate_file output, source, [SLANG_COMPILER, source, *flags, "-o", output], inputs: [SLANG_COMPILER, *FileList["#{SHADER_SOURCE_DIR}/*.slang"]]
+   end
+
+   task setup: "slang:install"
+   ```
+
+3. Change `build.rb`. `GPU_DEBUG` is the name that the base uses for the debug device:
+
+   ```ruby
+   configs: { dev: { defines: "-DGPU_DEBUG" }, ubsan: { defines: "-DGPU_DEBUG" } },
+   includes: { "src/renderer" => %w[base shared renderer] },
+   linux_smoke: :ubsan
+   ```
+
+   Run `rake slang:install`.
 4. Write `<name>.vert.slang` with `vertex_main` and `<name>.frag.slang` with `fragment_main`. Embed `.msl` on Apple and `.spv` on other systems, as `src/passes/sprite.c` does.
 
 SDL_GPU fixes the sets of the bindings. A wrong set gives a black picture or a validation error:
@@ -126,21 +138,16 @@ Proof: step 4. Look at the picture yourself.
 1. Take `capture` and `record_picture` from `src/host/record.c` of `863b84d`. `renderer_init` with `nullptr` makes a device without a window. Choose a fixed size,
    because the references need one.
 2. Run `rake record SECONDS=1`, and open `picture.png`. Show it to the owner.
-3. `tools/reference.c` and the old `rakelib/reference.rake` compare pictures with a tolerance, because GPUs are not equal to the last bit. Do not compare hashes of pictures.
-   Only the owner decides about `rake reference:update`.
+3. Write `picture.png` next to `sound.wav`. `rake reference:check` then compares it with a tolerance, because GPUs are not equal to the last bit.
+   `reference:web` and `windows:reference` do the same. Only the owner decides about `rake reference:update`.
 
 Proof: `rake reference:check`, and it must fail after you change a color.
 
 ## 5. All systems
 
-Containers and CI computers have no GPU, so they need a software Vulkan driver:
+Containers and CI computers have no GPU, so they have a software Vulkan driver. On a Windows without a GPU, `rake windows:vulkan` installs it.
 
-```
-git diff 141e623 863b84d -- rakelib/containers.rake rakelib/windows.rake packaging .github/workflows > build/ci.patch
-git apply --check build/ci.patch && git apply build/ci.patch
-```
-
-- ASan stops the JIT of that driver on Linux. The config `gpu` has UBSan and the debug device, but no ASan.
+- ASan stops the JIT of that driver on Linux. So `linux_smoke` in step 2 chooses the config `ubsan`.
 - Slang makes SPIR-V 1.3 at least, which needs Vulkan 1.1. `create_device` asks for it, because SDL asks for 1.0.
 
 Proof: `rake smoke:crash`, and `rake smoke:linux` and `rake smoke:windows` if Docker runs. Then `rake check`. Say which systems nobody tested.

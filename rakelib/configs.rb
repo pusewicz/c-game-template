@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "additions"
+
 # Compiler flags for every build configuration.
 #
 #   global: sanitizers for all code, vendor/ included
@@ -16,7 +18,7 @@ READS_SDL_RESULTS = %w[test_diagnostics test_storage].freeze
 RELEASE = { opt: "-O2 #{HARDEN} #{SECTIONS}", checks: TRAPS, trap: true, small: true, pinned_sdl: true, system_linker: true }.freeze
 PROFILER = "-DPROFILE -DTRACY_ENABLE -DTRACY_ON_DEMAND -DTRACY_ONLY_LOCALHOST -DTRACY_NO_BROADCAST -DTRACY_NO_CRASH_HANDLER"
 
-CONFIGS = {
+TEMPLATE_CONFIGS = {
   dev:         { opt: "-O1", global: "address", checks: UBSAN, defines: "-DHOT_RELOAD" },
   o0:          { opt: "-O0", global: "address", checks: UBSAN },
   ubsan:       { opt: "-O0", checks: UBSAN },
@@ -29,13 +31,15 @@ CONFIGS = {
   release:     RELEASE,
   instruments: RELEASE.merge(small: false, full_paths: true)
 }.freeze
+CONFIGS = add_configs(TEMPLATE_CONFIGS, BUILD.fetch(:configs)).freeze
+check_names("linux_smoke", [BUILD.fetch(:linux_smoke)], CONFIGS.keys)
 
 DETERMINISTIC = "-ffp-contract=off -fno-math-errno -fno-fast-math"
 
 VENDOR = %w[include handmade_math miniaudio stb tracy].map { |name| "-isystem vendor/#{name}" }.join(" ").freeze
 
 COMMON = "-std=c23 -g -fno-omit-frame-pointer -fvisibility=hidden #{DETERMINISTIC} " \
-         "-Isrc -Ibuild/generated --embed-dir=assets #{VENDOR}".freeze
+         "-Isrc -Ibuild/generated --embed-dir=assets --embed-dir=build/generated #{VENDOR}".freeze
 
 WARNINGS = %w[
   -Wall -Wextra -Wpedantic -Werror

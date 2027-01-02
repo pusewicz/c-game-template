@@ -10,6 +10,9 @@ WEB_TYPES = { ".html" => "text/html", ".js" => "text/javascript", ".wasm" => "ap
 WEB_CHROMES = ["google-chrome", "chromium", "chromium-browser", "/opt/pw-browsers/chromium",
                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].freeze
 WEB_SMOKE_SECONDS = 60
+WEB_GPU_FLAGS = %w[
+  --enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader --use-angle=swiftshader
+].freeze
 WEB_TEST_CONFIGS = %i[ubsan release].freeze
 
 def web_file(config)
@@ -53,7 +56,7 @@ def web_browser
 end
 
 def run_web_game(address, profile, *arguments)
-  command = [web_browser, "--headless=new", "--no-first-run", "--disable-gpu", "--enable-logging=stderr", "--v=0",
+  command = [web_browser, "--headless=new", "--no-first-run", *(WEB_GPU_FLAGS if HOST_OS == :linux), "--enable-logging=stderr", "--v=0",
              "--autoplay-policy=no-user-gesture-required", "--user-data-dir=#{File.expand_path(profile)}",
              *("--no-sandbox" if Process.uid.zero?), "#{address}?#{arguments.join("&")}"]
   messages = []

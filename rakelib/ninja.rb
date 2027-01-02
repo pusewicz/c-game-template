@@ -18,7 +18,7 @@ class NinjaFile
   TRACY = "vendor/tracy/TracyClient.cpp"
   TRACY_FLAGS = "-std=c++17 -g -fno-omit-frame-pointer -fvisibility=hidden -Wno-deprecated-declarations"
   MODULE_SOURCES = "src/{base,shared,game,view,module}/*.c"
-  SYSTEMS = {
+  TEMPLATE_SYSTEMS = {
     macos: { flags: "-mmacosx-version-min=#{MACOS_MINIMUM_VERSION} -fPIC -pthread", library: "-dynamiclib", extension: ".dylib",
              small: "-Wl,-dead_strip -Wl,-S", tracy: "-lc++" },
     linux: { flags: "-D_GNU_SOURCE -fPIC -pthread", library: "-shared -Wl,-Bsymbolic", extension: ".so",
@@ -28,9 +28,11 @@ class NinjaFile
                link: "-static", small: "-municode -Wl,--gc-sections -Wl,--subsystem,windows" },
     web: { flags: "-D_GNU_SOURCE -msimd128 -msse", library: "-sSIDE_MODULE", extension: ".wasm", suffix: ".js",
            link: "-sSTACK_SIZE=1MB -sSTACK_OVERFLOW_CHECK=2 -sINITIAL_MEMORY=128MB -sALLOW_MEMORY_GROWTH --profiling-funcs",
-           game: "-sENVIRONMENT=web -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,addRunDependency,removeRunDependency -lidbfs.js",
+           game: "-sENVIRONMENT=web -sEXIT_RUNTIME -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,addRunDependency,removeRunDependency -lidbfs.js",
            program: "-sENVIRONMENT=node -sNODERAWFS -sEXIT_RUNTIME" }
   }.freeze
+  SYSTEMS = add_systems(TEMPLATE_SYSTEMS, BUILD.fetch(:systems)).freeze
+  check_names("sdl", BUILD.fetch(:sdl).keys, SYSTEMS.keys)
 
   attr_reader :dir, :libraries
 

@@ -21,7 +21,8 @@ OTHER_VARIABLES = {
   "CFLAGS" => "CMake adds these flags to the pinned SDL",
   "LDFLAGS" => "CMake adds these flags to the pinned SDL",
   "PKG_CONFIG_PATH" => "Where pkg-config finds the SDL of the system",
-  "SDKROOT" => "The SDK that Clang uses on macOS"
+  "SDKROOT" => "The SDK that Clang uses on macOS",
+  "SystemRoot" => "The folder of Windows, which has tar.exe for the archives"
 }.freeze
 TASK_VARIABLES = %w[
   ARGS CHROME CONFIG FILE FILES FRAMES FUZZ_SECONDS NOTARY_PROFILE OUT PLATFORM PORT REPORT SECONDS SEED SEEDS SIGN_IDENTITY TEMPLATE
@@ -67,6 +68,7 @@ def inspected_sdl(config, platform)
   end
 
   reason = if CONFIGS.fetch(config)[:pinned_sdl] then "this configuration always uses it"
+           elsif BUILD.fetch(:sdl).key?(platform_system(platform)) then "build.rb chooses it"
            elsif platform != HOST_PLATFORM then "other platforms always use it"
            elsif ENV["SDL"] == "pinned" then "SDL=pinned"
            else "pkg-config finds no SDL #{SDL_VERSION} or newer"
@@ -74,7 +76,8 @@ def inspected_sdl(config, platform)
   library = pinned_sdl_library(platform)
   installed = File.exist?(library)
   files = installed ? pinned_sdl_files(platform) : { include: "#{sdl_directory(platform)}/include", libraries: [library] }
-  files.merge(text: ["#{SDL_VERSION}, pinned and static, because #{reason}", "#{library}#{" (not built yet)" unless installed}"])
+  files.merge(text: ["#{sdl_release(platform).fetch(:version)}, pinned and static, because #{reason}",
+                     "#{library}#{" (not built yet)" unless installed}"])
 end
 
 def inspected_linker(config, platform)
@@ -138,7 +141,7 @@ def inspected_tools(compiler, file, config, platform)
 end
 
 def config_lines(name, values)
-  lines = Array(values).flat_map { |value| value.scan(/\S(?:.{0,#{CONFIG_LINE_WIDTH - 1}})(?=\s|\z)/o) }
+  lines = Array(values).flat_map { |value| value.scan(/\S(?:.{0,#{CONFIG_LINE_WIDTH - 1}})(?=\s|\z)|\S+/o) }
   lines.each_with_index.map { |line, index| "  #{(index.zero? ? name : "").ljust(CONFIG_NAME_WIDTH)}  #{line.rstrip}" }
 end
 
@@ -172,7 +175,7 @@ def config_report(config, platform)
     *config_section("#{config} on #{platform}", "Game" => "#{GAME.fetch(:name)} #{GAME.fetch(:version)}, commit #{game_commit} (game.rb)",
                                                 "Binary" => file.game, "Ninja file" => file.path),
     *config_section("Tools", { **inspected_tools(compiler, file, config, platform), "SDL" => sdl[:text], "Tracy" => (tracy_version if profiled) }),
-    *config_section("Flags to compile src, tests and tools (rakelib/configs.rb and rakelib/ninja.rb)", file.compile_flags),
+    *config_section("Flags to compile src, tests and tools (rakelib/configs.rb, rakelib/ninja.rb and build.rb)", file.compile_flags),
     *config_section("Flags to compile vendor", "All" => "The same, without: #{only_ours.join(", ")}"),
     *(config_section("Flags to compile Tracy", file.compile_flags(own: false, language: NinjaFile::TRACY_FLAGS)) if profiled),
     *config_section("Flags to link the game", file.link_flags.merge("Libraries" => file.libraries)),
@@ -183,7 +186,7 @@ def config_report(config, platform)
 end
 
 def variables_in_rake_files
-  FileList["Rakefile", "rakelib/*"].flat_map { |path| File.read(path).scan(/ENV(?:\.fetch\(|\.key\?\(|\[)"(\w+)"/) }.flatten.uniq
+  FileList["Rakefile", "build.rb", "rakelib/*"].flat_map { |path| File.read(path).scan(/ENV(?:\.fetch\(|\.key\?\(|\[)"(\w+)"/) }.flatten.uniq
 end
 
 desc "Show compiler, linker, SDL, flags and variables of a build, and why (CONFIG, default dev; PLATFORM; COMPILER)"
@@ -209,6 +212,8 @@ namespace :test do
       hidden = [file.compile_flags, file.link_flags].flat_map(&:values).join(" ").split - shown
       abort "`rake config` hides in #{config} on #{platform}: #{hidden.join(" ")}" if hidden.any?
     end
+    long = "-I#{"x" * CONFIG_LINE_WIDTH * 2}"
+    abort "`rake config` cuts a long word" unless config_lines("Long", "-a #{long} -b").join(" ").split.include?(long)
     linkers = %w[/usr/bin/ld /usr/bin/ld.lld.exe /opt/bin/ld.mold /opt/bin/ld64.lld /opt/bin/ld64.mold /sdk/bin/wasm-ld /gcc/collect2]
     others = %w[/usr/bin/clang /usr/bin/dsymutil /usr/bin/node /opt/bin/wasm-opt]
     wrong = linkers.grep_v(LINKER_NAMES) + others.grep(LINKER_NAMES)

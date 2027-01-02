@@ -60,7 +60,8 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - `rake run:profile`: hot reload with optimization, without sanitizers and with the Tracy profiler. `test:profile` and `smoke:profile` test this build.
 - `rake record SEED=7 SECONDS=10`: play a bot game without a window, save `sound.wav` and print the state hash. The same seed and time give the same bytes.
 - `rake playtest SEEDS=500`: the bot must finish each seed, and `game_is_valid` must accept each state. It prints a hash of the last states.
-- `rake reference:check`: compare sound and states with `references`. Only a person decides about `reference:update`.
+- `rake reference:check`: compare sound, states and pictures with `references`. `reference:web` does it in Chrome,
+  and `windows:reference` on Windows. Only a person decides about `reference:update`.
 - `rake speed`: measure the rules and the view. It warns above the limits in `game.rb`.
 - `rake run:web`: build the browser version and serve it on this computer. `test:web`: the tests in Node. `smoke:web`: the page in headless Chrome.
 - `rake smoke`: run frames in a window. `smoke:linux` and `smoke:windows` use Docker.
@@ -90,6 +91,16 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - `src/host/main.c` is the game. All other files of `src` are linked in the game, the tests, the tools and the fuzz targets.
 - `sdl_for` in `rakelib/sdl.rake` chooses SDL. Configs with `pinned_sdl` (release), other platforms and the CI use the pinned static SDL. Other configs
   use the shared SDL of the system, if `pkg-config` finds the pinned version or newer. `SDL=pinned` stops this.
+- `build.rb` belongs to the game, and only adds to the build. Text gets a space and the new text, lists get the new items, and a new name is a new entry.
+  An unknown name stops Rake. `rakelib/additions.rb` merges it, and `test:additions` proves this.
+  - `configs`: options for a config of `rakelib/configs.rb`, or a new config. `rake build:<name>` builds it.
+  - `systems`: flags for `macos`, `linux`, `windows` or `web`, with the names of `TEMPLATE_SYSTEMS` in `rakelib/ninja.rb`.
+  - `sdl`: another `version`, `url` and `checksum` of SDL for a system. This system then never uses the SDL of the computer.
+  - `packages`: more packages for the `linux` container and the Linux computers of the CI, and for the `windows` container.
+  - `includes`: a folder, and the folders that its files can include. `rake lint:layers` checks this.
+  - `linux_smoke`: the config of `smoke:linux`. ASan stops the JIT of the software Vulkan driver, so a game with a renderer uses `ubsan`.
+- A game puts its own tasks in a new file in `rakelib`. `generate_file(output, source, command, inputs: [])` there makes a file before each build, such
+  as a shader. `#embed` finds it in `build/generated`. `task setup: "slang:install"` adds a step to a task of the template, also to `lint` and `test`.
 - `rakelib/linker.rake` chooses the linker, `system`, `lld` or `mold`: first `LINKER`, then the answer to the menu of `rake setup` or `rake linker` in
   `.tools/linker`, then `system`. Setup asks only in a terminal, and never in the CI. All worktrees share the answer. The configs `release` and `instruments`, packages,
   `test:compiler`, Windows and the browser always use their default linker. A changed linker links again, and compiles nothing.
@@ -142,7 +153,10 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 
 ## Renderer
 
-There is none. The window stays empty, and some systems do not show an empty window (Wayland). The skill `add-renderer` has the steps, on SDL_GPU for 2D and 3D.
+There is none, but the checks are ready for one. If `-record` writes `picture.png` next to `sound.wav`, the references compare it, with a tolerance
+of 2 of 255 for each color. Containers and the CI have a software Vulkan driver, and a message of the GPU validation fails the smoke tests.
+
+The window stays empty, and some systems do not show an empty window (Wayland). The skill `add-renderer` has the steps, on SDL_GPU for 2D and 3D.
 
 - It belongs in `src/renderer`, and only the host calls it. `src/game` and `src/view` never know it: the view fills `Frame`, and the host gives that to the renderer.
 - Until then, `wait_for_next_frame` in `src/host/app.c` limits the loop to 60 frames in a second.

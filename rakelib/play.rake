@@ -11,6 +11,8 @@ end
 
 GAME_SANITIZERS = { "ASAN_OPTIONS" => "detect_stack_use_after_return=1" }.freeze
 
+GPU_VALIDATION = { "MTL_DEBUG_LAYER" => "1", "MTL_DEBUG_LAYER_ERROR_MODE" => "assert", "MTL_SHADER_VALIDATION" => "1" }.freeze
+
 def record_game(directory, *arguments)
   sh host_binary(:release), "-record:#{directory}", "-bot", *arguments
   puts "#{directory}/sound.wav"
@@ -18,7 +20,7 @@ end
 
 desc "Run FRAMES frames (default 120) in a window while the bot plays"
 task smoke: "build:debug" do
-  sh GAME_SANITIZERS, host_binary(:dev), "-frames:#{ENV.fetch("FRAMES", "120")}", *smoke_flags(HOST_PLATFORM)
+  sh GAME_SANITIZERS.merge(GPU_VALIDATION), host_binary(:dev), "-frames:#{ENV.fetch("FRAMES", "120")}", *smoke_flags(HOST_PLATFORM)
 end
 
 PROFILER_PORT = 8086

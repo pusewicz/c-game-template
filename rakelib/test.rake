@@ -22,7 +22,8 @@ def make_test_worktrees(main, *others)
 end
 
 desc "Run the tests with ASan and UBSan, and the proofs of the checks"
-task test: %w[test:dev test:layouts test:layers test:types test:math test:safety test:private test:hooks test:worktree test:new_game test:config]
+task test: %w[test:dev test:layouts test:layers test:types test:math test:safety test:private test:hooks test:worktree test:new_game test:config
+              test:additions test:pictures]
 
 namespace :test do
   task(:dev) { run_tests :dev }
@@ -65,7 +66,7 @@ FORBIDDEN_INCLUDES = {
   "base" => %w[shared/api.h SDL3/SDL.h],
   "shared" => %w[engine/audio/audio.h game/state.h SDL3/SDL.h unistd.h],
   "game" => %w[engine/platform/platform.h view/view.h SDL3/SDL.h stdio.h stdlib.h time.h math.h threads.h],
-  "view" => %w[engine/platform/platform.h module/module.h SDL3/SDL.h miniaudio.h stdio.h pthread.h]
+  "view" => %w[engine/platform/platform.h renderer/renderer.h module/module.h SDL3/SDL.h miniaudio.h stdio.h pthread.h]
 }.freeze
 REFUSED_CODE = ["int counter; int use(void); int use(void) { return counter++; }",
                 "static int counter; int use(void); int use(void) { return counter++; }",
@@ -82,7 +83,7 @@ def layer_errors_with(layer, text)
   rm_rf root
   mkdir_p root
   LAYERS.each_key { |name| cp_r "src/#{name}", root }
-  FORBIDDEN_INCLUDES.values.flatten.grep(%r{\Aengine/}).each do |path|
+  FORBIDDEN_INCLUDES.values.flatten.grep(%r{\A(engine|renderer)/}).each do |path|
     mkdir_p "#{root}/#{File.dirname(path)}"
     File.write("#{root}/#{path}", "#pragma once\n")
   end
@@ -95,7 +96,7 @@ namespace :test do
   task layers: :layouts do
     FORBIDDEN_INCLUDES.each do |layer, paths|
       paths.each do |path|
-        opening, closing = path.match?(%r{\A(engine|shared|game|view|module)/}) ? %w[" "] : %w[< >]
+        opening, closing = path.match?(%r{\A(engine|renderer|shared|game|view|module)/}) ? %w[" "] : %w[< >]
         errors = layer_errors_with(layer, "#include #{opening}#{path}#{closing}\nint use(void);")
         expected = /must not include .*#{Regexp.escape(path)}|'#{Regexp.escape(path)}' file not found/
         abort "The layer check accepts #{path} in src/#{layer}:\n#{errors}" unless errors.match?(expected)

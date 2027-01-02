@@ -16,6 +16,7 @@
 <canvas id="canvas" tabindex="-1"></canvas>
 <script>
   const FILES = "/libsdl/<%= GAME.fetch(:id) %>";
+  const RECORD = "/record";
   let ended = false;
 
   function show(text) {
@@ -25,13 +26,29 @@
     document.body.append(message);
   }
 
+  async function reportRecord() {
+    const { FS } = Module;
+    if (!FS?.analyzePath(`${RECORD}/sound.wav`).exists) {
+      return;
+    }
+    const sound = new Uint8Array(await crypto.subtle.digest("SHA-256", FS.readFile(`${RECORD}/sound.wav`)));
+    console.log(`Recorded sound ${Array.from(sound, (byte) => byte.toString(16).padStart(2, "0")).join("")}`);
+    if (FS.analyzePath(`${RECORD}/picture.png`).exists) {
+      const picture = Array.from(FS.readFile(`${RECORD}/picture.png`), (byte) => String.fromCharCode(byte));
+      console.log(`Recorded picture ${btoa(picture.join(""))}`);
+    }
+  }
+
   function end(code, text) {
     if (ended) {
       return;
     }
     ended = true;
     show(text);
-    const report = () => console.log(`The game ended with code ${code}`);
+    const report = async () => {
+      await reportRecord();
+      console.log(`The game ended with code ${code}`);
+    };
     if (Module.FS) {
       Module.FS.syncfs(false, report);
     } else {
