@@ -32,7 +32,7 @@ class NinjaFile
            program: "-sENVIRONMENT=node -sNODERAWFS -sEXIT_RUNTIME" }
   }.freeze
 
-  attr_reader :dir
+  attr_reader :dir, :libraries
 
   def initialize(name, platform:, clang:, toolchain:, game:, includes:, libraries:, extra_objects: [], variant: name,
                  linker: { flags: "", version: "default\n" })
@@ -60,6 +60,17 @@ class NinjaFile
 
   def tool(name) = "#{dir}/bin/#{name}#{@system[:suffix]}"
 
+  def compile_flags(own: true, language: COMMON)
+    flags = { "Language and paths" => "#{language} #{debug_paths} #{@includes}", "System" => system_flags,
+              "Defines" => @config[:defines].to_s, "Optimization and sanitizers" => global }
+    own ? flags.merge("Warnings" => warnings, "Checks of our code" => checks) : flags
+  end
+
+  def link_flags(extra = game_link_flags)
+    { "System" => system_flags, "Linker" => "#{@linker.fetch(:flags)} #{@system[:link]}", "Optimization and sanitizers" => global,
+      "Checks of our code" => checks, "Kind of file" => extra }
+  end
+
   def write
     write_if_changed(toolchain, @toolchain_text)
     write_if_changed(linker, @linker.fetch(:version))
@@ -82,11 +93,11 @@ class NinjaFile
 
     [
       rules,
-      tracy.map { |source| compile(source, global, TRACY_FLAGS) },
-      vendor.map { |source| compile(source, global) },
-      (shared + links.values + fuzzers.values).map { |source| compile(source, "#{global} #{warnings} #{checks}") },
+      tracy.map { |source| compile(source, own: false, language: TRACY_FLAGS) },
+      vendor.map { |source| compile(source, own: false) },
+      (shared + links.values + fuzzers.values).map { |source| compile(source) },
       links.map do |exe, source|
-        link(exe, [object(source), *objects], exe == game ? @extra_objects : [], "#{small} #{@system[exe == game ? :game : :program]}".strip)
+        link(exe, [object(source), *objects], exe == game ? @extra_objects : [], exe == game ? game_link_flags : program_link_flags)
       end,
       fuzzers.map { |exe, source| link(exe, [object(source), *objects], [], "-fsanitize=fuzzer") },
       link(module_library, Dir[MODULE_SOURCES].sort.map { |source| object(source) }, [], @system[:library], libraries: ""),
@@ -118,17 +129,20 @@ class NinjaFile
   def debug_paths = @config[:portable] ? "-ffile-prefix-map=#{Dir.pwd}=." : "-ffile-compilation-dir=."
   def small = @config[:small] ? @system[:small] : ""
 
-  def compile(source, flags, common = COMMON)
+  def game_link_flags = "#{small} #{@system[:game]}".strip
+  def program_link_flags = "#{small} #{@system[:program]}".strip
+
+  def compile(source, **kind)
     <<~NINJA
       build #{object(source)}: cc #{source} | #{toolchain}
-        flags = #{common} #{debug_paths} #{@includes} #{system_flags} #{@config[:defines]} #{flags}
+        flags = #{compile_flags(**kind).values.join(" ")}
     NINJA
   end
 
   def link(exe, objects, extra_objects, extra, libraries: @libraries)
     <<~NINJA
       build #{exe}: link #{[*objects, *extra_objects].join(" ")} | #{toolchain} #{linker}
-        flags = #{system_flags} #{@linker.fetch(:flags)} #{@system[:link]} #{global} #{checks} #{extra}
+        flags = #{link_flags(extra).values.join(" ")}
         libs = #{libraries}
     NINJA
   end
