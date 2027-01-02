@@ -38,7 +38,7 @@ end
 
 namespace :test do
   desc "Prove that the layer check refuses forbidden includes, functions and globals"
-  task layers: :layouts do
+  task layers: "rake:layouts" do
     FORBIDDEN_INCLUDES.each do |layer, paths|
       paths.each do |path|
         opening, closing = path.match?(%r{\A(engine|renderer|shared|game|view|module)/}) ? %w[" "] : %w[< >]
