@@ -6,8 +6,10 @@ def mold
   @mold ||= begin
     name = LINKER_PROGRAMS.fetch(HOST_OS) { abort "LINKER=mold works only on macOS and Linux" }
     path = ENV["PATH"].split(":").map { |directory| File.join(directory, name) }.find { |file| File.executable?(file) }
-    abort "#{name} is missing. Install mold (macOS: `brew update`, then `brew install mold` or `brew upgrade mold`, 3.1 or newer), " \
-          "or remove LINKER=mold" unless path
+    unless path
+      abort "#{name} is missing. Install mold (macOS: `brew update`, then `brew install mold` or `brew upgrade mold`, 3.1 or newer), " \
+            "or remove LINKER=mold"
+    end
     version, status = Open3.capture2e(path, "--version")
     abort "#{path} does not start:\n#{version}" unless status.success?
     { flags: "--ld-path=#{path}", version: }
