@@ -27,8 +27,9 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - Do not remove a warning flag or a sanitizer to make a check pass.
 - Use SDL3, miniaudio, Handmade Math, the client of Tracy and three files of stb only: `stb_truetype.h`, `stb_rect_pack.h` and `stb_vorbis.c`. Do not add SDL_mixer, SDL_ttf or SDL_image.
   SDL reads and writes PNG with `SDL_LoadPNG` and `SDL_SavePNG`.
-- The sources of miniaudio, stb, Handmade Math and Tracy are in `vendor`, unchanged. Never edit or format them. `vendor/README.md` has their versions. Our options are in
-  `vendor/include` and `vendor/*.c`. SDL is not there: `rake setup` downloads and builds it.
+- The sources of miniaudio, stb, Handmade Math and Tracy are in `vendor`, unchanged. Never edit or format them, and put no code of ours there. `vendor/README.md` has their versions.
+  Our options are in `src`, next to the code that uses the library. The files in `LIBRARIES` of `rakelib/ninja.rb` contain a whole library, so they compile
+  without our warnings. SDL is not there: `rake setup` downloads and builds it.
 - `build/` and `.tools/` are generated, so an edit there is lost. Change the source or the task that makes the file.
 - Change the state of an actor in one procedure, which also clears the timers of the old state.
 - Each fact has one owner. If two numbers must fit, calculate one from the other, or test it.
@@ -126,10 +127,10 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
   camera looks along minus Z, and depth goes from 0 to 1.
 - Only `src/base/math.h` knows Handmade Math, and `rake lint:math` checks this. Its functions are in the header, so that they cost nothing in an optimized build.
   To use another library, change only that file. If a function is missing, add it there with our types.
-- Never include `HandmadeMath.h` directly: `game_handmade_math.h` takes the functions of `real.h`, and replaces the fused operations of ARM. With it, Intel
+- Never include `HandmadeMath.h` directly: `math.h` takes the functions of `real.h`, and replaces the fused operations of ARM. With it, Intel
   and ARM give the same bits. `tests/test_math.c` checks this. Another library must pass the same test, but its hash can be different.
 - Only `src/engine/audio` knows miniaudio. Game and view send requests with the types of `src/shared`.
-- Only the renderer uses `stb_truetype.h` and `stb_rect_pack.h`, through `game_stb_truetype.h`. They make an atlas in memory, and need no GPU.
+- Only the renderer uses `stb_truetype.h` and `stb_rect_pack.h`, through `src/engine/font/stb_truetype.h`. They make an atlas in memory, and need no GPU.
   `tests/test_font.c` shows the calls. stb does not check its files: give it only fonts and sounds that come with the game.
 
 ## Hot reload
@@ -222,7 +223,7 @@ The window stays empty, and some systems do not show an empty window (Wayland). 
   Windows does this with `_USE_MATH_DEFINES`. `tests/test_audio.c` checks it.
 - miniaudio also has a node graph for effects. Its repository has a reverb node in `extras/nodes/ma_reverb_node`. The template
   does not use them. Add a node only in `src/engine/audio`.
-- The options of miniaudio change its structures. Set them only in `vendor/include/game_miniaudio.h`, which all files include.
+- The options of miniaudio change its structures. Set them only in `src/engine/audio/miniaudio.h`, which all files include.
 
 ## Crash reports
 

@@ -1,10 +1,10 @@
 #pragma once
 
 #include <SDL3/SDL.h>
-#include <game_miniaudio.h>
 
 #include "base/bytes.h"
 #include "base/types.h"
+#include "engine/audio/miniaudio.h"
 #include "shared/frame.h"
 
 constexpr int SAMPLE_RATE = 48000;

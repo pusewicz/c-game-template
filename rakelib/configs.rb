@@ -32,7 +32,7 @@ CONFIGS = {
 
 DETERMINISTIC = "-ffp-contract=off -fno-math-errno -fno-fast-math"
 
-VENDOR = %w[include handmade_math miniaudio stb tracy].map { |name| "-isystem vendor/#{name}" }.join(" ").freeze
+VENDOR = %w[handmade_math miniaudio stb tracy].map { |name| "-isystem vendor/#{name}" }.join(" ").freeze
 
 COMMON = "-std=c23 -g -fno-omit-frame-pointer -fvisibility=hidden #{DETERMINISTIC} " \
          "-Isrc -Ibuild/generated --embed-dir=assets --embed-dir=build/generated #{VENDOR}".freeze

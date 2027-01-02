@@ -10,7 +10,7 @@ LAYERS = {
   "module" => %w[module view game shared base]
 }.freeze
 LAYER_TARGET = %w[--target=aarch64-none-elf -ffreestanding -nostdlibinc].freeze
-LAYER_INCLUDES = %w[-isystem vendor/include -isystem vendor/handmade_math].freeze
+LAYER_INCLUDES = %w[-isystem vendor/handmade_math].freeze
 LAYER_SYMBOLS = %w[memcpy memmove memset memcmp floorf roundf ceilf sqrtf floor sqrt].freeze
 LAYERS_WITH_GLOBALS = %w[base].freeze
 CHANGING_SYMBOLS = "BbCDdGgSs"
@@ -76,7 +76,7 @@ def layer_errors(layer, source = "src")
   end
 end
 
-FOLDER_INCLUDES = { "src/renderer" => %w[base shared renderer] }.freeze
+FOLDER_INCLUDES = { "src/renderer" => %w[base shared renderer engine/font] }.freeze
 PROJECT_INCLUDE = /^\s*#\s*include\s+"([^"]+)"/
 
 def forbidden_includes(folders, text)
@@ -92,7 +92,7 @@ def long_type_names(text)
 end
 
 MATH_HEADER = "src/base/math.h"
-MATH_LIBRARY = /\bHMM_\w+|\bhmm_\w+|\w*_from_hmm\b|HandmadeMath\.h|game_handmade_math\.h/
+MATH_LIBRARY = /\bHMM_\w+|\bhmm_\w+|\w*_from_hmm\b|HandmadeMath\.h/
 
 def math_library_names(text)
   text.scan(MATH_LIBRARY).uniq
@@ -186,7 +186,7 @@ namespace :lint do
 
   desc "Run clang-tidy on all sources"
   task tidy: :compdb do
-    paths = selected_files(FileList["{src,tests,tools,fuzz}/**/*.{c,h}"].exclude("src/**/*_{windows,web}.c"))
+    paths = selected_files(FileList["{src,tests,tools,fuzz}/**/*.{c,h}"].exclude("src/**/*_{windows,web}.c", *NinjaFile::LIBRARIES))
     results = in_parallel(paths) { |path| Open3.capture2e(llvm("clang-tidy"), "--quiet", "--warnings-as-errors=*", "-p", BUILD_DIR, path) }
     failed = results.reject { |_, status| status.success? }
     abort "clang-tidy found problems:\n#{failed.map(&:first).join}" if failed.any?

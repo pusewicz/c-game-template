@@ -176,7 +176,7 @@ def config_report(config, platform)
                                                 "Binary" => file.game, "Ninja file" => file.path),
     *config_section("Tools", { **inspected_tools(compiler, file, config, platform), "SDL" => sdl[:text], "Tracy" => (tracy_version if profiled) }),
     *config_section("Flags to compile src, tests and tools (rakelib/configs.rb and rakelib/ninja.rb)", file.compile_flags),
-    *config_section("Flags to compile vendor", "All" => "The same, without: #{only_ours.join(", ")}"),
+    *config_section("Flags to compile vendor, and LIBRARIES in rakelib/ninja.rb", "All" => "The same, without: #{only_ours.join(", ")}"),
     *(config_section("Flags to compile Tracy", file.compile_flags(own: false, language: NinjaFile::TRACY_FLAGS)) if profiled),
     *config_section("Flags to link the game", file.link_flags.merge("Libraries" => file.libraries)),
     *config_section("Variables of the environment", variable_rows),

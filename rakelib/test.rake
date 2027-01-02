@@ -118,10 +118,10 @@ namespace :test do
   desc "Prove that the renderer cannot include other parts of the project"
   task :includes do
     folders = FOLDER_INCLUDES.fetch("src/renderer")
-    refused = %w[game/state.h view/view.h engine/platform/platform.h host/app.h]
+    refused = %w[game/state.h view/view.h engine/platform/platform.h engine/audio/miniaudio.h host/app.h]
     accepted = refused.select { |path| forbidden_includes(folders, "#pragma once\n\n#include \"#{path}\"\n").empty? }
     abort "The check of the includes accepts #{accepted.join(", ")}" if accepted.any?
-    permitted = %w[shared/frame.h renderer/renderer.h game_info.h].map { |path| "#include \"#{path}\"\n" }.join
+    permitted = %w[shared/frame.h renderer/renderer.h engine/font/stb_truetype.h game_info.h].map { |path| "#include \"#{path}\"\n" }.join
     abort "The check of the includes refuses a permitted one" if forbidden_includes(folders, "#{permitted}#include <SDL3/SDL.h>\n").any?
     puts "The check refuses #{refused.size} includes of the renderer"
   end
@@ -166,7 +166,7 @@ namespace :test do
 
   desc "Prove that the check finds direct use of the math library"
   task :math do
-    refused = ["#include <game_handmade_math.h>", "#include <HandmadeMath.h>", "HMM_Mat4 a;", "a = hmm_vec3(b);", "a = mat4_from_hmm(b);"]
+    refused = ["#include <HandmadeMath.h>", "HMM_Mat4 a;", "a = hmm_vec3(b);", "a = mat4_from_hmm(b);"]
     permitted = ["#include \"base/math.h\"", "Mat4 a = mat4_from_move(b);", "math_add(a, b)"]
     wrong = refused.select { |text| math_library_names(text).empty? } + permitted.reject { |text| math_library_names(text).empty? }
     abort "The check for the math library is wrong for:\n#{wrong.join("\n")}" if wrong.any?
