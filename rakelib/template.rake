@@ -9,8 +9,8 @@ GIT_ENVIRONMENT = {
   "GIT_COMMITTER_EMAIL" => "test@example.com", "GIT_CONFIG_GLOBAL" => File::NULL, "GIT_CONFIG_NOSYSTEM" => "1"
 }.freeze
 
-task test: "test:rake"
-task check: %i[doctor]
+task default: "test:rake"
+task check: %w[doctor test:rake]
 
 def without_bundler(&)
   defined?(Bundler) ? Bundler.with_unbundled_env(&) : yield

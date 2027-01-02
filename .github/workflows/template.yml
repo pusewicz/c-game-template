@@ -25,6 +25,9 @@ jobs:
         os: [ubuntu-26.04, ubuntu-26.04-arm, macos-26]
         task: [doctor, template:try]
         include:
+          - { os: ubuntu-26.04, task: test:rake, package: ruby-minitest }
+          - { os: ubuntu-26.04-arm, task: test:rake, package: ruby-minitest }
+          - { os: macos-26, task: test:rake }
           - { os: macos-26, task: smoke:profile }
           - { os: macos-26, task: smoke:instruments }
           - { os: ubuntu-26.04, task: "test:dev build", package: mold, linker: mold }
