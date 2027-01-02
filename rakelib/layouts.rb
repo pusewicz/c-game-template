@@ -118,9 +118,9 @@ LAYOUT_TYPES = { "API" => "Api", "GAME" => "Game_State", "VIEW" => "View_State",
 LAYOUT_FIELDS = { "SETTINGS" => "Settings" }.freeze
 
 if $PROGRAM_NAME == __FILE__
-  clang, output = ARGV
+  clang, output, *flags = ARGV
   text = LAYOUT_HEADERS.map { |path| "#include \"#{path}\"\n" }.join
-  layouts = Layouts.new(clang, text, "-Isrc", "-MMD", "-MF", "#{output}.d", "-MT", output)
+  layouts = Layouts.new(clang, text, "-Isrc", *flags, "-MD", "-MF", "#{output}.d", "-MT", output)
   lines = ["#pragma once", ""]
   LAYOUT_TYPES.each { |name, type| lines << "#define LAYOUT_#{name} 0x#{layouts.hash(type)}u" }
   LAYOUT_FIELDS.each { |name, type| lines << "#define FIELDS_#{name} #{layouts.fields(type).map(&:dump).join(", ")}" }

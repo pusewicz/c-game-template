@@ -27,7 +27,7 @@ ticks, and the window stays empty. "What to build next" tells where to start.
 2. Run `rake game:new`. It asks for the names, writes `game.rb` and a `README.md` for the game, and runs `rake setup`.
    Without a terminal, it reads `GAME_NAME`, `GAME_ID`, `GAME_TITLE` and `GAME_BUNDLE_ID`.
 
-   Setup installs the pinned SDL and miniaudio in `.tools`. If the system has the same or a newer SDL3
+   Setup installs the pinned SDL in `.tools`. If the system has the same or a newer SDL3
    (macOS: `brew install sdl3 pkgconf`), setup does not build SDL, and development builds use the one of the system. The first release build,
    also for `rake record` and `rake playtest`, makes the pinned SDL. `SDL=pinned` always uses the pinned one. Setup also sets
    `core.hooksPath` of this repository to `.githooks`. Before each commit, the hook checks format, type names and layers of the staged files.
@@ -93,10 +93,10 @@ The template makes no choice for these parts. A usual order:
 2. **Renderer.** Put it in a new folder `src/renderer`. SDL_GPU is in the pinned SDL and is a good start for 2D and 3D: Metal on macOS, Vulkan on
    Linux and Windows. The skill `add-renderer` in `.claude/skills` has the steps, also for shaders and for pictures in the checks.
    - 2D: one pass for sprites with an atlas, a fixed canvas size, and a scale in whole steps for pixel art.
-   - 3D: a camera, a depth buffer, meshes and materials. Add matrices to `src/base` when you need them.
+   - 3D: a camera, a depth buffer, meshes and materials. `game_handmade_math.h` has matrices and quaternions.
 3. **Shaders.** The same skill brings back a pinned shader compiler. Embed its result with `#embed`.
-4. **Text.** Draw letters from an atlas. Start with one language.
-5. **Sounds.** Put WAV files in `assets/sounds`. The skill `add-content` in `.claude/skills` shows the code for the first one.
+4. **Text.** Draw letters from an atlas. `game_stb_truetype.h` makes one from a font, and `tests/test_font.c` shows how. Start with one language.
+5. **Sounds.** Put WAV files, and OGG files for music, in `assets/sounds`. The skill `add-content` in `.claude/skills` shows the code for the first one.
 6. **Menu.** Escape only pauses now. The host can already change volumes, full screen, keys and buttons, and quit. Only the pages are missing.
 7. **Pictures in the checks.** Let `-record` also save a picture, and compare it in `rake reference:check`.
 
@@ -127,6 +127,7 @@ Volumes, full screen, keys and buttons are in `settings.txt`.
 | `src/host` | the main program. It owns the memory, the settings file and the save file, and connects everything |
 | `src/engine` | `platform`, `audio`, `storage`, `diagnostics`, `hot_reload`, `recorder` |
 | `tests`, `fuzz`, `doctor` | test programs, fuzz targets, and planted bugs that prove that the tools work |
+| `vendor` | the sources of miniaudio, stb and Handmade Math, and our options for them |
 | `tools`, `packaging`, `rakelib` | small tools for checks, package files, Rake tasks |
 | `.claude`, `.githooks` | skills, a setup hook and a check of C edits for Claude Code, and the commit hook |
 
@@ -176,4 +177,5 @@ Nothing goes over the network.
 The template has the zlib license, in `LICENSE`. You can use it for commercial and closed games, and a released game does not
 need to name it. Keep `LICENSE` in the source of your game: it covers the parts that come from the template, not your own work.
 
-The repository does not contain SDL (zlib), or miniaudio (public domain or MIT-0). `rake setup` downloads them.
+miniaudio (public domain or MIT-0), stb (public domain or MIT) and Handmade Math (public domain) are in `vendor`, with their licenses. The repository does not contain SDL (zlib):
+`rake setup` downloads it.

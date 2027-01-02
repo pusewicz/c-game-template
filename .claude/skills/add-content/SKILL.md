@@ -9,7 +9,7 @@ description: Lists the files that change together for a new sound, loop, action,
 
 ## Sound or loop
 
-1. Add a WAV file in `assets/sounds`.
+1. Add a WAV file in `assets/sounds`, or an OGG file for music.
 2. Add a value in `src/view/sounds.h`, and an `#embed` and a line of `SOUND_LIST` in `sounds.c`. A missing file or line is found by the compiler.
    The template has no sound, so `sounds.c` has no list. For the first sound, write it like this:
 

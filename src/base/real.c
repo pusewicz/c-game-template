@@ -6,6 +6,7 @@
 
 static constexpr f64 HALF_PI_HIGH = 1.57079631090164184570e+00;
 static constexpr f64 HALF_PI_LOW = 1.58932547735281966916e-08;
+static constexpr f64 HALF_PI = 1.57079632679489661923e+00;
 static constexpr f64 INVERSE_HALF_PI = 6.36619772367581382433e-01;
 static constexpr f64 LN2_HIGH = 6.93147180369123816490e-01;
 static constexpr f64 LN2_LOW = 1.90821492927058770002e-10;
@@ -79,6 +80,25 @@ f32 real_tan(f32 angle) {
   f64 const sin = sine(reduced.rest);
   f64 const cos = cosine(reduced.rest);
   return (f32)(reduced.quadrant % 2 == 0 ? sin / cos : -cos / sin);
+}
+
+static f64 arc_sine(f64 x) {
+  f64 const z = x * x;
+  f64 const top = z * (1.6666586697e-01 + z * (-4.2743422091e-02 + z * -8.6563630030e-03));
+  return x + x * (top / (1 + z * -7.0662963390e-01));
+}
+
+f32 real_acos(f32 value) {
+  f64 const wide = (f64)value;
+  f64 const size = __builtin_fabs(wide);
+  if (!(size <= 1)) {
+    return __builtin_nanf("");
+  }
+  if (size <= 0.5) {
+    return (f32)(HALF_PI - arc_sine(wide));
+  }
+  f64 const angle = 2 * arc_sine(__builtin_sqrt((1 - size) / 2));
+  return (f32)(wide > 0 ? angle : 2 * HALF_PI - angle);
 }
 
 static f64 exponential(f64 value) {

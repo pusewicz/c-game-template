@@ -5,13 +5,12 @@ WATCH_INTERVAL_SECONDS = 0.25
 MODULE_INPUTS = %w[src/base src/shared src/game src/view src/module assets].freeze
 
 def ninja_file(config, platform = HOST_PLATFORM, extra_objects: [])
-  abort "miniaudio is missing. Run `rake miniaudio:install`" unless File.directory?(MINIAUDIO_SOURCE_DIR)
   sdl = sdl_for(config, platform)
   windows = platform_system(platform) == :windows
   clang = windows ? "clang-#{LLVM_VERSION}" : llvm("clang")
   NinjaFile.new(config, platform:, clang:, toolchain: windows ? "#{clang}\n" : "#{clang}\n#{clang_version}#{sdl[:version]}",
                         game: GAME.fetch(:id), libraries: sdl[:libraries], extra_objects:,
-                        includes: [sdl[:include], MINIAUDIO_SOURCE_DIR]).tap(&:write)
+                        includes: [sdl[:include]]).tap(&:write)
 end
 
 def clang_runtime
@@ -30,7 +29,7 @@ def compiler_file(compiler)
   NinjaFile.new(:portable, platform: HOST_PLATFORM, clang: compiler, toolchain: "#{compiler}\n#{version}#{sdl[:version]}",
                            game: GAME.fetch(:id),
                            libraries: sdl[:libraries] + clang_runtime, variant: "compiler-#{File.basename(compiler)}",
-                           includes: [sdl[:include], MINIAUDIO_SOURCE_DIR]).tap(&:write)
+                           includes: [sdl[:include]]).tap(&:write)
 end
 
 def run_ninja(path, *targets)

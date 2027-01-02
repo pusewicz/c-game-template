@@ -26,8 +26,10 @@ CONFIGS = {
 
 DETERMINISTIC = "-ffp-contract=off -fno-math-errno -fno-fast-math"
 
+VENDOR = %w[include handmade_math miniaudio stb].map { |name| "-isystem vendor/#{name}" }.join(" ").freeze
+
 COMMON = "-std=c23 -g -fno-omit-frame-pointer -fvisibility=hidden #{DETERMINISTIC} " \
-         "-Isrc -Ibuild/generated --embed-dir=assets -isystem vendor/include".freeze
+         "-Isrc -Ibuild/generated --embed-dir=assets #{VENDOR}".freeze
 
 WARNINGS = %w[
   -Wall -Wextra -Wpedantic -Werror

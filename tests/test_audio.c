@@ -280,6 +280,21 @@ static void test_the_decoder_makes_stereo_samples(void) {
   ma_free(clip.frames, nullptr);
 }
 
+static void test_the_decoder_reads_ogg(void) {
+  static u8 const FILE[] = {
+#embed "fixtures/tone.ogg"
+  };
+  Clip clip = {};
+  GUARD(audio_decode((Bytes){.count = sizeof FILE, .data = FILE}, &clip));
+  GUARD(clip.count == 4800);
+  f32 peak = 0;
+  for (usize frame = 0; frame < clip.count; frame++) {
+    peak = SDL_max(peak, clip.frames[frame].left);
+  }
+  GUARD(SDL_fabsf(peak - 0.5f) < 0.1f);
+  ma_free(clip.frames, nullptr);
+}
+
 static void test_the_game_and_the_sound_thread_run_together(void) {
   GUARD(SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE));
   Audio *audio = fixture_create(500, LEVEL, 1);
@@ -311,6 +326,7 @@ int main(void) {
   test_a_used_voice_leaves_nothing();
   test_rendering_does_not_allocate();
   test_the_decoder_makes_stereo_samples();
+  test_the_decoder_reads_ogg();
   test_the_game_and_the_sound_thread_run_together();
   return 0;
 }
