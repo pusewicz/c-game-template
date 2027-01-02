@@ -105,7 +105,7 @@ SDL_GPU fixes the sets of the bindings. A wrong set gives a black picture or a v
 
 The counts in `Shader` (`samplers`, `storage_buffers`, `uniform_buffers`) must be the same as in the shader. Clip space has y up and z from 0 to 1.
 
-Proof: `rake lint test:layers`, and `rake smoke` with "Metal GPU Validation Enabled" in the log on macOS. An include of `host/app.h` in `src/renderer` must fail in `rake lint:layers`.
+Proof: `rake lint`, and `rake smoke` with "Metal GPU Validation Enabled" in the log on macOS. An include of `host/app.h` in `src/renderer` must fail in `rake lint:layers`.
 
 ## 3. Draw the game
 

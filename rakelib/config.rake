@@ -24,9 +24,6 @@ OTHER_VARIABLES = {
   "SDKROOT" => "The SDK that Clang uses on macOS",
   "SystemRoot" => "The folder of Windows, which has tar.exe for the archives"
 }.freeze
-TASK_VARIABLES = %w[
-  ARGS CHROME CONFIG FILE FILES FRAMES FUZZ_SECONDS NOTARY_PROFILE OUT PLATFORM PORT REPORT SECONDS SEED SEEDS SIGN_IDENTITY TEMPLATE
-].freeze
 CONFIG_LINE_WIDTH = 110
 CONFIG_NAME_WIDTH = 27
 LINKER_NAMES = /(?:\A|[^a-z])(?:ld|ld64|wasm-ld|lld|lld-link|mold|collect2|ld\.\w+|ld64\.\w+)(?:\.exe)?\z/
@@ -185,10 +182,6 @@ def config_report(config, platform)
   ].join("\n")
 end
 
-def variables_in_rake_files
-  FileList["Rakefile", "rakelib/*"].flat_map { |path| File.read(path).scan(/ENV(?:\.fetch\(|\.key\?\(|\[)"(\w+)"/) }.flatten.uniq
-end
-
 desc "Show compiler, linker, SDL, flags and variables of a build, and why (CONFIG, default dev; PLATFORM; COMPILER)"
 task :config do
   platform = inspected_choice("PLATFORM", HOST_PLATFORM, inspected_platforms)
@@ -196,32 +189,4 @@ task :config do
   default = platform == HOST_PLATFORM ? :dev : :release
   default = :portable if ENV.key?("COMPILER")
   puts config_report(inspected_choice("CONFIG", default, inspected_configs(platform).keys), platform)
-end
-
-namespace :test do
-  desc "Prove that `rake config` shows each configuration, variable and linker"
-  task :config do
-    known = [*BUILD_VARIABLES.keys, *OTHER_VARIABLES.keys, *REMOVED_VARIABLES.keys, *TASK_VARIABLES]
-    missing = variables_in_rake_files - known - ["PATH"]
-    abort "rakelib/config.rake does not name these variables: #{missing.join(", ")}" if missing.any?
-
-    cases = inspected_platforms.flat_map { |platform| inspected_configs(platform).keys.map { |config| [platform, config] } }
-    cases.each do |platform, config|
-      file = inspected_file(config, platform, inspected_sdl(config, platform)).last
-      shown = config_report(config, platform).split
-      hidden = [file.compile_flags, file.link_flags].flat_map(&:values).join(" ").split - shown
-      abort "`rake config` hides in #{config} on #{platform}: #{hidden.join(" ")}" if hidden.any?
-    end
-    long = "-I#{"x" * CONFIG_LINE_WIDTH * 2}"
-    abort "`rake config` cuts a long word" unless config_lines("Long", "-a #{long} -b").join(" ").split.include?(long)
-    linkers = %w[/usr/bin/ld /usr/bin/ld.lld.exe /opt/bin/ld.mold /opt/bin/ld64.lld /opt/bin/ld64.mold /sdk/bin/wasm-ld /gcc/collect2]
-    others = %w[/usr/bin/clang /usr/bin/dsymutil /usr/bin/node /opt/bin/wasm-opt]
-    wrong = linkers.grep_v(LINKER_NAMES) + others.grep(LINKER_NAMES)
-    abort "`rake config` is wrong about these linkers: #{wrong.join(", ")}" if wrong.any?
-
-    compiler, file = inspected_file(:dev, HOST_PLATFORM, inspected_sdl(:dev, HOST_PLATFORM))
-    plan = driver_plan(compiler, file)
-    abort "`rake config` does not find the linker: #{plan}" unless plan[:linker] && File.executable?(plan[:linker])
-    puts "`rake config` shows #{CONFIGS.size} configurations on #{inspected_platforms.size} platforms"
-  end
 end

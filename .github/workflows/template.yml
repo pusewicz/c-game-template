@@ -1,0 +1,89 @@
+name: Template
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SDL: pinned
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: ${{ matrix.os }} / ${{ matrix.task }}${{ matrix.linker && ' / ' || '' }}${{ matrix.linker }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, ubuntu-26.04-arm, macos-26]
+        task: [doctor, template:try]
+        include:
+          - { os: macos-26, task: smoke:profile }
+          - { os: macos-26, task: smoke:instruments }
+          - { os: ubuntu-26.04, task: "test:dev build", package: mold, linker: mold }
+          - { os: macos-26, task: "test:dev smoke", package: mold, linker: mold }
+          - { os: macos-26, task: "test:dev smoke", package: lld, linker: lld }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      LINKER: ${{ matrix.linker }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          package: ${{ matrix.package }}
+      - name: rake ${{ matrix.task }}
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} rake ${{ matrix.task }}
+
+  compilers:
+    name: ${{ matrix.os }} / ${{ matrix.compiler }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, ubuntu-26.04-arm]
+        compiler: [gcc-15, gcc-16, clang-21, clang-22, clang-23]
+        include:
+          - { os: ubuntu-26.04, compiler: gcc-15, package: g++-15 }
+          - { os: ubuntu-26.04, compiler: gcc-16, package: g++-16 }
+          - { os: ubuntu-26.04, compiler: clang-21, package: clang-21 }
+          - { os: ubuntu-26.04, compiler: clang-22, package: clang-22 }
+          - { os: ubuntu-26.04-arm, compiler: gcc-15, package: g++-15 }
+          - { os: ubuntu-26.04-arm, compiler: gcc-16, package: g++-16 }
+          - { os: ubuntu-26.04-arm, compiler: clang-21, package: clang-21 }
+          - { os: ubuntu-26.04-arm, compiler: clang-22, package: clang-22 }
+          - { os: macos-26, compiler: /usr/bin/clang }
+          - { os: macos-26, compiler: gcc-15, package: gcc@15 }
+          - { os: macos-26, compiler: gcc-16, package: gcc }
+          - { os: macos-26, compiler: /opt/homebrew/opt/llvm@22/bin/clang, package: llvm@22 }
+          - { os: macos-26, compiler: /opt/homebrew/opt/llvm/bin/clang }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          package: ${{ matrix.package }}
+      - run: rake test:compiler
+        env:
+          COMPILER: ${{ matrix.compiler }}
+
+  passed:
+    name: All template checks passed
+    if: always()
+    needs: [checks, compilers]
+    runs-on: ubuntu-26.04
+    steps:
+      - run: test "$RESULTS" = "success success"
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

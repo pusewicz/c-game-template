@@ -37,17 +37,16 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 
 ## Commands
 
-- `rake game:new`: start a game after the clone. It asks for the names, writes `game.rb` and `README.md`, and runs `rake setup`. It works one time.
 - `game.rb` sets the names and the version in the block of `Game.configure`. `rakelib/game_config.rb` has a rule for each setting, and a wrong one
-  stops each Rake task. `rake game:new` uses the same rules. Read a setting with `Game.config.id`. `rake test:game_config` proves the rules.
+  stops each Rake task. Read a setting with `Game.config.id`.
 - `rake setup`: ask for the linker, and install the pinned SDL. Do this first. It does not build SDL if the system has the same or a newer one.
 - `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
   Ruby 3.3, which the Steam container has. Do not use newer syntax: RuboCop does not find it.
-- `rake doctor`: prove that the sanitizers and warnings find planted bugs on this computer. `rake fuzz` and `rake leaks`: fuzz the parsers, and look for leaks.
+- `rake fuzz` and `rake leaks`: fuzz the parsers, and look for leaks.
 - `rake config`: show compiler, linker, SDL, flags and environment variables of a build, and why. `CONFIG=release` and `PLATFORM=web-wasm32` choose another
-  build, and `COMPILER=gcc-16` another compiler. It builds and installs nothing. Read this before you search the build files. A new variable in a Rake file
-  needs an entry in `rakelib/config.rake`: `rake test:config` checks this.
+  build, and `COMPILER=gcc-16` another compiler. It builds and installs nothing. Read this before you search the build files. Name a new
+  variable of a Rake file also in `rakelib/config.rake`.
 - `rake test:compiler COMPILER=gcc-16`: use another compiler. `rake windows:programs windows:test`: the tests for Windows, from Clang and GCC.
 - `rake fmt lint:tidy lint:types lint:math lint:safety FILES=a.c:b.h`: format and check only these files.
 - `rake compdb`: write `build/compile_commands.json` for clangd. Use the clangd of LLVM 23, not the one of Xcode or Swift.

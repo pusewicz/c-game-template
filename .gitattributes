@@ -1,0 +1,6 @@
+/.gitattributes                    export-ignore
+/.claude/rules                     export-ignore
+/.github/workflows/template.yml    export-ignore
+/.github/workflows/release.yml     export-ignore
+/doctor                            export-ignore
+/rakelib/template*.rake            export-ignore
