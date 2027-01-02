@@ -56,7 +56,7 @@ Then copy from them:
 3. `src/engine/platform/platform.c` and `.h`: copy `window_is_visible` back.
 4. `src/host/app.h`: a `Renderer` in `App`.
 5. `src/host/app.c`, with the old file as the example:
-   - `app_start`: `renderer_init` after `module_init`, and the facts `GPU` and `Driver` for the crash report.
+   - `app_start`: `renderer_init` after `module_init`, and the facts `GPU` and `Driver` for the crash report. Keep the fact `Video`: `smoke:crash` needs it.
    - `app_stop`: `renderer_destroy` after `audio_destroy` and before `module_destroy`. It must also work when the start failed halfway.
    - Copy `present` and the old `check_frame_limit`, and call `present` before it in `app_frame`. Count only presented frames, in `App.frames`.
      Use `target_clear` in place of `passes_draw`.
