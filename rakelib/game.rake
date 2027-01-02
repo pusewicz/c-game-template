@@ -6,8 +6,12 @@ GAME_MARK = %r{\A\s*(?://|#)\s*GAME:\s*(.*)}
 EXAMPLE_NAMES = { id: "game", name: "Game", window_title: "Game", bundle_id: "com.example.game" }.freeze
 EXAMPLE_TITLE = "# C Game Template"
 
+def template_address?(address)
+  address.delete_suffix(".git").end_with?("/#{TEMPLATE_REPOSITORY}", ":#{TEMPLATE_REPOSITORY}")
+end
+
 def template_itself?
-  git_output("config", "--get", "remote.origin.url").delete_suffix(".git").end_with?("/#{TEMPLATE_REPOSITORY}", ":#{TEMPLATE_REPOSITORY}")
+  template_address?(git_output("config", "--get", "remote.origin.url"))
 end
 
 def missing_tools
@@ -28,7 +32,7 @@ def game_gaps
   gaps = []
   gaps << "Add the template: git remote add template #{TEMPLATE_URL}" unless remotes.include?("template")
   gaps << "Add the repository of the game: git remote add origin <address>" unless remotes.include?("origin")
-  gaps << "Replace the example names in game.rb: #{names.join(", ")}" if names.any?
+  gaps << "Run `rake game:new`, or replace the example names in game.rb: #{names.join(", ")}" if names.any?
   gaps << "Write a new README.md for the game" if File.foreach("README.md").first.to_s.chomp == EXAMPLE_TITLE
   gaps
 end
