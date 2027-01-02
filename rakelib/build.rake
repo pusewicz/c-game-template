@@ -10,6 +10,7 @@ def ninja_file(config, platform = HOST_PLATFORM, extra_objects: [])
   clang = windows ? "clang-#{LLVM_VERSION}" : llvm("clang")
   NinjaFile.new(config, platform:, clang:, toolchain: windows ? "#{clang}\n" : "#{clang}\n#{clang_version}#{sdl[:version]}",
                         game: GAME.fetch(:id), libraries: sdl[:libraries], extra_objects:,
+                        linker: linker_for(config, platform),
                         includes: [sdl[:include]]).tap(&:write)
 end
 

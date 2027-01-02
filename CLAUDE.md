@@ -38,7 +38,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 ## Commands
 
 - `rake game:new`: start a game after the clone. It asks for the names, writes `game.rb` and `README.md`, and runs `rake setup`. It works one time.
-- `rake setup`: install the pinned SDL. Do this first. It does not build SDL if the system has the same or a newer one.
+- `rake setup`: ask for the linker, and install the pinned SDL. Do this first. It does not build SDL if the system has the same or a newer one.
 - `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
   Ruby 3.3, which the Steam container has. Do not use newer syntax: RuboCop does not find it.
@@ -82,6 +82,9 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - `src/host/main.c` is the game. All other files of `src` are linked in the game, the tests, the tools and the fuzz targets.
 - `sdl_for` in `rakelib/sdl.rake` chooses SDL. Configs with `pinned_sdl` (release), other platforms and the CI use the pinned static SDL. Other configs
   use the shared SDL of the system, if `pkg-config` finds the pinned version or newer. `SDL=pinned` stops this.
+- `rakelib/linker.rake` chooses the linker, `system`, `lld` or `mold`: first `LINKER`, then the answer to the menu of `rake setup` or `rake linker` in
+  `.tools/linker`, then `system`. Setup asks only in a terminal, and never in the CI. All worktrees share the answer. The config `release`, packages,
+  `test:compiler`, Windows and the browser always use their default linker. A changed linker links again, and compiles nothing.
 - `rakelib/layouts.rb` asks Clang for the types, and writes their hashes in `build/generated/layouts.h`. Hot reload, saves and replays compare them.
 - The pinned compiler is Clang 23. Other compilers use the config `portable` with fewer warnings and no sanitizers.
 
