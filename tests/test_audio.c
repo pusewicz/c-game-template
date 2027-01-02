@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 
@@ -318,7 +319,12 @@ static void test_the_game_and_the_sound_thread_run_together(void) {
 }
 #endif
 
+static void test_the_system_gives_the_exact_pi(void) {
+  GUARD(M_PI == 3.14159265358979323846);
+}
+
 int main(void) {
+  test_the_system_gives_the_exact_pi();
   test_a_sound_plays_one_time_with_its_gain_and_pan();
   test_the_pitch_changes_the_length();
   test_a_loop_plays_until_nobody_requests_it();

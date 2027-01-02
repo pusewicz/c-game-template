@@ -220,6 +220,8 @@ The window stays empty, and some systems do not show an empty window (Wayland). 
 - Do not allocate in the callback. A test counts the allocations.
 - miniaudio reads WAV, FLAC and MP3, and OGG through `stb_vorbis.c`. Music that repeats is better in OGG, because MP3 can add silence at the ends.
   The format changes only the size of the file: `audio_decode` keeps each sound in memory as 32-bit stereo, about 23 MB for a minute.
+- `stb_vorbis.c` uses `M_PI`, or else a less exact value of its own, and then OGG music has other bytes. So each system must define `M_PI`.
+  Windows does this with `_USE_MATH_DEFINES`. `tests/test_audio.c` checks it.
 - miniaudio also has a node graph for effects. Its repository has a reverb node in `extras/nodes/ma_reverb_node`. The template
   does not use them. Add a node only in `src/engine/audio`.
 - The options of miniaudio change its structures. Set them only in `vendor/include/game_miniaudio.h`, which all files include.
