@@ -1,5 +1,6 @@
 #include "engine/audio/audio.h"
 
+#include "base/profile.h"
 #include "base/types.h"
 
 enum {
@@ -43,6 +44,7 @@ static void limit(f32 *gain, int count, Stereo output[]) {
 }
 
 void audio_render(Audio *audio, int count, Stereo output[]) {
+  PROFILE_ZONE("Render sound");
   ma_uint64 read = 0;
   if (ma_engine_read_pcm_frames(&audio->engine, output, (ma_uint64)count, &read) != MA_SUCCESS) {
     read = 0;

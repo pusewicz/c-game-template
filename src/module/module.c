@@ -12,6 +12,7 @@ static void init_game(void *game, u64 seed) {
 }
 
 static void step_game(void *game, Input input) {
+  PROFILE_ZONE("Rules");
   game_step(game, input);
 }
 
@@ -47,6 +48,7 @@ static void init_view(void *view, void const *game) {
 
 static void update_view(void *view, void const *game, View_Input const *input, Settings *settings,
                         Frame *frame) {
+  PROFILE_ZONE("View");
   view_update(view, game, input, settings, frame);
 }
 
@@ -54,8 +56,9 @@ u64 module_layout(void) {
   return LAYOUT_API;
 }
 
-Api module_api(Guard_Handler handler) {
+Api module_api(Guard_Handler handler, Profiler profiler) {
   guard_set_handler(handler);
+  profiler_set(profiler);
   return (Api){
       .assets = {.sounds = sound_files()},
       .game = {sizeof(Game_State), alignof(Game_State), LAYOUT_GAME},

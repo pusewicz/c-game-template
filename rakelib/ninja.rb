@@ -11,15 +11,18 @@ require_relative "configs"
 #   tools/*.c        one executable each
 #   fuzz/*.c         one executable each, in the fuzz configuration
 #   vendor/**/*.c    compiled without our warnings and UBSan checks
+#   TRACY            compiled only in the profile configuration
 class NinjaFile
   MACOS_MINIMUM_VERSION = "14.0"
   MAIN = "src/host/main.c"
+  TRACY = "vendor/tracy/TracyClient.cpp"
+  TRACY_FLAGS = "-std=c++17 -g -fno-omit-frame-pointer -fvisibility=hidden"
   MODULE_SOURCES = "src/{base,shared,game,view,module}/*.c"
   SYSTEMS = {
     macos: { flags: "-mmacosx-version-min=#{MACOS_MINIMUM_VERSION} -fPIC -pthread", library: "-dynamiclib", extension: ".dylib",
-             small: "-Wl,-dead_strip -Wl,-S" },
+             small: "-Wl,-dead_strip -Wl,-S", tracy: "-lc++" },
     linux: { flags: "-D_GNU_SOURCE -fPIC -pthread", library: "-shared -Wl,-Bsymbolic", extension: ".so",
-             small: "-Wl,--gc-sections -Wl,--strip-debug" },
+             small: "-Wl,--gc-sections -Wl,--strip-debug", tracy: "-lstdc++ -ldl" },
     windows: { flags: "-D_WIN32_WINNT=0x0A00 -DUNICODE", library: "-shared", clang: "--target=x86_64-w64-mingw32 -Wno-#warnings",
                gcc: "-Wno-pedantic-ms-format", extension: ".dll", suffix: ".exe",
                link: "-static", small: "-municode -Wl,--gc-sections -Wl,--subsystem,windows" },
@@ -38,7 +41,7 @@ class NinjaFile
     @toolchain_text = toolchain
     @game = game
     @includes = includes.map { |path| "-isystem #{path}" }.join(" ")
-    @libraries = libraries.join(" ")
+    @libraries = [*libraries, *(@system.fetch(:tracy) if @config[:tracy])].join(" ")
     @extra_objects = extra_objects
     @dir = "build/#{platform}/#{variant}"
   end
@@ -68,11 +71,13 @@ class NinjaFile
   def contents
     shared = Dir["src/**/*.c"].sort - [MAIN]
     vendor = Dir["vendor/**/*.c"].sort
-    objects = (vendor + shared).map { |source| object(source) }
+    tracy = @config[:tracy] ? [TRACY] : []
+    objects = (tracy + vendor + shared).map { |source| object(source) }
     links = { game => MAIN }.merge(tests, tools)
 
     [
       rules,
+      tracy.map { |source| compile(source, global, TRACY_FLAGS) },
       vendor.map { |source| compile(source, global) },
       (shared + links.values + fuzzers.values).map { |source| compile(source, "#{global} #{warnings} #{checks}") },
       links.map do |exe, source|
@@ -108,10 +113,10 @@ class NinjaFile
   def debug_paths = @config[:portable] ? "-ffile-prefix-map=#{Dir.pwd}=." : "-ffile-compilation-dir=."
   def small = @config[:small] ? @system[:small] : ""
 
-  def compile(source, flags)
+  def compile(source, flags, common = COMMON)
     <<~NINJA
       build #{object(source)}: cc #{source} | #{toolchain}
-        flags = #{COMMON} #{debug_paths} #{@includes} #{system_flags} #{@config[:defines]} #{flags}
+        flags = #{common} #{debug_paths} #{@includes} #{system_flags} #{@config[:defines]} #{flags}
     NINJA
   end
 

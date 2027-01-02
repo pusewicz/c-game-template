@@ -30,7 +30,7 @@ int main(int argc, char *argv[]) {
     (void)fprintf(stderr, "Give the number of seeds\n");
     return 1;
   }
-  Api const api = module_api(nullptr);
+  Api const api = module_api(nullptr, (Profiler){});
   FREE_LATER void *game = SDL_calloc(1, api.game.size);
   GUARD(game != nullptr);
   unsigned long finished = 0;

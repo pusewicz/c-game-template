@@ -129,7 +129,7 @@ Volumes, full screen, keys and buttons are in `settings.txt`.
 | `src/host` | the main program. It owns the memory, the settings file and the save file, and connects everything |
 | `src/engine` | `platform`, `audio`, `storage`, `diagnostics`, `hot_reload`, `recorder` |
 | `tests`, `fuzz`, `doctor` | test programs, fuzz targets, and planted bugs that prove that the tools work |
-| `vendor` | the sources of miniaudio, stb and Handmade Math, and our options for them |
+| `vendor` | the sources of miniaudio, stb, Handmade Math and the client of Tracy, and our options for them |
 | `tools`, `packaging`, `rakelib` | small tools for checks, package files, Rake tasks |
 | `.claude`, `.githooks` | skills, a setup hook and a check of C edits for Claude Code, and the commit hook |
 
@@ -142,6 +142,17 @@ A usual game changes only `game.rb`, `README.md`, `references`, `assets`, `src/g
 - CI (`.github/workflows/ci.yml`) is for macOS, Linux (x86-64 and ARM) and Windows, with Clang 21, 22 and 23, GCC 15 and 16, Apple Clang,
   and MinGW builds with Clang and GCC. MSVC was not tried.
 - `rake test:web`: the tests as WebAssembly in Node. The bot games must be equal to the references. `rake smoke:web` runs the page in Chrome. CI does both.
+
+## Profiler
+
+`rake run:profile` runs an optimized build with [Tracy](https://github.com/wolfpld/tracy), on macOS and Linux. Hot reload works as in `rake run`.
+
+1. Install the viewer. macOS: `brew install tracy`. Its version must be the one that `rake run:profile` prints. Other versions are on the page of the
+   releases of Tracy.
+2. Run `rake run:profile`, open the viewer with `tracy`, and connect to `127.0.0.1`.
+3. Add `PROFILE_ZONE("Name");` from `base/profile.h` at the start of each scope that you want to measure.
+
+On macOS, Tracy shows the zones and the frames, but it has no automatic samples. Other builds do not contain Tracy.
 
 ## Files of the player
 
@@ -184,5 +195,6 @@ Nothing goes over the network.
 The template has the zlib license, in `LICENSE`. You can use it for commercial and closed games, and a released game does not
 need to name it. Keep `LICENSE` in the source of your game: it covers the parts that come from the template, not your own work.
 
-miniaudio (public domain or MIT-0), stb (public domain or MIT) and Handmade Math (public domain) are in `vendor`, with their licenses. The repository does not contain SDL (zlib):
+miniaudio (public domain or MIT-0), stb (public domain or MIT), Handmade Math (public domain) and Tracy (BSD, only in profile
+builds) are in `vendor`, with their licenses. The repository does not contain SDL (zlib):
 `rake setup` downloads it.

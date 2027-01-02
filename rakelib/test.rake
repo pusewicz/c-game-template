@@ -36,6 +36,13 @@ namespace :test do
   desc "Run the tests of the hardened release build"
   task(:release) { run_tests :release }
 
+  desc "Run the tests with the Tracy profiler, and compare its bot games with the references"
+  task :profile do
+    run_tests :profile
+    file = build_config(:profile, "game", "module", "tools")
+    check_bot_hash :profile, *Open3.capture2e(file.tool("playtest"), REFERENCE_SEEDS)
+  end
+
   desc "Build and test with another C23 compiler (COMPILER=gcc-16), and compare its bot games with the references"
   task compiler: :generated do
     file = compiler_file(ENV.fetch("COMPILER") { abort "Set COMPILER to a C compiler" })
