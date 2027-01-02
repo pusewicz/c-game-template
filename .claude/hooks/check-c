@@ -55,7 +55,7 @@ def check_edit(input)
   selection = "FILES=#{files.join(File::PATH_SEPARATOR)}"
   output, ready = rake("fmt", "lint:ready", selection)
   tell_user("The C check did not run:\n#{output}") unless ready
-  output, passed = rake("lint:tidy", "lint:types", "lint:safety", selection)
+  output, passed = rake("lint:tidy", "lint:types", "lint:math", "lint:safety", selection)
   return_to_claude("The edit leaves problems. Correct them, or finish the other edits that they need:\n#{output}") unless passed
 end
 

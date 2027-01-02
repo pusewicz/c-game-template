@@ -47,7 +47,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
   build, and `COMPILER=gcc-16` another compiler. It builds and installs nothing. Read this before you search the build files. A new variable in a Rake file
   needs an entry in `rakelib/config.rake`: `rake test:config` checks this.
 - `rake test:compiler COMPILER=gcc-16`: use another compiler. `rake windows:programs windows:test`: the tests for Windows, from Clang and GCC.
-- `rake fmt lint:tidy lint:types lint:safety FILES=a.c:b.h`: format and check only these files.
+- `rake fmt lint:tidy lint:types lint:math lint:safety FILES=a.c:b.h`: format and check only these files.
 - `rake compdb`: write `build/compile_commands.json` for clangd. Use the clangd of LLVM 23, not the one of Xcode or Swift.
 - `rake lint:tidy` checks sources and headers, also for includes that are not used and for compiler warnings. `src/**/*_windows.c` and
   `*_web.c` are checked only by the compilers of their systems.
@@ -106,8 +106,8 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - Vectors are in `src/base/vector.h`, matrices and quaternions in `src/base/math.h`, with names like `vec3_add` and `mat4_multiply`. `math.h` also has short
   names that choose the function from the type: `math_add`, `math_multiply`. All layers can use them. Angles are in radians, matrices have columns, the
   camera looks along minus Z, and depth goes from 0 to 1.
-- Only `src/base/math.c` knows Handmade Math, and `rake lint:layers` checks this for the layers. To use another library, change only that file. If a function is
-  missing, add it to `math.h` with our types. Never use `HMM_` names in other files.
+- Only `src/base/math.h` knows Handmade Math, and `rake lint:math` checks this. Its functions are in the header, so that they cost nothing in an optimized build.
+  To use another library, change only that file. If a function is missing, add it there with our types.
 - Never include `HandmadeMath.h` directly: `game_handmade_math.h` takes the functions of `real.h`, and replaces the fused operations of ARM. With it, Intel
   and ARM give the same bits. `tests/test_math.c` checks this. Another library must pass the same test, but its hash can be different.
 - Only `src/engine/audio` knows miniaudio. Game and view send requests with the types of `src/shared`.

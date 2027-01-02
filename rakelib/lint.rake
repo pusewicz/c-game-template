@@ -10,7 +10,7 @@ LAYERS = {
   "module" => %w[module view game shared base]
 }.freeze
 LAYER_TARGET = %w[--target=aarch64-none-elf -ffreestanding -nostdlibinc].freeze
-MATH_LIBRARY = { "base/math.c" => %w[-isystem vendor/include -isystem vendor/handmade_math] }.freeze
+LAYER_INCLUDES = %w[-isystem vendor/include -isystem vendor/handmade_math].freeze
 LAYER_SYMBOLS = %w[memcpy memmove memset memcmp floorf roundf ceilf sqrtf floor sqrt].freeze
 LAYERS_WITH_GLOBALS = %w[base].freeze
 CHANGING_SYMBOLS = "BbCDdGgSs"
@@ -39,8 +39,7 @@ end
 def compile_layer_file(path, layer, source, directory)
   object = "#{directory}/#{path.tr("/", "_")}.o"
   allowed = LAYERS.fetch(layer).map { |name| "#{source}/#{name}/" } << "#{GENERATED_DIR}/layouts.h"
-  library = MATH_LIBRARY.fetch(path.delete_prefix("#{source}/"), [])
-  output, status = Open3.capture2e(llvm("clang"), *LAYER_TARGET, "-std=c23", *WARNINGS.split, "-I#{source}", "-I#{GENERATED_DIR}", *library,
+  output, status = Open3.capture2e(llvm("clang"), *LAYER_TARGET, "-std=c23", *WARNINGS.split, "-I#{source}", "-I#{GENERATED_DIR}", *LAYER_INCLUDES,
                                    "--embed-dir=assets", "-MMD", "-MF", "#{object}.d", "-c", path, "-o", object)
   return [output, []] unless status.success?
 
@@ -85,6 +84,13 @@ def long_type_names(text)
   text.gsub(TEXT_OR_COMMENT, "").scan(LONG_TYPE_NAME).uniq
 end
 
+MATH_HEADER = "src/base/math.h"
+MATH_LIBRARY = /\bHMM_\w+|\bhmm_\w+|\w*_from_hmm\b|HandmadeMath\.h|game_handmade_math\.h/
+
+def math_library_names(text)
+  text.scan(MATH_LIBRARY).uniq
+end
+
 PROJECT_FILES = 'isExpansionInFileMatching("(^|/)(src|tools)/")'
 UNCHECKED_CALLS = %w[malloc calloc realloc free alloca strcpy strcat strncpy strncat sprintf vsprintf gets].freeze
 SAFETY_RULES = {
@@ -116,7 +122,7 @@ def selected_files(paths)
 end
 
 desc "Run all static checks"
-task lint: %w[lint:format lint:types lint:safety lint:layers lint:tidy]
+task lint: %w[lint:format lint:types lint:math lint:safety lint:layers lint:tidy]
 
 namespace :lint do
   task :ready do
@@ -139,6 +145,15 @@ namespace :lint do
       "#{path}: #{names.join(", ")}" if names.any?
     end
     abort "Use the names of #{BASE_TYPES} (u8, u64, usize, f32):\n  #{found.join("\n  ")}" if found.any?
+  end
+
+  desc "Fail if a file other than src/base/math.h uses the math library"
+  task :math do
+    found = selected_files(FileList["{src,tests,tools,fuzz}/**/*.{c,h}"].exclude(MATH_HEADER)).filter_map do |path|
+      names = math_library_names(File.read(path))
+      "#{path}: #{names.join(", ")}" if names.any?
+    end
+    abort "Use the names of #{MATH_HEADER}, so that the library can change:\n  #{found.join("\n  ")}" if found.any?
   end
 
   desc "Fail if game, view or shared use the engine, the system or a changing global"

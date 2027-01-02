@@ -15,7 +15,7 @@ def own_hooks_path?(path, directory = Dir.pwd)
 end
 
 namespace :commit do
-  task check: %w[lint:format lint:types lint:layers]
+  task check: %w[lint:format lint:types lint:math lint:layers]
 end
 
 namespace :hooks do
