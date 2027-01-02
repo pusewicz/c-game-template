@@ -146,7 +146,7 @@ and view. `rake -T` lists all tasks.
 - `rake`: lint, tests with ASan and UBSan, and a debug build. `rake check` is the full gate.
 - `rake test:compiler COMPILER=gcc-16`: build and test with another C23 compiler. The bot games must be equal to the references.
 - CI (`ci.yml` and `template.yml` in `.github/workflows`) is for macOS, Linux (x86-64 and ARM) and Windows, with Clang 21, 22 and 23, GCC 15 and 16, Apple Clang,
-  and MinGW builds with Clang and GCC. MSVC was not tried.
+  and MinGW builds with Clang and GCC. MSVC was not tried. A pull request uses only Clang 23, GCC 16 on x86-64 and MinGW. The other compilers run on `main`.
 - `rake test:web`: the tests as WebAssembly in Node. The bot games must be equal to the references. `rake smoke:web` runs the page in Chrome. CI does both.
 
 ## Debugger

@@ -16,3 +16,5 @@ These rules are only for the repository of the template. A game never gets this 
 - `rake doctor` proves that the sanitizers and warnings find planted bugs on this computer. `rake check` runs it too.
 - Each new lint rule needs a test in `tests/rake`, which proves that the rule refuses bad code.
 - A new variable in a Rake file needs an entry in `rakelib/config.rake`, and one for a single task in `TASK_VARIABLES` in `tests/rake/test_config.rb`.
+- `template.yml` runs `checks` for each pull request, and `extras` only on `main`: the other compilers and linkers, Instruments and `doctor`. If a change
+  touches one of these, start the workflow by hand on the branch, which runs both. `test:rake` reads the Markdown files, so `template.yml` also runs for them.
