@@ -9,29 +9,38 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        template: [limit, interrupt, debug]
+        template: [Allocations, AllocationsPlain, AllocationsShort, Leaks, Metal System Trace, interrupt]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup
       - run: |
           set +e
-          A="-bot -mute -data:$PWD/build/probe"
-          export T="${{ matrix.template }}"
-          case "$T" in
-          leaks)
-            rake build:release; leaks --quiet --list --atExit -- build/macos-*/release/game $A -frames:200 > /tmp/l; echo "exit $?"; head -c 6000 /tmp/l; exit;;
-          limit) SECONDS_LIMIT=3; env SECONDS=3 rake profile ARGS="$A"; echo "exit $?"; rake profile ARGS="-bot -mute -frames:60 -data:build/probe_relative"; echo "exit $?"; ls -d build/probe_relative;;
-          interrupt) cat > /tmp/i.rb <<'X'
-          pid = Process.spawn("rake", "profile", "ARGS=-bot -mute -data:build/probe", pgroup: true)
-          sleep 1 until system("pgrep -f 'profile/game -bot' >/dev/null"); sleep 8; Process.kill("INT", -pid); Process.wait(pid); p $?
+          cat > /tmp/p.rb <<'X'
+          require "timeout"
+          t = ENV["T"]; root = Dir.pwd
+          def go(limit, *c, after: nil)
+            s = Time.now; pid = Process.spawn(*c, pgroup: true)
+            if after
+              sleep 0.5 until system("pgrep -x game >/dev/null"); puts "game runs after #{Time.now - s}"; sleep after; Process.kill("INT", -pid)
+            end
+            Timeout.timeout(limit) { Process.wait(pid) }; puts "#{c.last(3)} -> #{$?} #{Time.now - s} s"
+          rescue Timeout::Error
+            puts "HANG after #{limit} s"; system("ps -axo pid,etime,%cpu,command | grep -E 'xctrace|game|DTService|Instruments' | grep -v grep | cut -c1-200")
+            system("sample xctrace 2 2>/dev/null | head -60"); Process.kill("KILL", -pid)
+          end
+          args = "-bot -mute -data:#{root}/build/probe"
+          case t
+          when "interrupt" then go(300, "rake", "profile", "ARGS=#{args}", after: 8)
+          when "AllocationsPlain"
+            system("rake profile SECONDS=1 ARGS='#{args}'"); system("rm -rf build/traces/*"); system("cp build/macos-*/profile/game /tmp/game; codesign -f -s - /tmp/game")
+            go(300, "xcrun", "xctrace", "record", "--template", "Allocations", "--no-prompt", "--target-stdout", "-", "--output", "build/traces/a.trace", "--launch", "--", "/tmp/game", *args.split, "-frames:300")
+          when "AllocationsShort" then go(300, { "TEMPLATE" => "Allocations", "SECONDS" => "5" }.then { |e| ENV.update(e); "rake" }, "profile", "ARGS=#{args}")
+          else ENV["TEMPLATE"] = t; go(300, "rake", "profile", "ARGS=#{args} -frames:300")
+          end
+          f = Dir["build/traces/*.trace"].first or exit
+          system("du -sh #{f}; xcrun xctrace export --input #{f} --toc | grep -E 'end-reason|<process |<detail |<track |schema=\"(metal|time-prof)[^\"]*' | cut -c1-160 | head -30")
+          x = `xcrun xctrace export --input #{f} --xpath '/trace-toc/run/data/table[@schema="time-profile"]'`
+          puts x.scan(%r{/src/[^<]*\.c}).uniq
           X
-            ruby /tmp/i.rb; pgrep -fl profile/game; ls build/traces;;
-          debug) rake build:release; rake debug </dev/null; xcrun lldb --batch -o 'breakpoint set --name game_step' -o run -o 'frame variable' -o kill -- build/macos-*/o0/game -bot -mute -frames:60 -data:build/probe 2>&1 | tail -25; exit;;
-          plain) rake profile ARGS="$A -frames:60"; B=$(ls build/macos-*/profile/game); cp $B /tmp/plain; codesign -f -s - /tmp/plain
-            for t in "Time Profiler" Allocations; do xcrun xctrace record --template "$t" --no-prompt --output "/tmp/plain-${t// /}.trace" --launch -- /tmp/plain $A -frames:200; echo "exit $?"; done;;
-          *) time TEMPLATE="$T" rake profile V=1 ARGS="$A -frames:300"; echo "exit $?";;
-          esac
-          F=$(ls -d build/traces/*.trace | head -1); xcrun xctrace export --input $F --toc | head -60
-          xcrun xctrace export --input $F --xpath '/trace-toc/run/data/table[@schema="time-profile"]' > /tmp/t.xml; wc /tmp/t.xml
-          ruby -e 't=File.read("/tmp/t.xml"); puts t.scan(/<frame [^>]*?name="([^"]*)"/).flatten.tally.sort_by{|_,n|-n}.first(50).map{_1.join(" ")}; puts t.scan(/<path[^>]*>[^<]*<\/path>/).uniq.first(10); puts t[/<frame[^>]*name="(app_|window_|step_|loop_|view_)[^>]*>.{0,400}/m]'
+          T="${{ matrix.template }}" ruby /tmp/p.rb
