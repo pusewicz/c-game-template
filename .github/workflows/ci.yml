@@ -46,13 +46,17 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
-      BUNDLE_PATH: ${{ github.workspace }}/../bundle
+      BUNDLE_PATH: /home/runner/bundle
       BUNDLE_FROZEN: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /home/runner/bundle
+          key: bundle-${{ hashFiles('.ruby-version', 'Gemfile.lock') }}
       - run: bundle install
       - run: bundle exec rake lint:ruby
 
@@ -81,6 +85,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          containers: true
       - run: rake package:windows windows:programs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -114,7 +120,7 @@ jobs:
         with:
           name: windows-programs
           path: build/windows-x86_64
-      - run: rake windows:register_vulkan
+      - uses: ./.github/actions/setup
       - run: rake ${{ matrix.task }}
 
   web:

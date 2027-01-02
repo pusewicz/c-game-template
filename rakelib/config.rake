@@ -10,6 +10,7 @@ BUILD_VARIABLES = {
   "HOST_PLATFORM" => "The name of the platform folder in #{BUILD_DIR}. The Steam container sets it",
   "GAME_COMMIT" => "The commit that the binary names. Without it, Git tells",
   "GENERATED" => "`ready` does not make #{GENERATED_DIR} again. The containers set it",
+  "CONTAINER_CACHE" => "A folder that keeps the container images between runs. The CI sets it",
   "CI" => "Each value stops the menu of `rake setup`",
   "V" => "Each value shows the commands of Rake",
   "ASAN_OPTIONS" => "Options of the address sanitizer when a program runs",
