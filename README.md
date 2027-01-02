@@ -100,7 +100,7 @@ The template makes no choice for these parts. A usual order:
 2. **Renderer.** Put it in a new folder `src/renderer`. SDL_GPU is in the pinned SDL and is a good start for 2D and 3D: Metal on macOS, Vulkan on
    Linux and Windows. The skill `add-renderer` in `.claude/skills` has the steps, also for shaders and for pictures in the checks.
    - 2D: one pass for sprites with an atlas, a fixed canvas size, and a scale in whole steps for pixel art.
-   - 3D: a camera, a depth buffer, meshes and materials. `game_handmade_math.h` has matrices and quaternions.
+   - 3D: a camera, a depth buffer, meshes and materials. `base/math.h` has matrices and quaternions.
 3. **Shaders.** The same skill brings back a pinned shader compiler. Embed its result with `#embed`.
 4. **Text.** Draw letters from an atlas. `game_stb_truetype.h` makes one from a font, and `tests/test_font.c` shows how. Start with one language.
 5. **Sounds.** Put WAV files, and OGG files for music, in `assets/sounds`. The skill `add-content` in `.claude/skills` shows the code for the first one.

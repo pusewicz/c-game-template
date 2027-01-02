@@ -22,7 +22,7 @@ def make_test_worktrees(main, *others)
 end
 
 desc "Run the tests with ASan and UBSan, and the proofs of the checks"
-task test: %w[test:dev test:layouts test:layers test:types test:safety test:private test:hooks test:worktree test:new_game test:config]
+task test: %w[test:dev test:layouts test:layers test:types test:math test:safety test:private test:hooks test:worktree test:new_game test:config]
 
 namespace :test do
   task(:dev) { run_tests :dev }
@@ -150,6 +150,15 @@ namespace :test do
     wrong = refused.select { |text| long_type_names(text).empty? } + permitted.reject { |text| long_type_names(text).empty? }
     abort "The check for type names is wrong for:\n#{wrong.join("\n")}" if wrong.any?
     puts "The check finds #{refused.size} long type names"
+  end
+
+  desc "Prove that the check finds direct use of the math library"
+  task :math do
+    refused = ["#include <game_handmade_math.h>", "#include <HandmadeMath.h>", "HMM_Mat4 a;", "a = hmm_vec3(b);", "a = mat4_from_hmm(b);"]
+    permitted = ["#include \"base/math.h\"", "Mat4 a = mat4_from_move(b);", "math_add(a, b)"]
+    wrong = refused.select { |text| math_library_names(text).empty? } + permitted.reject { |text| math_library_names(text).empty? }
+    abort "The check for the math library is wrong for:\n#{wrong.join("\n")}" if wrong.any?
+    puts "The check finds #{refused.size} uses of the math library"
   end
 
   desc "Prove that the safety rules refuse bad code"
