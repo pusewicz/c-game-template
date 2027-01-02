@@ -45,13 +45,13 @@ class TestLayers < RakeTest
   end
 
   def test_the_renderer_must_not_include_other_parts
-    %w[game/state.h view/view.h engine/platform/platform.h host/app.h].each do |path|
+    %w[game/state.h view/view.h engine/platform/platform.h engine/audio/miniaudio.h host/app.h].each do |path|
       assert_equal [path], forbidden_includes(FOLDER_INCLUDES.fetch("src/renderer"), "#pragma once\n\n#include \"#{path}\"\n")
     end
   end
 
-  def test_the_renderer_can_include_the_shared_types
-    text = %w[shared/frame.h renderer/renderer.h game_info.h].map { |path| "#include \"#{path}\"\n" }.join
+  def test_the_renderer_can_include_the_shared_types_and_the_font
+    text = %w[shared/frame.h renderer/renderer.h engine/font/stb_truetype.h game_info.h].map { |path| "#include \"#{path}\"\n" }.join
     assert_empty forbidden_includes(FOLDER_INCLUDES.fetch("src/renderer"), "#{text}#include <SDL3/SDL.h>\n")
   end
 

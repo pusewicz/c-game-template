@@ -1,6 +1,7 @@
 # Libraries
 
-Each folder has the unchanged files of one library, and its license. `include` and the C files in this folder are our own: they set the options.
+Each folder has the unchanged files of one library, and its license. Our options for them are in `src`:
+`engine/audio/miniaudio.h`, `engine/font/stb_truetype.h` and `base/math.h`.
 `tracy` has only the client, and builds only with `rake run:profile`. Its viewer must have the same version.
 To update a library, copy its files again, change the version here, and run `rake check`.
 

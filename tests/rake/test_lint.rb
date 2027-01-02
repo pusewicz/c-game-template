@@ -28,7 +28,7 @@ class TestLint < RakeTest
   end
 
   def test_direct_use_of_the_math_library_is_found
-    ["#include <game_handmade_math.h>", "#include <HandmadeMath.h>", "HMM_Mat4 a;", "a = hmm_vec3(b);", "a = mat4_from_hmm(b);"].each do |text|
+    ["#include <HandmadeMath.h>", "HMM_Mat4 a;", "a = hmm_vec3(b);", "a = mat4_from_hmm(b);"].each do |text|
       refute_empty math_library_names(text), text
     end
   end

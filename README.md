@@ -102,7 +102,7 @@ The template makes no choice for these parts. A usual order:
    - 2D: one pass for sprites with an atlas, a fixed canvas size, and a scale in whole steps for pixel art.
    - 3D: a camera, a depth buffer, meshes and materials. `base/math.h` has matrices and quaternions.
 3. **Shaders.** The same skill brings back a pinned shader compiler. Embed its result with `#embed`.
-4. **Text.** Draw letters from an atlas. `game_stb_truetype.h` makes one from a font, and `tests/test_font.c` shows how. Start with one language.
+4. **Text.** Draw letters from an atlas. `engine/font/stb_truetype.h` makes one from a font, and `tests/test_font.c` shows how. Start with one language.
 5. **Sounds.** Put WAV files, and OGG files for music, in `assets/sounds`. The skill `add-content` in `.claude/skills` shows the code for the first one.
 6. **Menu.** Escape only pauses now. The host can already change volumes, full screen, keys and buttons, and quit. Only the pages are missing.
 7. **Pictures in the checks.** Let `-record` also save a picture, and compare it in `rake reference:check`.
@@ -134,7 +134,7 @@ Volumes, full screen, keys and buttons are in `settings.txt`.
 | `src/host` | the main program. It owns the memory, the settings file and the save file, and connects everything |
 | `src/engine` | `platform`, `audio`, `storage`, `diagnostics`, `hot_reload`, `recorder` |
 | `tests`, `fuzz`, `doctor` | test programs, fuzz targets, and planted bugs that prove that the tools work. A game does not get `doctor` and `tests/rake` |
-| `vendor` | the sources of miniaudio, stb, Handmade Math and the client of Tracy, and our options for them |
+| `vendor` | the unchanged sources of miniaudio, stb, Handmade Math and the client of Tracy |
 | `tools`, `packaging`, `rakelib` | small tools for checks, package files, Rake tasks |
 | `.claude`, `.githooks` | skills, a setup hook and a check of C edits for Claude Code, and the commit hook |
 

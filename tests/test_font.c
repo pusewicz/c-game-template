@@ -1,7 +1,6 @@
-#include <game_stb_truetype.h>
-
 #include "base/guard.h"
 #include "base/types.h"
+#include "engine/font/stb_truetype.h"
 
 enum {
   ATLAS_SIZE = 32
