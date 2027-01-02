@@ -100,11 +100,10 @@ The template makes no choice for these parts. A usual order:
    must always be true, and let the bot in `bot.c` play one run. Replace the placeholder in `Save` with what a player keeps.
    Without a renderer, tests, `rake playtest` and `rake record` already prove the rules.
 2. **Renderer.** Put it in a new folder `src/renderer`. SDL_GPU is in the pinned SDL and is a good start for 2D and 3D: Metal on macOS, Vulkan on
-   Linux and Windows. The skill `add-renderer` in `.claude/skills` tells where it connects, and has the traps of SDL_GPU.
+   Linux and Windows. The skill `add-renderer` in `.claude/skills` has the steps, also for shaders and for pictures in the checks.
    - 2D: one pass for sprites with an atlas, a fixed canvas size, and a scale in whole steps for pixel art.
    - 3D: a camera, a depth buffer, meshes and materials. `base/math.h` has matrices and quaternions.
-3. **Shaders.** Put `<name>.vert.slang` and `<name>.frag.slang` in `src/renderer/shaders`. Each build makes them for Metal, Vulkan and WebGPU with the
-   pinned [Slang](https://shader-slang.org). Embed the result with `#embed`.
+3. **Shaders.** The same skill brings back a pinned shader compiler. Embed its result with `#embed`.
 4. **Text.** Draw letters from an atlas. `engine/font/stb_truetype.h` makes one from a font, and `tests/test_font.c` shows how. Start with one language.
 5. **Sounds.** Put WAV files, and OGG files for music, in `assets/sounds`. The skill `add-content` in `.claude/skills` shows the code for the first one.
 6. **Menu.** Escape only pauses now. The host can already change volumes, full screen, keys and buttons, and quit. Only the pages are missing.

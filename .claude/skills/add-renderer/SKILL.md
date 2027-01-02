@@ -5,8 +5,8 @@ description: Facts for a renderer on SDL_GPU in this game - where it connects, t
 
 # Add a renderer
 
-The design belongs to the game: 2D or 3D, the passes, the formats and the order of the work. Ask the owner what "Design" in `README.md` does not answer,
-mainly the oldest GPU and if there is a browser version. This skill has only the facts that the code does not show.
+The design belongs to the game: 2D or 3D, the passes, the formats and the order of the work. Ask the owner
+what you do not know yet, mainly 2D or 3D, the oldest GPU and if there is a browser version. This skill has only the facts that the code does not show.
 
 ## Where it connects
 
