@@ -86,7 +86,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 ## Skills
 
 - `verify-change`: prove a change. `add-content`: add a sound, action or setting. `release`: make a release.
-- `add-renderer`: add a renderer, from a cleared window to the first sprite or mesh.
+- `add-renderer`: facts for a renderer on SDL_GPU. The design belongs to the game.
 
 ## Build
 
@@ -163,7 +163,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 There is none, but the checks are ready for one. If `-record` writes `picture.png` next to `sound.wav`, the references compare it, with a tolerance
 of 2 of 255 for each color. Containers and the CI have a software Vulkan driver, and a message of the GPU validation fails the smoke tests.
 
-The window stays empty, and some systems do not show an empty window (Wayland). The skill `add-renderer` has the steps, on SDL_GPU for 2D and 3D.
+The window stays empty, and some systems do not show an empty window (Wayland). The skill `add-renderer` has the facts for one on SDL_GPU.
 
 - It belongs in `src/renderer`, and only the host calls it. `src/game` and `src/view` never know it: the view fills `Frame`, and the host gives that to the renderer.
 - Until then, `wait_for_next_frame` in `src/host/app.c` limits the loop to 60 frames in a second.

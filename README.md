@@ -87,7 +87,7 @@ Start a new game from the template https://github.com/pusewicz/c-game-template.
 7. Show me the changes, and ask before you commit. Then ask before you make the repository on GitHub and push:
    gh repo create <owner>/<name> --private --source . --push
    Use `--public` for a public one.
-8. Show me the list of `rake game:todo`, and recommend which part to do first. The skill `add-renderer` has the steps for
+8. Show me the list of `rake game:todo`, and recommend which part to do first. The skill `add-renderer` has facts for
    the renderer. Do not start on these parts.
    Tell me to open a new Claude Code session in the new folder, because its hooks and skills load only there.
 ```
@@ -100,7 +100,7 @@ The template makes no choice for these parts. A usual order:
    must always be true, and let the bot in `bot.c` play one run. Replace the placeholder in `Save` with what a player keeps.
    Without a renderer, tests, `rake playtest` and `rake record` already prove the rules.
 2. **Renderer.** Put it in a new folder `src/renderer`. SDL_GPU is in the pinned SDL and is a good start for 2D and 3D: Metal on macOS, Vulkan on
-   Linux and Windows. The skill `add-renderer` in `.claude/skills` has the steps, also for shaders and for pictures in the checks.
+   Linux and Windows. The skill `add-renderer` in `.claude/skills` tells where it connects, and has the traps of SDL_GPU.
    - 2D: one pass for sprites with an atlas, a fixed canvas size, and a scale in whole steps for pixel art.
    - 3D: a camera, a depth buffer, meshes and materials. `base/math.h` has matrices and quaternions.
 3. **Shaders.** Put `<name>.vert.slang` and `<name>.frag.slang` in `src/renderer/shaders`. Each build makes them for Metal, Vulkan and WebGPU with the
