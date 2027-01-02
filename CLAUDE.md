@@ -25,7 +25,8 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - The tests of host and engine use the small game in `tests/stand_in.h`, never the rules of `src/game`. So a game can change its rules, and these tests still pass.
   Only the check of the save samples in `tests/test_host.c` uses the real game.
 - Do not remove a warning flag or a sanitizer to make a check pass.
-- Use SDL3 and miniaudio only. Do not add SDL_mixer, SDL_ttf or SDL_image.
+- Use SDL3, miniaudio and three files of stb only: `stb_truetype.h`, `stb_rect_pack.h` and `stb_vorbis.c`. Do not add SDL_mixer, SDL_ttf or SDL_image.
+  SDL reads and writes PNG with `SDL_LoadPNG` and `SDL_SavePNG`.
 - `build/` and `.tools/` are generated, so an edit there is lost. Change the source or the task that makes the file.
 - Change the state of an actor in one procedure, which also clears the timers of the old state.
 - Each fact has one owner. If two numbers must fit, calculate one from the other, or test it.
@@ -35,7 +36,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 ## Commands
 
 - `rake game:new`: start a game after the clone. It asks for the names, writes `game.rb` and `README.md`, and runs `rake setup`. It works one time.
-- `rake setup`: install the pinned SDL and miniaudio. Do this first. It does not build SDL if the system has the same or a newer one.
+- `rake setup`: install the pinned SDL, miniaudio and stb. Do this first. It does not build SDL if the system has the same or a newer one.
 - `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
   Ruby 3.3, which the Steam container has. Do not use newer syntax: RuboCop does not find it.
@@ -92,6 +93,8 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - Use the functions of `src/base/real.h` for `sin`, `cos`, `exp`, `log` and `pow`. The C library gives different results on each system. `-ffp-contract=off` stops
   fused operations for the same reason.
 - Only `src/engine/audio` knows miniaudio. Game and view send requests with the types of `src/shared`.
+- Only the renderer uses `stb_truetype.h` and `stb_rect_pack.h`, through `game_stb_truetype.h`. They make an atlas in memory, and need no GPU.
+  `tests/test_font.c` shows the calls. stb does not check its files: give it only fonts and sounds that come with the game.
 
 ## Hot reload
 
@@ -148,6 +151,8 @@ There is none. The window stays empty, and some systems do not show an empty win
 - SDL is the device. miniaudio has no device and no threads: the SDL callback and the recorder both call `audio_render`.
 - The audio callback holds the lock of the SDL stream. Use the `audio_*` procedures, not miniaudio, in the host.
 - Do not allocate in the callback. A test counts the allocations.
+- miniaudio reads WAV, FLAC and MP3, and OGG through `stb_vorbis.c`. Music that repeats is better in OGG, because MP3 can add silence at the ends.
+  The format changes only the size of the file: `audio_decode` keeps each sound in memory as 32-bit stereo, about 23 MB for a minute.
 - miniaudio also has a node graph for effects. Its repository has a reverb node in `extras/nodes/ma_reverb_node`. The template
   does not use them. Add a node only in `src/engine/audio`.
 - The options of miniaudio change its structures. Set them only in `vendor/include/game_miniaudio.h`, which all files include.

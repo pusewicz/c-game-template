@@ -23,6 +23,6 @@ runs:
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .tools
-        key: tools-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('rakelib/sdl.rake', 'rakelib/miniaudio.rake', 'rakelib/downloads.rake', 'packaging/**') }}
+        key: tools-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('rakelib/sdl.rake', 'rakelib/miniaudio.rake', 'rakelib/stb.rake', 'rakelib/downloads.rake', 'packaging/**') }}
     - shell: bash
       run: test -d .tools/sdl-*-"$(uname -s | tr '[:upper:]' '[:lower:]' | sed s/darwin/macos/)"-* || rake setup

@@ -18,7 +18,7 @@ def template_itself?(directory = Dir.pwd)
 end
 
 def missing_tools
-  [*(sdl_directory(HOST_PLATFORM) unless system_sdl), MINIAUDIO_SOURCE_DIR].reject { |path| Dir.exist?(path) }
+  [*(sdl_directory(HOST_PLATFORM) unless system_sdl), *library_sources].reject { |path| Dir.exist?(path) }
 end
 
 def tool_gaps
