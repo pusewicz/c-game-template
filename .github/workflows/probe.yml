@@ -5,39 +5,27 @@ env: { SDL: pinned }
 jobs:
   probe:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [Time Profiler, Allocations, Leaks, System Trace, Metal System Trace, Game Performance, plain, limit, leaks]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup
       - run: |
           set +e
-          xcodebuild -version
-          xcrun xctrace list templates
-          for t in "Time Profiler" Allocations Leaks "System Trace" "Metal System Trace" "Game Performance"; do
-            echo "=== $t"; time TEMPLATE="$t" rake profile V=1 ARGS="-bot -mute -frames:300 -data:$PWD/build/probe"; echo "exit $?"
-          done
-          echo "=== limit"; SECONDS_=1; env SECONDS=3 rake profile ARGS="-bot -mute -data:$PWD/build/probe"; echo "exit $?"
-          echo "=== relative"; rake profile ARGS="-bot -mute -frames:60 -data:build/probe_relative"; echo "exit $?"; ls -d build/probe_relative
-          echo "=== no entitlement"; B=$(ls build/macos-*/profile/game); codesign -d --entitlements - $B
-          cp $B /tmp/plain; codesign -f -s - /tmp/plain
-          for t in "Time Profiler" Allocations; do xcrun xctrace record --template "$t" --no-prompt --output "/tmp/plain-${t// /}.trace" --launch -- /tmp/plain -bot -mute -frames:200 -data:/tmp/p; echo "exit $?"; done
-          echo "=== symbols"; T=$(ls -d build/traces/*.trace | head -1)
-          xcrun xctrace export --input $T --xpath '/trace-toc/run/data/table[@schema="time-profile"]' > /tmp/t.xml; wc /tmp/t.xml
-          grep -oE '<frame [^>]*name="[^"]*"' /tmp/t.xml | sed 's/.*name=//' | sort | uniq -c | sort -rn | head -60
-          grep -oE '<source[^>]*>.{0,200}' /tmp/t.xml | grep -v '^$' | head -5; grep -oE 'path="?[^<]*src/[^<]*' /tmp/t.xml | sort -u | head
-  lldb:
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/setup
-      - run: |
-          set +e
-          rake build:debug
-          G=$(ls build/macos-*/dev/game); export ASAN_OPTIONS=detect_stack_use_after_return=1
-          rake debug < /dev/null; echo "exit $?"
-          xcrun lldb --batch -o 'breakpoint set --name game_step' -o run -o bt -o 'frame variable' -o 'source list' -o 'breakpoint list' -o kill -- $G -bot -mute -frames:60 -data:build/probe
-          echo "=== crash"; xcrun lldb --batch -o run -o bt -o kill -- $G -crash:Memory -mute -data:build/probe
-          echo "=== game leaks"; rake build:release; MallocStackLogging=1 leaks --atExit -- build/macos-*/release/game -bot -mute -frames:200 -data:build/probe | tail -60
+          A="-bot -mute -data:$PWD/build/probe"
+          export T="${{ matrix.template }}"
+          case "$T" in
+          leaks)
+            rake build:release; leaks --quiet --list --atExit -- build/macos-*/release/game $A -frames:200 > /tmp/l; echo "exit $?"; head -c 6000 /tmp/l; exit;;
+          limit) SECONDS_LIMIT=3; env SECONDS=3 rake profile ARGS="$A"; echo "exit $?"; rake profile ARGS="-bot -mute -frames:60 -data:build/probe_relative"; echo "exit $?"; ls -d build/probe_relative;;
+          plain) rake profile ARGS="$A -frames:60"; B=$(ls build/macos-*/profile/game); cp $B /tmp/plain; codesign -f -s - /tmp/plain
+            for t in "Time Profiler" Allocations; do xcrun xctrace record --template "$t" --no-prompt --output "/tmp/plain-${t// /}.trace" --launch -- /tmp/plain $A -frames:200; echo "exit $?"; done;;
+          *) time TEMPLATE="$T" rake profile V=1 ARGS="$A -frames:300"; echo "exit $?";;
+          esac
+          F=$(ls -d build/traces/*.trace | head -1); xcrun xctrace export --input $F --toc | head -60
+          xcrun xctrace export --input $F --xpath '/trace-toc/run/data/table[@schema="time-profile"]' > /tmp/t.xml; wc /tmp/t.xml
+          ruby -e 't=File.read("/tmp/t.xml"); puts t.scan(/<frame [^>]*?name="([^"]*)"/).flatten.tally.sort_by{|_,n|-n}.first(50).map{_1.join(" ")}; puts t.scan(/<path[^>]*>[^<]*<\/path>/).uniq.first(10); puts t[/<frame[^>]*name="(app_|window_|step_|loop_|view_)[^>]*>.{0,400}/m]'

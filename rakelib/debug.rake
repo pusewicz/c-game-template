@@ -23,10 +23,11 @@ def build_for_instruments
   binary
 end
 
-desc "Open the debug binary in LLDB; type `run` to start it (ARGS)"
-task debug: "build:debug" do
+desc "Open the game in LLDB, without optimization and hot reload; type `run` to start it (ARGS)"
+task debug: :generated do
+  build_config :o0, "game"
   lldb = HOST_OS == :macos ? xcode_tool("lldb") : llvm("lldb")
-  exec GAME_SANITIZERS, lldb, "--", host_binary(:dev), *game_arguments
+  exec({ "ASAN_OPTIONS" => "#{GAME_SANITIZERS.fetch("ASAN_OPTIONS")}:detect_leaks=0" }, lldb, "--", host_binary(:o0), *game_arguments)
 end
 
 if HOST_OS == :macos
