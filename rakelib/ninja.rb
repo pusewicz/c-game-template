@@ -22,7 +22,11 @@ class NinjaFile
              small: "-Wl,--gc-sections -Wl,--strip-debug" },
     windows: { flags: "-D_WIN32_WINNT=0x0A00 -DUNICODE", library: "-shared", clang: "--target=x86_64-w64-mingw32 -Wno-#warnings",
                gcc: "-Wno-pedantic-ms-format", extension: ".dll", suffix: ".exe",
-               link: "-static", small: "-municode -Wl,--gc-sections -Wl,--subsystem,windows" }
+               link: "-static", small: "-municode -Wl,--gc-sections -Wl,--subsystem,windows" },
+    web: { flags: "-D_GNU_SOURCE -msimd128 -msse", library: "-sSIDE_MODULE", extension: ".wasm", suffix: ".js",
+           link: "-sSTACK_SIZE=1MB -sSTACK_OVERFLOW_CHECK=2 -sINITIAL_MEMORY=128MB -sALLOW_MEMORY_GROWTH --profiling-funcs",
+           game: "-sENVIRONMENT=web -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,addRunDependency,removeRunDependency -lidbfs.js",
+           program: "-sENVIRONMENT=node -sNODERAWFS -sEXIT_RUNTIME" }
   }.freeze
 
   attr_reader :dir
@@ -71,7 +75,9 @@ class NinjaFile
       rules,
       vendor.map { |source| compile(source, global) },
       (shared + links.values + fuzzers.values).map { |source| compile(source, "#{global} #{warnings} #{checks}") },
-      links.map { |exe, source| link(exe, [object(source), *objects], exe == game ? @extra_objects : [], small) },
+      links.map do |exe, source|
+        link(exe, [object(source), *objects], exe == game ? @extra_objects : [], "#{small} #{@system[exe == game ? :game : :program]}".strip)
+      end,
       fuzzers.map { |exe, source| link(exe, [object(source), *objects], [], "-fsanitize=fuzzer") },
       link(module_library, Dir[MODULE_SOURCES].sort.map { |source| object(source) }, [], @system[:library], libraries: ""),
       phony("game", [game]), phony("module", [module_library]), phony("tests", tests.keys), phony("tools", tools.keys),
@@ -91,7 +97,7 @@ class NinjaFile
         description = CC $in
 
       rule link
-        command = #{@clang} $flags $in $libs -o $out.new && mv $out.new $out
+        command = #{@system[:suffix] == ".js" ? "#{@clang} $flags $in $libs -o $out" : "#{@clang} $flags $in $libs -o $out.new && mv $out.new $out"}
         description = LINK $out
     NINJA
   end

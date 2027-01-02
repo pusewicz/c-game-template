@@ -2,6 +2,10 @@
 
 #include "engine/platform/platform_internal.h"
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 void window_quit(Window *window, bool failed) {
   window->quit_requested = true;
   window->failed |= failed;
@@ -15,7 +19,7 @@ void window_set_full_screen(Window *window, bool full_screen) {
 }
 
 bool window_is_away(Window const *window) {
-  return window->unfocused || window->minimized;
+  return window->unfocused || window->minimized || window->hidden;
 }
 
 Int2 window_size(Window const *window) {
@@ -36,8 +40,8 @@ void platform_show_failure(char const *title, char const *message) {
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Cannot start SDL: %s", SDL_GetError());
     return false;
   }
-  SDL_WindowFlags const flags =
-      SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+  SDL_WindowFlags const flags = SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE |
+                                SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_FILL_DOCUMENT;
   window->handle = SDL_CreateWindow(desc->title, desc->size.x, desc->size.y, flags);
   if (window->handle == nullptr) {
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Cannot create the window: %s", SDL_GetError());
@@ -80,41 +84,85 @@ void poll_events(Window *window) {
   input_poll_gamepad(window);
 }
 
+static void run_frame(Window *window) {
+  window->callbacks.frame(window->callbacks.user_data, window);
+}
+
 [[nodiscard]] static bool SDLCALL on_event(void *user_data, SDL_Event *event) {
   Window *window = user_data;
   bool const live_resize = event->type == SDL_EVENT_WINDOW_EXPOSED && event->window.data1 != 0;
-  if (live_resize && !window->quit_requested) {
-    window->callbacks.frame(window->callbacks.user_data, window);
+  bool const last_frame = BROWSER_TIMES_FRAMES && event->type == SDL_EVENT_WINDOW_HIDDEN;
+  if (last_frame) {
+    input_handle_event(window, event);
+  }
+  if ((live_resize || last_frame) && !window->quit_requested) {
+    run_frame(window);
   }
   return true;
 }
 
-[[nodiscard]] static bool show_and_loop(Window *window) {
+[[nodiscard]] static bool loop_start(Window *window) {
   if (!SDL_AddEventWatch(on_event, window)) {
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Cannot watch the events: %s", SDL_GetError());
     return false;
   }
-  bool const shown = SDL_ShowWindow(window->handle);
-  if (!shown) {
+  if (!SDL_ShowWindow(window->handle)) {
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Cannot show the window: %s", SDL_GetError());
+    return false;
   }
-  while (shown && !window->quit_requested) {
-    poll_events(window);
-    if (!window->quit_requested) {
-      window->callbacks.frame(window->callbacks.user_data, window);
-    }
-  }
-  SDL_RemoveEventWatch(on_event, window);
-  return shown && !window->failed;
+  return true;
 }
 
-bool window_run(Window *window, Window_Desc const *desc, Callbacks callbacks) {
-  window->callbacks = callbacks;
-  bool succeeded = false;
-  if (window_create(window, desc)) {
-    succeeded = callbacks.start(callbacks.user_data, window) && show_and_loop(window);
-    callbacks.stop(callbacks.user_data);
+[[nodiscard]] static bool loop_step(Window *window) {
+  poll_events(window);
+  if (!window->quit_requested) {
+    run_frame(window);
   }
+  return !window->quit_requested;
+}
+
+[[nodiscard]] static int window_finish(Window *window, bool started) {
+  Callbacks const callbacks = window->callbacks;
+  bool const succeeded = started && !window->failed;
+  SDL_RemoveEventWatch(on_event, window);
+  callbacks.stop(callbacks.user_data);
   window_destroy(window);
-  return succeeded;
+  return callbacks.finish(callbacks.user_data, succeeded);
+}
+
+#ifdef __EMSCRIPTEN__
+
+static void browser_frame(void *user_data) {
+  Window *window = user_data;
+  if (!window->quit_requested && loop_step(window)) {
+    return;
+  }
+  emscripten_cancel_main_loop();
+  emscripten_force_exit(window_finish(window, true));
+}
+
+static void loop_run(Window *window) {
+  emscripten_set_main_loop_arg(browser_frame, window, 0, true);
+}
+
+#else
+
+static void loop_run(Window *window) {
+  while (!window->quit_requested && loop_step(window)) {
+  }
+}
+
+#endif
+
+int window_run(Window *window, Window_Desc const *desc, Callbacks callbacks) {
+  window->callbacks = callbacks;
+  if (!window_create(window, desc)) {
+    window_destroy(window);
+    return callbacks.finish(callbacks.user_data, false);
+  }
+  bool const started = callbacks.start(callbacks.user_data, window) && loop_start(window);
+  if (started) {
+    loop_run(window);
+  }
+  return window_finish(window, started);
 }

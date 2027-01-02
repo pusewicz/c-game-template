@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= CGI.escapeHTML(GAME.fetch(:window_title)) %></title>
+<link rel="icon" href="icon.png">
+<style>
+  html, body { height: 100%; margin: 0; background: #000; color: #ddd; font: 16px/1.5 system-ui, sans-serif; }
+  canvas { display: block; outline: none; }
+  .message { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; padding: 1em; background: #000; text-align: center; }
+</style>
+</head>
+<body>
+<div class="message" id="loading">Loading</div>
+<canvas id="canvas" tabindex="-1"></canvas>
+<script>
+  const FILES = "/libsdl/<%= GAME.fetch(:id) %>";
+  let ended = false;
+
+  function show(text) {
+    const message = document.createElement("div");
+    message.className = "message";
+    message.textContent = text;
+    document.body.append(message);
+  }
+
+  function end(code, text) {
+    if (ended) {
+      return;
+    }
+    ended = true;
+    show(text);
+    const report = () => console.log(`The game ended with code ${code}`);
+    if (Module.FS) {
+      Module.FS.syncfs(false, report);
+    } else {
+      report();
+    }
+  }
+
+  function fail(reason) {
+    console.error(`The game stopped: ${reason}`);
+    end(-1, "The game stopped because of an error. Reload the page to start it again.");
+  }
+
+  function mountFiles() {
+    const { FS, IDBFS } = Module;
+    FS.mkdirTree(FILES);
+    FS.mount(IDBFS, { autoPersist: true }, FILES);
+    Module.addRunDependency("files");
+    FS.syncfs(true, (error) => {
+      if (error) {
+        console.warn(`The browser does not keep settings and saves: ${error}`);
+      }
+      Module.removeRunDependency("files");
+    });
+  }
+
+  var Module = {
+    canvas: document.getElementById("canvas"),
+    arguments: location.search.slice(1).split("&").map(decodeURIComponent).filter((text) => text.startsWith("-")),
+    preRun: [mountFiles],
+    onRuntimeInitialized: () => document.getElementById("loading").remove(),
+    onExit: (code) => end(code, code === 0 ? "The game ended. Reload the page to play again." : "The game cannot start in this browser."),
+    onAbort: fail,
+  };
+
+  addEventListener("error", (event) => fail(event.message));
+  addEventListener("unhandledrejection", (event) => fail(event.reason));
+</script>
+<script src="<%= GAME.fetch(:id) %>.js"></script>
+</body>
+</html>

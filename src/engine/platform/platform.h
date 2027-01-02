@@ -47,6 +47,7 @@ typedef struct {
   bool (*start)(void *user_data, Window *window);
   void (*frame)(void *user_data, Window *window);
   void (*stop)(void *user_data);
+  int (*finish)(void *user_data, bool succeeded);
 } Callbacks;
 
 struct Window {
@@ -59,6 +60,7 @@ struct Window {
   Action capture;
   bool unfocused;
   bool minimized;
+  bool hidden;
   Callbacks callbacks;
   bool quit_requested;
   bool failed;
@@ -82,7 +84,13 @@ typedef struct {
 constexpr int KEY_LIMIT = SDL_SCANCODE_COUNT - 1;
 constexpr int BUTTON_LIMIT = SDL_GAMEPAD_BUTTON_COUNT;
 
-[[nodiscard]] bool window_run(Window *window, Window_Desc const *desc, Callbacks callbacks);
+#ifdef __EMSCRIPTEN__
+constexpr bool BROWSER_TIMES_FRAMES = true;
+#else
+constexpr bool BROWSER_TIMES_FRAMES = false;
+#endif
+
+[[nodiscard]] int window_run(Window *window, Window_Desc const *desc, Callbacks callbacks);
 void window_quit(Window *window, bool failed);
 void window_set_full_screen(Window *window, bool full_screen);
 [[nodiscard]] bool window_is_away(Window const *window);

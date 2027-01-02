@@ -117,6 +117,8 @@ void crash_write(char const *message, void *fault) {
     add_line("%s+0x%" SDL_PRIx64 " %s\n", base_name(owner.module), (u64)(address - owner.base),
              owner.procedure);
   }
+  state.report_size +=
+      crash_system_stack(REPORT_SIZE - state.report_size, &state.report[state.report_size]);
   crash_write_report(state.path, state.report_size, state.report);
   if (state.exit_after_report) {
     crash_exit(CRASH_TEST_EXIT_CODE);

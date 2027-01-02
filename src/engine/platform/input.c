@@ -149,6 +149,13 @@ void input_handle_event(Window *window, SDL_Event const *event) {
     window->minimized = true;
     window->input.interrupted = true;
     break;
+  case SDL_EVENT_WINDOW_HIDDEN:
+    window->hidden = true;
+    window->input.interrupted = true;
+    break;
+  case SDL_EVENT_WINDOW_SHOWN:
+    window->hidden = false;
+    break;
   case SDL_EVENT_WINDOW_RESTORED:
   case SDL_EVENT_WINDOW_MAXIMIZED:
     window->minimized = false;

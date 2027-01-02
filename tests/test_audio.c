@@ -295,6 +295,7 @@ static void test_the_decoder_reads_ogg(void) {
   ma_free(clip.frames, nullptr);
 }
 
+#ifndef __EMSCRIPTEN__
 static void test_the_game_and_the_sound_thread_run_together(void) {
   GUARD(SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE));
   Audio *audio = fixture_create(500, LEVEL, 1);
@@ -315,6 +316,7 @@ static void test_the_game_and_the_sound_thread_run_together(void) {
   GUARD(ma_engine_get_time_in_pcm_frames(&audio->engine) > 0);
   fixture_destroy(audio);
 }
+#endif
 
 int main(void) {
   test_a_sound_plays_one_time_with_its_gain_and_pan();
@@ -327,6 +329,8 @@ int main(void) {
   test_rendering_does_not_allocate();
   test_the_decoder_makes_stereo_samples();
   test_the_decoder_reads_ogg();
+#ifndef __EMSCRIPTEN__
   test_the_game_and_the_sound_thread_run_together();
+#endif
   return 0;
 }

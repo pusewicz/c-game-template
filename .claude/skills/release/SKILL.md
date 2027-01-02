@@ -1,6 +1,6 @@
 ---
 name: release
-description: Makes a release of this game for macOS, Windows, Linux and Steam. Use when the owner asks for a release, a new version, packages, signing or an upload.
+description: Makes a release of this game for macOS, Windows, Linux, Steam and the browser. Use when the owner asks for a release, a new version, packages, signing or an upload.
 ---
 
 # Release
@@ -12,12 +12,12 @@ Commit, sign, notarize or upload only when the owner asks for that step in this 
 1. Set `version` in `game.rb`. The owner chooses the number.
 2. Run `rake save:sample`, and then `rake save:check`. A new sample belongs in the commit. Do not change a released sample.
 3. Run `rake check`, `rake fuzz`, `rake playtest SEEDS=500`, `rake reference:check`, `rake speed`, `rake smoke` and `rake smoke:crash`.
-4. Run `rake smoke:linux`, `rake smoke:windows`, `rake windows:programs` and `rake windows:test`. CI must be green, because only its Windows computers test all crash reports.
+4. Run `rake test:web smoke:web` if the game has a browser version. Run `rake smoke:linux`, `rake smoke:windows`, `rake windows:programs` and `rake windows:test`. CI must be green, because only its Windows computers test all crash reports.
 5. Ask the owner for a commit before you build, because each log and crash report names the commit. The tree must be clean, or the name ends in `-dirty`.
 
 ## Build
 
-- `rake package:windows`, `rake package:linux`: packages in `build/packages`.
+- `rake package:windows`, `rake package:linux`, `rake package:web`: packages in `build/packages`.
 - `rake package:macos`: a local signature, only for tests. macOS blocks it after a download.
 - `rake app:release`: signs, notarizes, staples and packs the macOS app. It stops if `SIGN_IDENTITY` or `NOTARY_PROFILE` is not set.
 - Keep the folder `build` of the release. `rake crash REPORT=...` needs its binaries.
@@ -44,6 +44,7 @@ There is no Rake task for the upload. The owner needs an app id, one depot for e
 - An upload to Steam.
 - The Windows version on a real desktop.
 - The Linux version on a real desktop.
+- The browser version in Firefox, in Safari, on a phone and on itch.io.
 
 When a step has been done with success, remove it from this list.
 

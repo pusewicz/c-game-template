@@ -1,8 +1,8 @@
 # C Game Template
 
 A small, generic base for one game in strict C23 on SDL3. It is for 2D and 3D games alike, and it has no renderer: you build the one that
-your game needs. It has a window, input, sound, settings, saves, hot reload, crash reports, replays, a bot, tests and packages for macOS, Windows
-and Linux. There is no example game: the state is empty, the rules only count
+your game needs. It has a window, input, sound, settings, saves, hot reload, crash reports, replays, a bot, tests and packages for macOS, Windows,
+Linux and the browser. There is no example game: the state is empty, the rules only count
 ticks, and the window stays empty. "What to build next" tells where to start.
 
 ## Tools
@@ -10,6 +10,8 @@ ticks, and the window stays empty. "What to build next" tells where to start.
 - LLVM 23 or newer (Clang, clang-tidy, clang-format), Ninja, CMake and Ruby with Rake. macOS: `brew install llvm ninja cmake`.
   Ubuntu: `sudo packaging/ubuntu/setup.sh`. `LLVM_BIN` names another folder of LLVM.
 - Docker for the Steam Runtime and Windows builds.
+- Node and Python 3 for the browser version. The first browser build downloads the pinned Emscripten to `.tools`, about 300 MB, and
+  1.4 GB on the disk. `rake smoke:web` also needs Chrome.
 - `.ruby-version` names Ruby 4.1. The Rake files also run on Ruby 3.3 and later. `bundle install` installs RuboCop for `rake check`; other tasks do not need it.
 - Rake is the only interface. It writes `build/<platform>/<config>/build.ninja`, and Ninja compiles.
 
@@ -139,10 +141,12 @@ A usual game changes only `game.rb`, `README.md`, `references`, `assets`, `src/g
 - `rake test:compiler COMPILER=gcc-16`: build and test with another C23 compiler. The bot games must be equal to the references.
 - CI (`.github/workflows/ci.yml`) is for macOS, Linux (x86-64 and ARM) and Windows, with Clang 21, 22 and 23, GCC 15 and 16, Apple Clang,
   and MinGW builds with Clang and GCC. MSVC was not tried.
+- `rake test:web`: the tests as WebAssembly in Node. The bot games must be equal to the references. `rake smoke:web` runs the page in Chrome. CI does both.
 
 ## Files of the player
 
 The folder is `~/Library/Application Support/<id>` on macOS, `~/.local/share/<id>` on Linux and `%APPDATA%\<id>` on Windows.
+In a browser, it is the database `/libsdl/<id>` in the IndexedDB of the web site. The player loses it with the data of the site.
 
 - `settings.txt`: a wrong value gets its default.
 - `save.dat`: `save.dat.backup` is the last good file before it.
@@ -163,12 +167,15 @@ Nothing goes over the network.
 - Linux: `rake package:linux` builds in the Steam Runtime 4 SDK, and the binary needs glibc 2.38 or later. In Steamworks, select
   "Steam Linux Runtime 4.0" under Installation, Linux Runtime. The default for native games is an older runtime. The runtime
   does not help a download outside Steam.
+- Browser: `rake package:web` makes a ZIP file with `index.html` at the top, which itch.io accepts. Each usual web server works:
+  there are no threads, so the server needs no special headers. It must send `.wasm` files as `application/wasm` for the fastest start.
 
 ## Limits
 
 - There is no renderer, no menu and no text. "What to build next" tells how to start.
-- There is no browser version. SDL 3.4 has no WebGPU driver. The host and the engine are separate from the game, so that
-  a browser version can come with SDL 3.6.
+- SDL_GPU does not work in the browser version: SDL 3.4 has no WebGPU driver. SDL 3.6 plans one, as an experiment, with shaders in WGSL.
+  Until then, a renderer for the browser must use WebGL 2 or WebGPU directly.
+- The browser version was tested only in Chrome. It has no threads and no hot reload.
 - There is no console version. `src/shared`, `src/game` and `src/view` compile for bare ARM64 without a system, so that
   another host can use them.
 

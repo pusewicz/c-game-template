@@ -26,6 +26,7 @@ void crash_write(char const *message, void *fault);
 
 void crash_install_handlers(void);
 int crash_capture_stack(int limit, uptr frames[], void *fault);
+[[nodiscard]] usize crash_system_stack(usize size, char text[]);
 void crash_address_owner(uptr address, Address_Owner *owner);
 void crash_write_report(char const *path, usize size, char const text[]);
 [[noreturn]] void crash_exit(int code);

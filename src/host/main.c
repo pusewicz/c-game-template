@@ -16,7 +16,23 @@ static constexpr Int2 WINDOW_MINIMUM = {320, 180};
 static char const START_FAILURE[] =
     "The game cannot start. Install the newest system and graphics updates, and try again.";
 
-[[nodiscard]] static bool play(App *app) {
+[[nodiscard]] static int finish(void *user_data, bool succeeded) {
+  App *app = user_data;
+  user_data_close(&app->user_data);
+  replay_destroy(&app->replay);
+  app_free(app);
+  return succeeded ? 0 : 1;
+}
+
+[[nodiscard]] static int finish_play(void *user_data, bool succeeded) {
+  App const *app = user_data;
+  if (!succeeded && app->options.frames == 0) {
+    platform_show_failure(GAME_NAME, START_FAILURE);
+  }
+  return finish(user_data, succeeded);
+}
+
+[[nodiscard]] static int play(App *app) {
   User_Data *data = &app->user_data;
   if (!user_data_open(data, app->options.data)) {
     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "The game does not keep settings, saves and logs");
@@ -39,28 +55,22 @@ static char const START_FAILURE[] =
       .start = app_start,
       .frame = app_frame,
       .stop = app_stop,
+      .finish = finish_play,
   };
-  bool const succeeded = window_run(&app->window, &desc, callbacks);
-  if (!succeeded && app->options.frames == 0) {
-    platform_show_failure(GAME_NAME, START_FAILURE);
-  }
-  user_data_close(data);
-  return succeeded;
+  return window_run(&app->window, &desc, callbacks);
 }
 
-[[nodiscard]] static bool run(App *app) {
+[[nodiscard]] static int run(App *app) {
   if (app->options.seed == 0) {
     app->options.seed = 1 + (u64)SDL_rand(99999);
   }
   if (app->options.replay[0] != '\0') {
     if (!replay_load(&app->replay, app->options.replay)) {
-      return false;
+      return finish(app, false);
     }
     app->options.seed = app->replay.header.seed;
   }
-  bool const succeeded = app->options.record[0] != '\0' ? record(app) : play(app);
-  replay_destroy(&app->replay);
-  return succeeded;
+  return app->options.record[0] != '\0' ? finish(app, record(app)) : play(app);
 }
 
 int main(int argc, char *argv[]) {
@@ -68,18 +78,14 @@ int main(int argc, char *argv[]) {
   guard_set_handler(crash_guard);
   App *app = app_create();
   app->library_name = LIBRARY_NAME;
-  bool succeeded = false;
   switch (options_parse(&app->options, argc, argv)) {
   case OPTIONS_START:
-    succeeded = run(app);
-    break;
+    return run(app);
   case OPTIONS_HELP:
     options_print_help();
-    succeeded = true;
-    break;
+    return finish(app, true);
   case OPTIONS_WRONG:
-    break;
+    return finish(app, false);
   }
-  app_free(app);
-  return succeeded ? 0 : 1;
+  unreachable();
 }

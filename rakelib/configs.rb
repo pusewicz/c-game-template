@@ -16,6 +16,7 @@ READS_SDL_RESULTS = %w[test_diagnostics test_storage].freeze
 CONFIGS = {
   dev:      { opt: "-O1", global: "address", checks: UBSAN, defines: "-DHOT_RELOAD" },
   o0:       { opt: "-O0", global: "address", checks: UBSAN },
+  ubsan:    { opt: "-O0", checks: UBSAN },
   tsan:     { opt: "-O1", global: "thread" },
   type:     { opt: "-O0", global: "type", skip: NEEDS_SDL },
   msan:     { opt: "-O1", global: "memory", skip: NEEDS_SDL + READS_SDL_RESULTS },
