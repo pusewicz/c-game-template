@@ -34,14 +34,15 @@ typedef struct {
   u64 started;
   u64 last_frame;
   int frames;
+  bool playing;
 } App;
 
 [[nodiscard]] App *app_create(void);
 void app_free(App *app);
 
-[[nodiscard]] bool app_start(void *user_data, Window *window);
-void app_frame(void *user_data, Window *window);
-void app_stop(void *user_data);
+[[nodiscard]] bool app_start(App *app, Window *window);
+void app_frame(App *app, Window *window);
+void app_stop(App *app);
 
 void app_update(App *app, WindowInput const *input, Prompts const *prompts, f64 seconds);
 void app_apply_settings(App *app, Window *window);
