@@ -19,7 +19,9 @@ runs:
       env:
         PACKAGE: ${{ inputs.package }}
         HOMEBREW_NO_AUTO_UPDATE: "1"
-      run: brew install --quiet llvm ninja cmake ${PACKAGE:+"$PACKAGE"}
+      run: |
+        if [ "$PACKAGE" = mold ]; then brew update --quiet; fi
+        brew install --quiet llvm ninja cmake ${PACKAGE:+"$PACKAGE"}
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .tools
