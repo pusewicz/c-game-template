@@ -33,7 +33,7 @@ end
 
 CRASH_BINARIES = {
   "macOS" => { path: host_binary(:release), base: 0x100000000 },
-  "Linux" => { path: "#{BUILD_DIR}/#{LINUX_PLATFORM}/release/#{GAME.fetch(:id)}", base: 0 },
+  "Linux" => { path: "#{BUILD_DIR}/#{LINUX_PLATFORM}/release/#{Game.config.id}", base: 0 },
   "Windows" => { path: WINDOWS_SYMBOLS, base: 0x140000000 }
 }.freeze
 
@@ -48,7 +48,7 @@ task :crash do
   report = File.read(ENV.fetch("REPORT") { abort "Set REPORT to a crash.txt" }, encoding: "UTF-8")
   binary = CRASH_BINARIES.fetch(report[/^System: (\w+)/, 1]) { abort "The report does not name its system" }
   table = procedure_table(binary.fetch(:path))
-  puts(report.gsub(/^(#{Regexp.escape(GAME.fetch(:id))}(?:\.exe)?\+0x(\h+)).*$/) do
+  puts(report.gsub(/^(#{Regexp.escape(Game.config.id)}(?:\.exe)?\+0x(\h+)).*$/) do
     address = binary.fetch(:base) + Regexp.last_match(2).hex
     following = table.bsearch_index { |start, _| start > address } || table.size
     "#{Regexp.last_match(1)} #{table[following - 1].last}"

@@ -96,7 +96,7 @@ end
 def inspected_file(config, platform, sdl)
   compiler = ENV.fetch("COMPILER") { compiler_for(platform) }
   variant = ENV.key?("COMPILER") ? "compiler-#{File.basename(compiler)}" : config
-  file = NinjaFile.new(config, platform:, clang: compiler, toolchain: "", game: GAME.fetch(:id), variant:, libraries: sdl[:libraries],
+  file = NinjaFile.new(config, platform:, clang: compiler, toolchain: "", game: Game.config.id, variant:, libraries: sdl[:libraries],
                                includes: [sdl[:include]], linker: inspected_linker(config, platform).first)
   [compiler, file]
 end
@@ -172,7 +172,7 @@ def config_report(config, platform)
   profiled = CONFIGS.fetch(config)[:tracy]
   only_ours = file.compile_flags.keys - file.compile_flags(own: false).keys
   [
-    *config_section("#{config} on #{platform}", "Game" => "#{GAME.fetch(:name)} #{GAME.fetch(:version)}, commit #{game_commit} (game.rb)",
+    *config_section("#{config} on #{platform}", "Game" => "#{Game.config.name} #{Game.config.version}, commit #{game_commit} (game.rb)",
                                                 "Binary" => file.game, "Ninja file" => file.path),
     *config_section("Tools", { **inspected_tools(compiler, file, config, platform), "SDL" => sdl[:text], "Tracy" => (tracy_version if profiled) }),
     *config_section("Flags to compile src, tests and tools (rakelib/configs.rb, rakelib/ninja.rb and build.rb)", file.compile_flags),

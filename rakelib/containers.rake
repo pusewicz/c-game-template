@@ -4,13 +4,13 @@ LINUX_PLATFORM = "linux-x86_64-steam"
 WINDOWS_PLATFORM = "windows-x86_64"
 VIRTUAL_DISPLAY = ["xvfb-run", "-a", "-s", "-screen 0 1600x900x24"].freeze
 WINDOWS_WORK_DIR = "#{BUILD_DIR}/work/windows".freeze
-WINDOWS_BINARY = "#{BUILD_DIR}/#{WINDOWS_PLATFORM}/package/#{GAME.fetch(:id)}.exe".freeze
-WINDOWS_SYMBOLS = "#{BUILD_DIR}/#{WINDOWS_PLATFORM}/release/#{GAME.fetch(:id)}.exe".freeze
+WINDOWS_BINARY = "#{BUILD_DIR}/#{WINDOWS_PLATFORM}/package/#{Game.config.id}.exe".freeze
+WINDOWS_SYMBOLS = "#{BUILD_DIR}/#{WINDOWS_PLATFORM}/release/#{Game.config.id}.exe".freeze
 START_ATTEMPTS = 3
 SMOKE_FAILURE = /\[ERROR|\[FATAL|panic|validation (error|warning)|VUID-|runtime error|Sanitizer/i
 
 def container_image(system)
-  "#{GAME.fetch(:id)}-clang-#{system}"
+  "#{Game.config.id}-clang-#{system}"
 end
 
 def container_platform(system)
@@ -58,7 +58,7 @@ def smoke_in_container(system, *command)
 end
 
 def render_template(path, output)
-  version_numbers = (GAME.fetch(:version).split(".").map(&:to_i) + [0, 0, 0, 0]).first(4)
+  version_numbers = (Game.config.version.split(".").map(&:to_i) + [0, 0, 0, 0]).first(4)
   mkdir_p File.dirname(output), verbose: false
   File.write(output, ERB.new(File.read(path)).result(binding))
 end
@@ -127,8 +127,8 @@ namespace :smoke do
     config = BUILD.fetch(:linux_smoke)
     run_in_container :linux, "rake", config == :dev ? "build:debug" : "build:#{config}", "build:release"
     directory = "#{BUILD_DIR}/#{LINUX_PLATFORM}"
-    smoke_in_container :linux, "#{directory}/#{config}/#{GAME.fetch(:id)}", "-frames:#{ENV.fetch("FRAMES", "60")}", *smoke_flags(LINUX_PLATFORM)
-    check_crash_reports("#{directory}/release/#{GAME.fetch(:id)}") { |*command| capture_in_container(:linux, *command) }
+    smoke_in_container :linux, "#{directory}/#{config}/#{Game.config.id}", "-frames:#{ENV.fetch("FRAMES", "60")}", *smoke_flags(LINUX_PLATFORM)
+    check_crash_reports("#{directory}/release/#{Game.config.id}") { |*command| capture_in_container(:linux, *command) }
   end
 
   desc "Run FRAMES frames of the Windows version in Wine; needs Docker"

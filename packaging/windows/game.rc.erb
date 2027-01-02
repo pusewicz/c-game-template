@@ -10,9 +10,9 @@ BEGIN
   BEGIN
     BLOCK "040904b0"
     BEGIN
-      VALUE "FileDescription", "<%= GAME.fetch(:name) %>"
-      VALUE "ProductName", "<%= GAME.fetch(:name) %>"
-      VALUE "ProductVersion", "<%= GAME.fetch(:version) %>"
+      VALUE "FileDescription", "<%= Game.config.name %>"
+      VALUE "ProductName", "<%= Game.config.name %>"
+      VALUE "ProductVersion", "<%= Game.config.version %>"
     END
   END
   BLOCK "VarFileInfo"

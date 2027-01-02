@@ -24,7 +24,7 @@ def c_string(text)
 end
 
 def game_info_text
-  lines = GAME.merge(commit: game_commit).map { |key, value| "#define GAME_#{key.upcase} #{c_string(value)}" }
+  lines = Game.config.to_h.merge(commit: game_commit).map { |key, value| "#define GAME_#{key.upcase} #{c_string(value)}" }
   "#pragma once\n\n#{lines.join("\n")}\n"
 end
 

@@ -18,7 +18,7 @@ WEB_TEST_CONFIGS = %i[ubsan release].freeze
 def web_file(config)
   sdl = pinned_sdl(WEB_PLATFORM)
   NinjaFile.new(config, platform: WEB_PLATFORM, clang: compiler_for(WEB_PLATFORM), toolchain: "Emscripten #{EMSCRIPTEN_VERSION}\n",
-                        game: GAME.fetch(:id), libraries: sdl[:libraries], includes: [sdl[:include]]).tap(&:write)
+                        game: Game.config.id, libraries: sdl[:libraries], includes: [sdl[:include]]).tap(&:write)
 end
 
 def build_web(config, *targets)

@@ -17,7 +17,7 @@ def ninja_file(config, platform = HOST_PLATFORM, extra_objects: [])
   windows = platform_system(platform) == :windows
   clang = compiler_for(platform)
   NinjaFile.new(config, platform:, clang:, toolchain: windows ? "#{clang}\n" : "#{clang}\n#{clang_version}#{sdl[:version]}",
-                        game: GAME.fetch(:id), libraries: sdl[:libraries], extra_objects:,
+                        game: Game.config.id, libraries: sdl[:libraries], extra_objects:,
                         linker: linker_for(config, platform),
                         includes: [sdl[:include]]).tap(&:write)
 end
@@ -36,7 +36,7 @@ def compiler_file(compiler)
   puts version.lines.first
   sdl = sdl_for(:portable, HOST_PLATFORM)
   NinjaFile.new(:portable, platform: HOST_PLATFORM, clang: compiler, toolchain: "#{compiler}\n#{version}#{sdl[:version]}",
-                           game: GAME.fetch(:id),
+                           game: Game.config.id,
                            libraries: sdl[:libraries] + clang_runtime, variant: "compiler-#{File.basename(compiler)}",
                            includes: [sdl[:include]]).tap(&:write)
 end
@@ -54,7 +54,7 @@ def tracy_version
 end
 
 def host_binary(config)
-  "#{HOST_BUILD_DIR}/#{config}/#{GAME.fetch(:id)}"
+  "#{HOST_BUILD_DIR}/#{config}/#{Game.config.id}"
 end
 
 def check_linked_libraries(binary)
