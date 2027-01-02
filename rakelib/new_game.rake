@@ -37,11 +37,22 @@ def ask_new_game(key, default)
   end
 end
 
+def new_game_advice
+  <<~TEXT
+    This game has no names yet. In a terminal, `rake setup` asks for them. Without one, ask the person, do not invent names, and run:
+      GAME_NAME='<name>' GAME_BUNDLE_ID=<like com.company.game> rake setup
+    GAME_ID is the folder of the player and must not change after a release. Without it, setup makes one from the name.
+    GAME_TITLE is the title of the window. Without it, setup uses the name.
+  TEXT
+end
+
 def new_game_answers
+  abort new_game_advice unless $stdin.tty? || NEW_GAME_VARIABLES.values_at(:name, :bundle_id).all? { |name| ENV.key?(name) }
+
   NEW_GAME_QUESTIONS.keys.each_with_object({}) do |key, answers|
     default = new_game_default(key, answers)
     given = ENV.fetch(NEW_GAME_VARIABLES.fetch(key)) { default unless $stdin.tty? }
-    answers[key] = given || ($stdin.tty? ? ask_new_game(key, default) : abort("Set #{NEW_GAME_VARIABLES.fetch(key)}"))
+    answers[key] = (given || ask_new_game(key, default)).dup.force_encoding(Encoding::UTF_8)
   end
 end
 
@@ -67,6 +78,10 @@ end
 def example_game?(directory)
   text = File.read("#{directory}/game.rb", encoding: "UTF-8")
   EXAMPLE_NAMES.all? { |key, value| text.include?(game_setting(key, value)) } && example_readme?(directory)
+end
+
+def unnamed_game?
+  !template_itself? && example_game?(Dir.pwd)
 end
 
 def example_readme?(directory)
@@ -129,8 +144,16 @@ def commit_new_game(directory, name)
   end
 end
 
+def new_game_steps(id)
+  ["", "The game is ready. Next:",
+   "  1. Answer the questions under \"Design\" in README.md",
+   "  2. Run `rake`, and then `rake run`",
+   "  3. Follow \"What to build next\" in README.md. `rake game:todo` lists the files",
+   "", "Tip: `gh repo create #{id} --private --source . --push` puts it on GitHub"]
+end
+
 namespace :game do
-  desc "Start a new game: names, README.md, first commit and setup (#{NEW_GAME_VARIABLES.values.join(", ")}, or it asks)"
+  desc "Name a new game: game.rb, README.md and first commit. `rake setup` does this too (#{NEW_GAME_VARIABLES.values.join(", ")}, or it asks)"
   task :new do
     problems = new_game_errors(Dir.pwd, EXAMPLE_NAMES.merge(name: "Name", id: "id", bundle_id: "com.name.id"))
     abort "Nothing changed:\n  #{problems.join("\n  ")}" if problems.any?
@@ -139,12 +162,8 @@ namespace :game do
     errors = start_new_game(Dir.pwd, answers)
     abort "Nothing changed:\n  #{errors.join("\n  ")}" if errors.any?
     commit_new_game(Dir.pwd, answers.fetch(:name))
-    sh "rake", "setup"
-    puts "", "#{answers.fetch(:name)} is ready. Next:",
-         "  1. Answer the questions under \"Design\" in README.md",
-         "  2. Add the repository of the game: gh repo create #{answers.fetch(:id)} --private --source . --push",
-         "  3. Run `rake game:check`",
-         "  4. Run `rake`, and then `rake run`",
-         "  5. Follow \"What to build next\" in README.md. `rake game:todo` lists the files"
+    Rake::Task["setup"].enhance { puts new_game_steps(answers.fetch(:id)) }
   end
 end
+
+Rake::Task["setup"].prerequisites.unshift("game:new") if unnamed_game?

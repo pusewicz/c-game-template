@@ -30,21 +30,19 @@ ticks, and the window stays empty. "What to build next" tells where to start.
    curl -fsSL https://github.com/pusewicz/c-game-template/releases/latest/download/c-game-template.tar.gz | tar -xz --strip-components 1
    ```
 
-2. Run `rake game:new`. It asks for the names, writes `game.rb` and a `README.md` for the game, makes a Git repository with a first commit,
-   and runs `rake setup`. The task then removes itself: the game owns all its files, and gets no updates from the template.
+2. Run `rake setup`. It does all that is missing, and you can run it again at any time. In a new game, it first asks for the names, writes `game.rb`
+   and a `README.md` for the game, and makes a Git repository with a first commit. The game owns all its files, and gets no updates from the template.
    Without a terminal, it reads `GAME_NAME`, `GAME_ID`, `GAME_TITLE` and `GAME_BUNDLE_ID`.
 
    Setup installs the pinned SDL in `.tools`. If the system has the same or a newer SDL3
    (macOS: `brew install sdl3 pkgconf`), setup does not build SDL, and development builds use the one of the system. The first release build,
    also for `rake record` and `rake playtest`, makes the pinned SDL. `SDL=pinned` always uses the pinned one. Setup also sets
    `core.hooksPath` of this repository to `.githooks`. Before each commit, the hook checks format, type names and layers of the staged files.
-3. Answer the questions under "Design" in the new `README.md`, and make the repository on GitHub:
-   `gh repo create my-game --private --source . --push`.
-4. Run `rake game:check` until it finds nothing. In Claude Code, a hook runs it at the start of each session, and Claude offers to do the missing steps.
-5. Run `rake game:todo`. It lists each part to replace, with file and line. Remove the `GAME:` comment when a part is done.
-6. Build the parts of "What to build next".
-7. Leave `rake run` open while you work: rules, view and sounds change at once. At the end, run `rake reference:update`.
-8. Run `rake`, commit, and push.
+3. Answer the questions under "Design" in the new `README.md`. In Claude Code, a hook tells at the start of a session if `rake setup` must run.
+4. Run `rake game:todo`. It lists each part to replace, with file and line. Remove the `GAME:` comment when a part is done.
+5. Build the parts of "What to build next".
+6. Leave `rake run` open while you work: rules, view and sounds change at once. At the end, run `rake reference:update`.
+7. Run `rake`, and commit.
 
 ### Questions before you start
 
@@ -65,7 +63,6 @@ Start a new game from the template https://github.com/pusewicz/c-game-template.
 1. Ask me for these, and wait for my answers:
    - the name of the game, the window title and the bundle id
    - the id: a short name in lowercase for the project folder and for the folder of the player. It must not change after a release
-   - the owner and name of the new GitHub repository, and if it is private or public
    - 2D or 3D?
    - which systems, and which oldest GPU?
    - how long is one run, and why does a player start a second one?
@@ -78,13 +75,11 @@ Start a new game from the template https://github.com/pusewicz/c-game-template.
    curl -fsSL https://github.com/pusewicz/c-game-template/releases/latest/download/c-game-template.tar.gz | tar -xz --strip-components 1
 3. Read CLAUDE.md and README.md fully, and obey CLAUDE.md. Make sure that the tools in "Tools" are installed. If one is missing,
    show me the command that installs it, and ask before you run it.
-4. Run this with my answers. It writes game.rb and README.md, makes a Git repository with a first commit, and runs `rake setup`:
-   GAME_NAME='<name>' GAME_ID=<id> GAME_TITLE='<window title>' GAME_BUNDLE_ID=<bundle id> rake game:new
+4. Run this with my answers. It writes game.rb and README.md, makes a Git repository with a first commit, and installs what is missing:
+   GAME_NAME='<name>' GAME_ID=<id> GAME_TITLE='<window title>' GAME_BUNDLE_ID=<bundle id> rake setup
 5. Put my answers under "Design" in the new README.md. Keep LICENSE.
-6. Run `rake game:check` and `rake`. Correct the causes until both pass. Do not remove a check or a warning.
-7. Show me the changes, and ask before you commit. Then ask before you make the repository on GitHub and push:
-   gh repo create <owner>/<name> --private --source . --push
-   Use `--public` for a public one.
+6. Run `rake`. Correct the causes until it passes. Do not remove a check or a warning.
+7. Show me the changes, and ask before you commit.
 8. Show me the list of `rake game:todo`, and recommend which part to do first. The skill `add-renderer` has the steps for
    the renderer. Do not start on these parts.
    Tell me to open a new Claude Code session in the new folder, because its hooks and skills load only there.

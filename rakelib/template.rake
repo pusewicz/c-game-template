@@ -43,7 +43,7 @@ end
 
 def start_trial(directory, answers = TRIAL_ANSWERS)
   names = NEW_GAME_VARIABLES.to_h { |key, variable| [variable, answers.fetch(key)] }
-  Open3.capture2e(GIT_ENVIRONMENT.merge(names), "rake", "game:new", chdir: directory, stdin_data: "")
+  Open3.capture2e(GIT_ENVIRONMENT.merge(names), "rake", "setup", chdir: directory, stdin_data: "")
 end
 
 desc "Prove that the tools catch planted bugs on this computer"
@@ -78,7 +78,7 @@ namespace :template do
     rm_rf TEMPLATE_TRIAL, verbose: false
     unpack_trial(TEMPLATE_TRIAL)
     output, status = start_trial(TEMPLATE_TRIAL)
-    abort "game:new failed:\n#{output}" unless status.success?
+    abort "rake setup failed:\n#{output}" unless status.success?
     sh "rake", "lint", "test", "build", "reference:check", chdir: TEMPLATE_TRIAL
   end
 end
