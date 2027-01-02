@@ -101,8 +101,8 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
   - what the files of a folder can include: `FOLDER_INCLUDES` in `rakelib/lint.rake`.
   - the config of `smoke:linux`: `LINUX_SMOKE_CONFIG` in `rakelib/containers.rake`. ASan stops the JIT of the software Vulkan driver, so a game with
     a renderer uses `:ubsan`.
-- `.github/actions/setup` caches what the CI downloads: the packages and package lists of Ubuntu, `.tools`, the drivers for Windows, and the
-  container images. The packages and images have the week in the key, so each week the first run downloads them again. Use this action in each job.
+- `.github/actions/setup` caches what the CI downloads: the packages of Ubuntu, `.tools`, the drivers for Windows, and the container
+  images. The packages and images have the week in the key, so each week the first run downloads them again. Use this action in each job.
 - `rakelib/linker.rake` chooses the linker, `system`, `lld` or `mold`: first `LINKER`, then the answer to the menu of `rake setup` or `rake linker` in
   `.tools/linker`, then `system`. Setup asks only in a terminal, and never in the CI. All worktrees share the answer. The configs `release` and `instruments`, packages,
   `test:compiler`, Windows and the browser always use their default linker. A changed linker links again, and compiles nothing.
