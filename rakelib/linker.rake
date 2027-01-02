@@ -48,7 +48,7 @@ def chosen_linker
 end
 
 def linker_for(config, platform)
-  platform != HOST_PLATFORM || config == :release ? SYSTEM_LINKER : chosen_linker
+  platform != HOST_PLATFORM || CONFIGS.fetch(config)[:system_linker] ? SYSTEM_LINKER : chosen_linker
 end
 
 def linker_text(linker)

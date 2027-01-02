@@ -148,7 +148,16 @@ A usual game changes only `game.rb`, `README.md`, `references`, `assets`, `src/g
   and MinGW builds with Clang and GCC. MSVC was not tried.
 - `rake test:web`: the tests as WebAssembly in Node. The bot games must be equal to the references. `rake smoke:web` runs the page in Chrome. CI does both.
 
-## Profiler
+## Debugger
+
+`rake debug` opens the game in LLDB. Type `breakpoint set --name game_step`, and then `run`. On macOS it is the LLDB of Xcode, on Linux the one of LLVM.
+`ARGS` gives options to the game: `rake debug ARGS="-bot -seed:7"`.
+
+## Profilers
+
+Tracy shows the scopes that you mark, while the game runs. Instruments needs no marks and shows each procedure, also the ones of the system.
+
+### Tracy
 
 `rake run:profile` runs an optimized build with [Tracy](https://github.com/wolfpld/tracy), on macOS and Linux. Hot reload works as in `rake run`.
 
@@ -158,6 +167,12 @@ A usual game changes only `game.rb`, `README.md`, `references`, `assets`, `src/g
 3. Add `PROFILE_ZONE("Name");` from `base/profile.h` at the start of each scope that you want to measure.
 
 On macOS, Tracy shows the zones and the frames, but it has no automatic samples. Other builds do not contain Tracy.
+
+### Instruments
+
+`rake instruments` records the optimized game on macOS, and opens the trace with procedures and source lines. It needs Xcode, not only its command line tools.
+End the game or press Ctrl-C to stop, or set the time: `rake instruments SECONDS=10 ARGS="-bot -seed:7"`.
+`TEMPLATE="Metal System Trace"` or another name from `xcrun xctrace list templates` measures something else.
 
 ## Files of the player
 

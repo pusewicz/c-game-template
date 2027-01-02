@@ -24,7 +24,7 @@ OTHER_VARIABLES = {
   "SDKROOT" => "The SDK that Clang uses on macOS"
 }.freeze
 TASK_VARIABLES = %w[
-  CHROME CONFIG FILE FILES FRAMES FUZZ_SECONDS NOTARY_PROFILE OUT PLATFORM PORT REPORT SECONDS SEED SEEDS SIGN_IDENTITY
+  ARGS CHROME CONFIG FILE FILES FRAMES FUZZ_SECONDS NOTARY_PROFILE OUT PLATFORM PORT REPORT SECONDS SEED SEEDS SIGN_IDENTITY TEMPLATE
 ].freeze
 CONFIG_LINE_WIDTH = 110
 CONFIG_NAME_WIDTH = 27
@@ -82,7 +82,7 @@ def inspected_linker(config, platform)
 
   linker = linker_for(config, platform)
   reason = if platform != HOST_PLATFORM then "the default of the compiler, because other platforms always use it"
-           elsif config == :release then "the default of the compiler, because this configuration always uses it"
+           elsif CONFIGS.fetch(config)[:system_linker] then "the default of the compiler, because this configuration always uses it"
            elsif !ENV.fetch("LINKER", "").empty? then "chosen with LINKER=#{linker[:name]}"
            elsif saved_linker then "chosen in `rake setup` or `rake linker`, and saved in #{LINKER_FILE}"
            else "the default of the compiler, because nothing chooses one. `rake linker` changes this"
@@ -152,7 +152,7 @@ def config_summary(config)
 
   action = config[:trap] ? "traps" : "reports"
   [config[:opt][/-O\S+/], config[:global], ("UBSan #{action}" if config[:checks]), config[:defines]&.split&.first, ("Tracy" if config[:tracy]),
-   ("only the pinned SDL" if config[:pinned_sdl])].compact.join(", ")
+   ("only the pinned SDL" if config[:pinned_sdl]), ("for `rake instruments`" if config[:full_paths])].compact.join(", ")
 end
 
 def variable_rows
