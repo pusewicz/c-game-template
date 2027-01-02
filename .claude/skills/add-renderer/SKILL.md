@@ -88,7 +88,7 @@ Smoke needs an unlocked display, because a locked one presents no frame.
 
    ```ruby
    configs: { dev: { defines: "-DGPU_DEBUG" }, ubsan: { defines: "-DGPU_DEBUG" } },
-   includes: { "src/renderer" => %w[base shared renderer] },
+   includes: { "src/renderer" => %w[base shared renderer engine/font] },
    linux_smoke: :ubsan
    ```
 

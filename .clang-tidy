@@ -11,4 +11,4 @@ Checks: >
 HeaderFilterRegex: '(^|/)(src|tests|tools)/'
 CheckOptions:
   misc-include-cleaner.MissingIncludes: false
-  misc-include-cleaner.IgnoreHeaders: 'game_handmade_math\.h;SDL3/SDL\.h;SDL3/SDL_main\.h;ucontext\.h;mach/thread_status\.h;sys/stat\.h'
+  misc-include-cleaner.IgnoreHeaders: 'base/real\.h;HandmadeMath\.h;SDL3/SDL\.h;SDL3/SDL_main\.h;ucontext\.h;mach/thread_status\.h;sys/stat\.h'

@@ -155,7 +155,7 @@ namespace :test do
 
   desc "Prove that the check finds direct use of the math library"
   task :math do
-    refused = ["#include <game_handmade_math.h>", "#include <HandmadeMath.h>", "HMM_Mat4 a;", "a = hmm_vec3(b);", "a = mat4_from_hmm(b);"]
+    refused = ["#include <HandmadeMath.h>", "HMM_Mat4 a;", "a = hmm_vec3(b);", "a = mat4_from_hmm(b);"]
     permitted = ["#include \"base/math.h\"", "Mat4 a = mat4_from_move(b);", "math_add(a, b)"]
     wrong = refused.select { |text| math_library_names(text).empty? } + permitted.reject { |text| math_library_names(text).empty? }
     abort "The check for the math library is wrong for:\n#{wrong.join("\n")}" if wrong.any?

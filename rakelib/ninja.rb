@@ -11,10 +11,12 @@ require_relative "configs"
 #   tools/*.c        one executable each
 #   fuzz/*.c         one executable each, in the fuzz configuration
 #   vendor/**/*.c    compiled without our warnings and UBSan checks
+#   LIBRARIES        the same, because each contains a library of vendor
 #   TRACY            compiled only in the profile configuration
 class NinjaFile
   MACOS_MINIMUM_VERSION = "14.0"
   MAIN = "src/host/main.c"
+  LIBRARIES = %w[src/engine/audio/miniaudio.c src/engine/font/stb_truetype.c].freeze
   TRACY = "vendor/tracy/TracyClient.cpp"
   TRACY_FLAGS = "-std=c++17 -g -fno-omit-frame-pointer -fvisibility=hidden -Wno-deprecated-declarations"
   MODULE_SOURCES = "src/{base,shared,game,view,module}/*.c"
@@ -87,16 +89,16 @@ class NinjaFile
   def linker = "#{dir}/linker.txt"
 
   def contents
-    shared = Dir["src/**/*.c"].sort - [MAIN]
-    vendor = Dir["vendor/**/*.c"].sort
+    shared = Dir["src/**/*.c"].sort - [MAIN, *LIBRARIES]
+    outside = Dir["vendor/**/*.c"].sort + LIBRARIES
     tracy = @config[:tracy] ? [TRACY] : []
-    objects = (tracy + vendor + shared).map { |source| object(source) }
+    objects = (tracy + outside + shared).map { |source| object(source) }
     links = { game => MAIN }.merge(tests, tools)
 
     [
       rules,
       tracy.map { |source| compile(source, own: false, language: TRACY_FLAGS) },
-      vendor.map { |source| compile(source, own: false) },
+      outside.map { |source| compile(source, own: false) },
       (shared + links.values + fuzzers.values).map { |source| compile(source) },
       links.map do |exe, source|
         link(exe, [object(source), *objects], exe == game ? @extra_objects : [], exe == game ? game_link_flags : program_link_flags)
