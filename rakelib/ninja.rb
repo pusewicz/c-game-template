@@ -105,8 +105,13 @@ class NinjaFile
   def phony(name, targets) = "build #{name}: phony #{targets.join(" ")}\n"
   def system_flags = [@system[:flags], @system[@clang.include?("clang") ? :clang : :gcc]].compact.join(" ")
   def warnings = @config[:portable] ? PORTABLE_WARNINGS : WARNINGS
-  def debug_paths = @config[:portable] ? "-ffile-prefix-map=#{Dir.pwd}=." : "-ffile-compilation-dir=."
   def small = @config[:small] ? @system[:small] : ""
+
+  def debug_paths
+    return "" if @config[:full_paths]
+
+    @config[:portable] ? "-ffile-prefix-map=#{Dir.pwd}=." : "-ffile-compilation-dir=."
+  end
 
   def compile(source, flags)
     <<~NINJA

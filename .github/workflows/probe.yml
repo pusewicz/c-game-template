@@ -1,0 +1,43 @@
+name: Probe
+on: { push: { branches: [pu/project-thread-1zoj55] } }
+permissions: { contents: read }
+env: { SDL: pinned }
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup
+      - run: |
+          set +e
+          xcodebuild -version
+          xcrun xctrace list templates
+          for t in "Time Profiler" Allocations Leaks "System Trace" "Metal System Trace" "Game Performance"; do
+            echo "=== $t"; time TEMPLATE="$t" rake profile V=1 ARGS="-bot -mute -frames:300 -data:$PWD/build/probe"; echo "exit $?"
+          done
+          echo "=== limit"; SECONDS_=1; env SECONDS=3 rake profile ARGS="-bot -mute -data:$PWD/build/probe"; echo "exit $?"
+          echo "=== relative"; rake profile ARGS="-bot -mute -frames:60 -data:build/probe_relative"; echo "exit $?"; ls -d build/probe_relative
+          echo "=== no entitlement"; B=$(ls build/macos-*/profile/game); codesign -d --entitlements - $B
+          cp $B /tmp/plain; codesign -f -s - /tmp/plain
+          for t in "Time Profiler" Allocations; do xcrun xctrace record --template "$t" --no-prompt --output "/tmp/plain-${t// /}.trace" --launch -- /tmp/plain -bot -mute -frames:200 -data:/tmp/p; echo "exit $?"; done
+          echo "=== symbols"; T=$(ls -d build/traces/*.trace | head -1)
+          xcrun xctrace export --input $T --xpath '/trace-toc/run/data/table[@schema="time-profile"]' > /tmp/t.xml; wc /tmp/t.xml
+          grep -oE '<frame [^>]*name="[^"]*"' /tmp/t.xml | sed 's/.*name=//' | sort | uniq -c | sort -rn | head -60
+          grep -oE '<source[^>]*>.{0,200}' /tmp/t.xml | grep -v '^$' | head -5; grep -oE 'path="?[^<]*src/[^<]*' /tmp/t.xml | sort -u | head
+  lldb:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup
+      - run: |
+          set +e
+          rake build:debug
+          G=$(ls build/macos-*/dev/game); export ASAN_OPTIONS=detect_stack_use_after_return=1
+          rake debug < /dev/null; echo "exit $?"
+          xcrun lldb --batch -o 'breakpoint set --name game_step' -o run -o bt -o 'frame variable' -o 'source list' -o 'breakpoint list' -o kill -- $G -bot -mute -frames:60 -data:build/probe
+          echo "=== crash"; xcrun lldb --batch -o run -o bt -o kill -- $G -crash:Memory -mute -data:build/probe
+          echo "=== game leaks"; rake build:release; MallocStackLogging=1 leaks --atExit -- build/macos-*/release/game -bot -mute -frames:200 -data:build/probe | tail -60

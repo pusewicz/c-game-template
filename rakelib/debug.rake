@@ -1,0 +1,45 @@
+# frozen_string_literal: true
+
+require "shellwords"
+
+TRACE_DIR = "#{BUILD_DIR}/traces".freeze
+DEBUG_ENTITLEMENTS = "packaging/macos/debug.entitlements"
+
+def game_arguments
+  ENV.fetch("ARGS", "").shellsplit
+end
+
+def xcode_tool(name)
+  path, status = Open3.capture2e("xcrun", "--find", name)
+  abort "#{name} is missing. Install Xcode, and select it with `xcode-select`" unless status.success?
+  path.strip
+end
+
+def build_for_instruments
+  build_config :profile, "game"
+  binary = host_binary(:profile)
+  sh xcode_tool("dsymutil"), binary
+  sh "codesign", "--force", "--sign", "-", "--entitlements", DEBUG_ENTITLEMENTS, binary
+  binary
+end
+
+desc "Open the debug binary in LLDB; type `run` to start it (ARGS)"
+task debug: "build:debug" do
+  lldb = HOST_OS == :macos ? xcode_tool("lldb") : llvm("lldb")
+  exec GAME_SANITIZERS, lldb, "--", host_binary(:dev), *game_arguments
+end
+
+if HOST_OS == :macos
+  desc "Play the optimized game in Instruments until it ends (TEMPLATE, default Time Profiler; SECONDS, ARGS)"
+  task profile: :generated do
+    xctrace = xcode_tool("xctrace")
+    binary = build_for_instruments
+    mkdir_p TRACE_DIR, verbose: false
+    trace = "#{TRACE_DIR}/#{Time.now.strftime("%Y-%m-%d-%H%M%S")}.trace"
+    limit = ENV.key?("SECONDS") ? ["--time-limit", "#{ENV.fetch("SECONDS")}s"] : []
+    sh xctrace, "record", "--template", ENV.fetch("TEMPLATE", "Time Profiler"), "--output", trace, "--no-prompt", *limit,
+       "--target-stdout", "-", "--launch", "--", File.expand_path(binary), *game_arguments
+    puts trace
+    sh "open", trace if $stdout.tty?
+  end
+end
