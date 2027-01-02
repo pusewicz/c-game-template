@@ -133,7 +133,7 @@ Volumes, full screen, keys and buttons are in `settings.txt`.
 | `src/module` | exports game and view as one library for hot reload |
 | `src/host` | the main program. It owns the memory, the settings file and the save file, and connects everything |
 | `src/engine` | `platform`, `audio`, `storage`, `diagnostics`, `hot_reload`, `recorder` |
-| `tests`, `fuzz`, `doctor` | test programs, fuzz targets, and planted bugs that prove that the tools work. A game does not get `doctor` |
+| `tests`, `fuzz`, `doctor` | test programs, fuzz targets, and planted bugs that prove that the tools work. A game does not get `doctor` and `tests/rake` |
 | `vendor` | the sources of miniaudio, stb, Handmade Math and the client of Tracy, and our options for them |
 | `tools`, `packaging`, `rakelib` | small tools for checks, package files, Rake tasks |
 | `.claude`, `.githooks` | skills, a setup hook and a check of C edits for Claude Code, and the commit hook |

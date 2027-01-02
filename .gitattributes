@@ -4,3 +4,4 @@
 /.github/workflows/release.yml     export-ignore
 /doctor                            export-ignore
 /rakelib/template*.rake            export-ignore
+/tests/rake                        export-ignore

@@ -32,7 +32,7 @@ echo "deb [signed-by=/etc/apt/keyrings/llvm.asc] https://apt.llvm.org/$RELEASE/ 
 retry apt-get update -qq
 install_packages \
   "clang-$LLVM" "llvm-$LLVM" "libclang-rt-$LLVM-dev" "clang-tidy-$LLVM" "clang-tools-$LLVM" "clang-format-$LLVM" \
-  build-essential cmake git ninja-build pkg-config rake ruby zip unzip \
+  build-essential cmake git ninja-build pkg-config rake ruby ruby-minitest zip unzip \
   mesa-vulkan-drivers vulkan-validationlayers xvfb xauth \
   libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev libwayland-dev libdecor-0-dev libxkbcommon-dev \
   libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
