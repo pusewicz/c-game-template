@@ -8,7 +8,13 @@ description: Adds a renderer on SDL_GPU to this game, from a cleared window to t
 Do the steps in this order. Each one ends with a proof, and a working step is a good commit if the owner wants one. Ask first: 2D or 3D, which systems,
 and the oldest GPU. `README.md` may have the answers under "Design". If the owner wants something else than SDL_GPU, steps 1 and 5 still tell where it connects.
 
-The template had a 2D renderer on SDL_GPU. Commit `863b84d` has it, and `141e623` removed it. Both are in the history of each game, so copy from them:
+The template had a 2D renderer on SDL_GPU. Commit `863b84d` has it, and `141e623` removed it. A game does not have this history, so get it from the template first. This adds no remote and no branch:
+
+```
+git fetch --no-tags https://github.com/pusewicz/c-game-template.git main
+```
+
+Then copy from them:
 
 | Path in `863b84d` | Content |
 |---|---|
@@ -18,7 +24,7 @@ The template had a 2D renderer on SDL_GPU. Commit `863b84d` has it, and `141e623
 | `src/host/app.c`, `record.c` | how the host calls them |
 | `rakelib`, `packaging`, `.github` | shaders, GPU validation, software Vulkan drivers, pictures in the references |
 
-`git show 863b84d:<path>` shows a file. If the commit is missing, the clone is not complete: `git fetch --unshallow template`.
+`git show 863b84d:<path>` shows a file. If the commit is missing, run the fetch again.
 
 ## 1. Clear the window
 

@@ -15,15 +15,17 @@ ticks, and the window stays empty. "What to build next" tells where to start.
 
 ## Start a new game
 
-1. Clone this repository, and keep it as the remote `template`:
+1. Press "Use this template" on GitHub to make the repository of the game, and clone it. With the GitHub CLI:
 
    ```
-   git clone -o template https://github.com/pusewicz/c-game-template.git my-game
+   gh repo create my-game --private --template pusewicz/c-game-template --clone
    cd my-game
    ```
 
-2. Run `rake game:new`. It asks for the names and the address of the new, empty repository. Then it writes `game.rb` and a `README.md` for the game,
-   adds `origin`, and runs `rake setup`. Without a terminal, it reads `GAME_NAME`, `GAME_ID`, `GAME_TITLE`, `GAME_BUNDLE_ID` and `GAME_ORIGIN`.
+   The game starts with its own history, and it gets no updates from the template.
+
+2. Run `rake game:new`. It asks for the names, writes `game.rb` and a `README.md` for the game, and runs `rake setup`.
+   Without a terminal, it reads `GAME_NAME`, `GAME_ID`, `GAME_TITLE` and `GAME_BUNDLE_ID`.
 
    Setup installs the pinned SDL and miniaudio in `.tools`. If the system has the same or a newer SDL3
    (macOS: `brew install sdl3 pkgconf`), setup does not build SDL, and development builds use the one of the system. The first release build,
@@ -34,9 +36,7 @@ ticks, and the window stays empty. "What to build next" tells where to start.
 5. Run `rake game:todo`. It lists each part to replace, with file and line. Remove the `GAME:` comment when a part is done.
 6. Build the parts of "What to build next".
 7. Leave `rake run` open while you work: rules, view and sounds change at once. At the end, run `rake reference:update`.
-8. Run `rake`, commit, and push: `git push -u origin main`
-
-Do not use the GitHub button "Use this template". It drops the common history, and then updates cannot merge.
+8. Run `rake`, commit, and push.
 
 ### Questions before you start
 
@@ -57,24 +57,27 @@ Start a new game from the template https://github.com/pusewicz/c-game-template.
 1. Ask me for these, and wait for my answers:
    - the name of the game, the window title and the bundle id
    - the id: a short name in lowercase for the project folder and for the folder of the player. It must not change after a release
-   - the address of the new, empty Git repository. If I have none, offer to make one with `gh`, and ask if it is private or public
+   - the owner and name of the new GitHub repository, and if it is private or public. If I already made it from the template, its address
    - 2D or 3D?
    - which systems, and which oldest GPU?
    - how long is one run, and why does a player start a second one?
    - what must be deterministic, and on one computer or on all?
    - what is the one special thing?
    - what can be cut?
-2. Stop if a folder with the name of the id is already here. If not, clone with the full history, and do all later work in the new folder:
-   git clone -o template https://github.com/pusewicz/c-game-template.git <id>
+2. Stop if a folder with the name of the id is already here. If not, make the repository from the template, if I have not made it:
+   gh repo create <owner>/<name> --private --template pusewicz/c-game-template
+   Use `--public` for a public one. Without `gh`, ask me to press "Use this template" on the page of the template.
+   Then clone it, and do all later work in the new folder:
+   git clone <address> <id>
    cd <id>
-   Do not use the GitHub button "Use this template" and do not make a fork: updates from the template need this history and this remote.
+   Do not make a fork.
 3. Read CLAUDE.md and README.md fully, and obey CLAUDE.md. Make sure that the tools in "Tools" are installed. If one is missing,
    show me the command that installs it, and ask before you run it.
-4. Run this with my answers. It writes game.rb and README.md, adds `origin` and runs `rake setup`:
-   GAME_NAME='<name>' GAME_ID=<id> GAME_TITLE='<window title>' GAME_BUNDLE_ID=<bundle id> GAME_ORIGIN=<address> rake game:new
+4. Run this with my answers. It writes game.rb and README.md, and runs `rake setup`:
+   GAME_NAME='<name>' GAME_ID=<id> GAME_TITLE='<window title>' GAME_BUNDLE_ID=<bundle id> rake game:new
 5. Put my answers under "Design" in the new README.md. Keep LICENSE.
 6. Run `rake game:check` and `rake`. Correct the causes until both pass. Do not remove a check or a warning.
-7. Show me the changes. Ask before you commit, and ask before you run `git push -u origin main`.
+7. Show me the changes. Ask before you commit, and ask before you push.
 8. Show me the list of `rake game:todo`, and recommend which part to do first. The skill `add-renderer` has the steps for
    the renderer. Do not start on these parts.
    Tell me to open a new Claude Code session in the new folder, because its hooks and skills load only there.
@@ -159,19 +162,6 @@ Nothing goes over the network.
 - Linux: `rake package:linux` builds in the Steam Runtime 4 SDK, and the binary needs glibc 2.38 or later. In Steamworks, select
   "Steam Linux Runtime 4.0" under Installation, Linux Runtime. The default for native games is an older runtime. The runtime
   does not help a download outside Steam.
-
-## Update from the template
-
-```
-rake template:check
-rake template:update
-```
-
-`template:update` needs a clean tree. It fetches the template, merges `template/main` and runs the tests. It always keeps your
-version of `game.rb`, `README.md`, `references`, `assets`, `src/game`, `src/view` and the tests of game and view. If you and the template changed the same other file, it
-stops and lists the file. If the tests fail after the merge, the types in `src/shared` changed: adapt your game.
-
-If you use only `git merge template/main`, Git also merges changes of the empty game into yours.
 
 ## Limits
 
