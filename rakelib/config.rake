@@ -91,6 +91,10 @@ def inspected_linker(config, platform)
   [linker, reason]
 end
 
+def inspected_slang
+  ["#{SLANG_VERSION}, pinned", "#{SLANG_COMPILER}#{" (not installed yet)" unless File.exist?(SLANG_COMPILER)}"]
+end
+
 def inspected_file(config, platform, sdl)
   compiler = ENV.fetch("COMPILER") { compiler_for(platform) }
   variant = ENV.key?("COMPILER") ? "compiler-#{File.basename(compiler)}" : config
@@ -172,7 +176,8 @@ def config_report(config, platform)
   [
     *config_section("#{config} on #{platform}", "Game" => "#{Game.config.name} #{Game.config.version}, commit #{game_commit} (game.rb)",
                                                 "Binary" => file.game, "Ninja file" => file.path),
-    *config_section("Tools", { **inspected_tools(compiler, file, config, platform), "SDL" => sdl[:text], "Tracy" => (tracy_version if profiled) }),
+    *config_section("Tools", { **inspected_tools(compiler, file, config, platform), "SDL" => sdl[:text],
+                               "Slang" => inspected_slang, "Tracy" => (tracy_version if profiled) }),
     *config_section("Flags to compile src, tests and tools (rakelib/configs.rb and rakelib/ninja.rb)", file.compile_flags),
     *config_section("Flags to compile vendor, and LIBRARIES in rakelib/ninja.rb", "All" => "The same, without: #{only_ours.join(", ")}"),
     *(config_section("Flags to compile Tracy", file.compile_flags(own: false, language: NinjaFile::TRACY_FLAGS)) if profiled),

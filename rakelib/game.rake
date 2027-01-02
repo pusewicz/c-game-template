@@ -14,7 +14,7 @@ def template_itself?(directory = Dir.pwd)
 end
 
 def missing_tools
-  [*(sdl_directory(HOST_PLATFORM) unless system_sdl)].reject { |path| Dir.exist?(path) }
+  [*(sdl_directory(HOST_PLATFORM) unless system_sdl), SLANG_DIR].reject { |path| Dir.exist?(path) }
 end
 
 def tool_gaps

@@ -25,7 +25,6 @@ Then copy from them:
 | `src/passes` | 2D: one sprite pass with an atlas, a picture in real pixels, and a scale in whole steps |
 | `src/shared/picture.h`, `fit.h` | 2D: the list of sprites, the canvas and the letterbox |
 | `src/host/app.c`, `record.c` | how the host calls them |
-| `rakelib/shaders.rake` | the pinned Slang compiler |
 
 `git show 863b84d:<path>` shows a file. If the commit is missing, run the fetch again.
 
@@ -67,34 +66,18 @@ Smoke needs an unlocked display, because a locked one presents no frame.
 
 ## 2. Shaders
 
-1. Copy the shader compiler, and give it the folder of the shaders:
+`rake setup` has installed Slang, and `rakelib/shaders.rake` has its version, stages, targets and flags. Each build compiles every
+`src/**/<name>.vert.slang`, `.frag.slang` and `.comp.slang` to `build/generated/<name>.<stage>.msl`, `.spv` and `.wgsl`. Two shaders of one stage need
+different names, also in different folders. Other `.slang` files are only for `import`.
 
-   ```
-   git show 863b84d:rakelib/shaders.rake > rakelib/shaders.rake
-   ruby -i -pe '$_.sub!("src/passes/shaders", "src/renderer/shaders")' rakelib/shaders.rake
-   ```
-
-2. Make the shaders in `generated_ninja_text` in `rakelib/generated.rake`. Put this before the text:
-
-   ```ruby
-   shaders = shader_builds.map do |output, source, flags|
-     "build #{output}: slang #{source} | #{[*FileList["#{SHADER_SOURCE_DIR}/*.slang"], SLANG_COMPILER].join(" ")}\n  flags = #{flags.join(" ")}\n"
-   end
-   ```
-
-   Put `#{shaders.join}` at the end of the text, and this rule after `builddir`:
-
-   ```
-   rule slang
-     command = #{SLANG_COMPILER} $in $flags -o $out
-     description = SLANG $out
-   ```
-
-   In `make_generated`, stop if `SLANG_COMPILER` is missing. In the `Rakefile`, add `slang:install` to the task `setup`, and run it.
+1. Write `src/renderer/shaders/<name>.vert.slang` with `vertex_main` and `<name>.frag.slang` with `fragment_main`. A compute shader has `compute_main`.
+2. Embed the result with `#embed "<name>.vert.msl"`: `.msl` on Apple, `.wgsl` in the browser and `.spv` on other systems, as `src/passes/sprite.c` does for two of them.
 3. Change these lines. `GPU_DEBUG` is the name that the base uses for the debug device:
    - `rakelib/configs.rb`: add `-DGPU_DEBUG` to `defines` of `dev` and `ubsan`.
    - `rakelib/containers.rake`: `LINUX_SMOKE_CONFIG = :ubsan`.
-4. Write `<name>.vert.slang` with `vertex_main` and `<name>.frag.slang` with `fragment_main`. Embed `.msl` on Apple and `.spv` on other systems, as `src/passes/sprite.c` does.
+
+For the number of the vertex, write `uint index : VERTEX_INDEX`, not `SV_VertexID`. The build defines it for each target. With `SV_VertexID`, the SPIR-V needs
+the feature DrawParameters of Vulkan, which the device of SDL_GPU does not turn on by itself.
 
 SDL_GPU fixes the sets of the bindings. A wrong set gives a black picture or a validation error:
 
@@ -102,6 +85,8 @@ SDL_GPU fixes the sets of the bindings. A wrong set gives a black picture or a v
 |---|---|---|
 | Vertex | `[[vk::binding(n, 0)]]` | `[[vk::binding(n, 1)]]` |
 | Fragment | `[[vk::binding(n, 2)]]` | `[[vk::binding(n, 3)]]` |
+
+A compute shader has its own sets. `SDL_CreateGPUComputePipeline` in `SDL_gpu.h` names them.
 
 The counts in `Shader` (`samplers`, `storage_buffers`, `uniform_buffers`) must be the same as in the shader. Clip space has y up and z from 0 to 1.
 

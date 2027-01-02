@@ -45,4 +45,4 @@ verbose(false) unless ENV["V"]
 task default: %i[lint test build]
 
 desc "Install the pinned tools and libraries in #{TOOLS_DIR}"
-task setup: %w[linker:setup sdl:setup hooks:install]
+task setup: %w[linker:setup sdl:setup slang:install hooks:install]

@@ -40,7 +40,8 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 
 - `game.rb` sets the names and the version in the block of `Game.configure`. `rakelib/game_config.rb` has a rule for each setting, and a wrong one
   stops each Rake task. Read a setting with `Game.config.id`.
-- `rake setup`: ask for the linker, and install the pinned SDL. Do this first. It does not build SDL if the system has the same or a newer one.
+- `rake setup`: ask for the linker, and install the pinned SDL and the shader compiler Slang. Do this first.
+  It does not build SDL if the system has the same or a newer one.
 - `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
   Ruby 3.3, which the Steam container has. Do not use newer syntax: RuboCop does not find it.
@@ -97,10 +98,13 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
   - flags of a config, or a new config: `CONFIGS` in `rakelib/configs.rb`. `rake build:<name>` builds it. Flags of a system: `SYSTEMS` in `rakelib/ninja.rb`.
   - another SDL for a system: `SDL_RELEASES` in `rakelib/sdl.rake`. This system then never uses the SDL of the computer.
   - system packages: `packaging/ubuntu/setup.sh` and the `Dockerfile` of each container.
-  - a generated file, such as a shader: a rule in `generated_ninja_text` in `rakelib/generated.rake`. `#embed` finds the file in `build/generated`.
+  - a generated file: a rule in `generated_ninja_text` in `rakelib/generated.rake`. `#embed` finds the file in `build/generated`.
   - what the files of a folder can include: `FOLDER_INCLUDES` in `rakelib/lint.rake`.
   - the config of `smoke:linux`: `LINUX_SMOKE_CONFIG` in `rakelib/containers.rake`. ASan stops the JIT of the software Vulkan driver, so a game with
     a renderer uses `:ubsan`.
+- `rakelib/shaders.rake` pins the shader compiler Slang, which `rake setup` installs. Each build compiles `src/**/*.{vert,frag,comp}.slang` to
+  `build/generated/<name>.<stage>.msl`, `.spv` and `.wgsl`. Other `.slang` files are only for `import`. Without shaders, the build never starts Slang.
+  A system needs its checksum in `SLANG_CHECKSUMS`. To change what is compiled, change `SHADER_STAGES`, `SHADER_TARGETS` or `SHADER_FLAGS`.
 - `.github/actions/setup` caches what the CI downloads: the packages of Ubuntu, `.tools`, the drivers for Windows, and the container images of
   `windows-build`. The Steam image is too large for the gain. The packages and images have the week in the key, so each week the first run
   downloads them again. Use this action in each job.

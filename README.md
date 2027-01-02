@@ -13,6 +13,8 @@ ticks, and the window stays empty. "What to build next" tells where to start.
 - Optional: another linker for development builds, [mold](https://github.com/rui314/mold) or lld of LLVM. `rake setup` shows a menu of the linkers that this
   computer has, and `rake linker` shows it again. `LINKER=mold`, `LINKER=lld` or `LINKER=system` wins over the answer. Release builds always use the linker
   of the system. macOS: `brew install mold`, 3.1 or newer, which is still in beta there. Ubuntu: `sudo apt install mold`.
+- `rake setup` downloads the shader compiler Slang to `.tools`: 28 to 84 MB, and about 80 MB on the disk. A game without shaders can remove
+  `rakelib/shaders.rake` and its names in `Rakefile`, `rakelib/generated.rake`, `rakelib/game.rake` and `rakelib/config.rake`.
 - Node and Python 3 for the browser version. The first browser build downloads the pinned Emscripten to `.tools`, about 300 MB, and
   1.4 GB on the disk. `rake smoke:web` also needs Chrome.
 - `.ruby-version` names Ruby 4.1. The Rake files also run on Ruby 3.3 and later. `bundle install` installs RuboCop for `rake check`; other tasks do not need it.
@@ -101,7 +103,8 @@ The template makes no choice for these parts. A usual order:
    Linux and Windows. The skill `add-renderer` in `.claude/skills` has the steps, also for shaders and for pictures in the checks.
    - 2D: one pass for sprites with an atlas, a fixed canvas size, and a scale in whole steps for pixel art.
    - 3D: a camera, a depth buffer, meshes and materials. `base/math.h` has matrices and quaternions.
-3. **Shaders.** The same skill brings back a pinned shader compiler. Embed its result with `#embed`.
+3. **Shaders.** Put `<name>.vert.slang` and `<name>.frag.slang` in `src/renderer/shaders`. Each build makes them for Metal, Vulkan and WebGPU with the
+   pinned [Slang](https://shader-slang.org). Embed the result with `#embed`.
 4. **Text.** Draw letters from an atlas. `engine/font/stb_truetype.h` makes one from a font, and `tests/test_font.c` shows how. Start with one language.
 5. **Sounds.** Put WAV files, and OGG files for music, in `assets/sounds`. The skill `add-content` in `.claude/skills` shows the code for the first one.
 6. **Menu.** Escape only pauses now. The host can already change volumes, full screen, keys and buttons, and quit. Only the pages are missing.
@@ -218,4 +221,4 @@ need to name it. Keep `LICENSE` in the source of your game: it covers the parts 
 
 miniaudio (public domain or MIT-0), stb (public domain or MIT), Handmade Math (public domain) and Tracy (BSD, only in profile
 builds) are in `vendor`, with their licenses. The repository does not contain SDL (zlib):
-`rake setup` downloads it.
+`rake setup` downloads it, and the shader compiler Slang (Apache 2.0 with the LLVM exception), which is not a part of the game.
