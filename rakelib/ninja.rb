@@ -16,7 +16,7 @@ class NinjaFile
   MACOS_MINIMUM_VERSION = "14.0"
   MAIN = "src/host/main.c"
   TRACY = "vendor/tracy/TracyClient.cpp"
-  TRACY_FLAGS = "-std=c++17 -g -fno-omit-frame-pointer -fvisibility=hidden"
+  TRACY_FLAGS = "-std=c++17 -g -fno-omit-frame-pointer -fvisibility=hidden -Wno-deprecated-declarations"
   MODULE_SOURCES = "src/{base,shared,game,view,module}/*.c"
   SYSTEMS = {
     macos: { flags: "-mmacosx-version-min=#{MACOS_MINIMUM_VERSION} -fPIC -pthread", library: "-dynamiclib", extension: ".dylib",

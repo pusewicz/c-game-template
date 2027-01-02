@@ -30,15 +30,24 @@ rescue Errno::ECONNREFUSED
   retry
 end
 
+def read_until(messages, text)
+  lines = +""
+  until lines.include?(text)
+    line = messages.gets or abort "#{lines}The program stopped before #{text}"
+    lines << line
+  end
+  lines
+end
+
 namespace :smoke do
   desc "Run the profile build in a window, ask for its profiler, and reload its library"
   task profile: "build:profile" do
     frames = ENV.fetch("FRAMES", "180")
     output, program = Open3.popen2e(host_binary(:profile), "-frames:#{frames}", *smoke_flags(HOST_PLATFORM)) do |_, messages, game|
-      reader = Thread.new { messages.read }
+      start = Timeout.timeout(30) { read_until(messages, "Display: ") }
       Timeout.timeout(30) { wait_for_profiler }
       touch "#{HOST_BUILD_DIR}/profile/module#{HOST_OS == :macos ? ".dylib" : ".so"}"
-      [reader.value, game.value]
+      [start + messages.read, game.value]
     end
     puts output
     abort "The profile build failed: #{program}" unless program.success?
