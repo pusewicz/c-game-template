@@ -155,6 +155,7 @@ Proof: `rake smoke:crash`, and `rake smoke:linux` and `rake smoke:windows` if Do
 
 - Only the debug device finds a wrong usage of textures and buffers. Test with a debug build.
 - SDL_GPU needs the SDL video system, also for `-record`.
+- On macOS, `rake profile TEMPLATE="Metal System Trace"` shows the times of the CPU and the GPU for each frame.
 - `SDL_Renderer` is not in the pinned SDL: `SDL_RENDER=OFF` in `rakelib/sdl.rake`.
 - Set `cycle = true` when you write to a texture or buffer in each frame. Without it, the GPU can still read the old content.
 - The swapchain texture can be null without an error, for example when the window is minimized. Submit the command buffer and skip the frame.

@@ -143,6 +143,13 @@ A usual game changes only `game.rb`, `README.md`, `references`, `assets`, `src/g
   and MinGW builds with Clang and GCC. MSVC was not tried.
 - `rake test:web`: the tests as WebAssembly in Node. The bot games must be equal to the references. `rake smoke:web` runs the page in Chrome. CI does both.
 
+## Debugger and profiler
+
+- `rake debug` opens the game in LLDB. Type `breakpoint set --name game_step`, and then `run`. On macOS it is the LLDB of Xcode, on Linux the one of LLVM.
+- `rake profile` records the optimized game with Instruments, and opens the trace with procedures and source lines. It needs Xcode, not only its
+  command line tools. `TEMPLATE="Metal System Trace"` or another name from `xcrun xctrace list templates` measures something else.
+- `ARGS` gives options to the game in both: `rake profile SECONDS=10 ARGS="-bot -seed:7"`.
+
 ## Files of the player
 
 The folder is `~/Library/Application Support/<id>` on macOS, `~/.local/share/<id>` on Linux and `%APPDATA%\<id>` on Windows.

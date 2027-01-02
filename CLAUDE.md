@@ -49,6 +49,10 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - `rake lint:tidy` checks sources and headers, also for includes that are not used and for compiler warnings. `src/**/*_windows.c` and
   `*_web.c` are checked only by the compilers of their systems.
 - `rake run`: hot reload. `rake run:release`: full speed.
+- `rake debug`: the game in LLDB, with ASan, without optimization and without hot reload. It stops at a crash before the crash report.
+  `ARGS="-bot -seed:7"` gives options to the game, here and in `rake profile`.
+- `rake profile`: play the optimized game in Instruments of Xcode, and open the trace at the end (macOS only). Ctrl-C and `SECONDS=10` also end it.
+  `TEMPLATE=Allocations` chooses another template. `xcrun xctrace list templates` lists them. `ARGS="-replay:<file>"` measures the same session again.
 - `rake record SEED=7 SECONDS=10`: play a bot game without a window, save `sound.wav` and print the state hash. The same seed and time give the same bytes.
 - `rake playtest SEEDS=500`: the bot must finish each seed, and `game_is_valid` must accept each state. It prints a hash of the last states.
 - `rake reference:check`: compare sound and states with `references`. Only a person decides about `reference:update`.
@@ -82,6 +86,8 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - `sdl_for` in `rakelib/sdl.rake` chooses SDL. Configs with `pinned_sdl` (release), other platforms and the CI use the pinned static SDL. Other configs
   use the shared SDL of the system, if `pkg-config` finds the pinned version or newer. `SDL=pinned` stops this.
 - `rakelib/layouts.rb` asks Clang for the types, and writes their hashes in `build/generated/layouts.h`. Hot reload, saves and replays compare them.
+- The config `profile` is the release build with its debug information and full paths, so that Instruments shows lines. Never ship it:
+  it has private paths, and an entitlement that lets other programs read its memory.
 - The pinned compiler is Clang 23. Other compilers use the config `portable` with fewer warnings and no sanitizers.
 
 ## Layers
@@ -207,4 +213,5 @@ There is none. The window stays empty, and some systems do not show an empty win
 - The Steam container has its own platform folder, `linux-x86_64-steam`. An SDL that Ubuntu built needs a newer glibc.
 - `rake build:linux` uses the Steam Runtime 4 SDK, pinned by digest in `packaging/linux/Dockerfile`. On ARM computers it is emulated and slow.
 - A missing entry in an array with `[NAME] = value` is zero, and the compiler says nothing. Use an X list with `ENUM_LIST_IS_COMPLETE`, or a test.
+- `leaks` on the whole game reports leaks inside the frameworks of Apple. So `rake leaks` checks only the test programs.
 - The static analyzer does not know `DEFER`. If a function in the same file fills the variable, it can report a leak that is not there. Release that memory by hand.
