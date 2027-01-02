@@ -102,7 +102,7 @@ class TestNewGame < RakeTest
     assert_equal TRIAL_ANSWERS, JSON.parse(text, symbolize_names: true).slice(*TRIAL_ANSWERS.keys)
     readme = File.read("#{@game}/README.md", encoding: "UTF-8")
     assert_operator readme, :start_with?, "# #{TRIAL_ANSWERS.fetch(:name)}\n"
-    assert_includes readme, "**Rules.**"
+    assert_equal ["## Commands"], readme.scan(/^## .*/)
   end
 
   def test_a_game_names_no_task_that_only_the_template_has

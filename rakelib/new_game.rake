@@ -88,18 +88,9 @@ def example_readme?(directory)
   File.foreach("#{directory}/README.md").first.to_s.chomp == EXAMPLE_TITLE
 end
 
-def readme_section(text, heading)
-  level = heading[/\A#+/].size
-  text[/^#{Regexp.escape(heading)}\n\n(.*?)(?=^\#{1,#{level}} |\z)/m, 1]&.strip || abort("README.md has no part #{heading.inspect}")
-end
-
-def new_game_readme(name, template)
+def new_game_readme(name)
   <<~MARKDOWN
     # #{name}
-
-    ## Design
-
-    #{readme_section(template, "### Questions before you start")}
 
     ## Commands
 
@@ -112,10 +103,6 @@ def new_game_readme(name, template)
 
     `rake -T` lists all tasks. `CLAUDE.md` has the rules of the code. The tools to install are in the
     [README of the template](https://github.com/#{TEMPLATE_REPOSITORY}#tools).
-
-    ## What to build next
-
-    #{readme_section(template, "## What to build next")}
   MARKDOWN
 end
 
@@ -130,7 +117,7 @@ def start_new_game(directory, answers)
   return errors if errors.any?
 
   files = { "game.rb" => new_game_config(answers, File.read("#{directory}/game.rb", encoding: "UTF-8")),
-            "README.md" => new_game_readme(answers.fetch(:name), File.read("#{directory}/README.md", encoding: "UTF-8")) }
+            "README.md" => new_game_readme(answers.fetch(:name)) }
   files.each { |path, text| File.write("#{directory}/#{path}", text) }
   rm "#{directory}/#{NEW_GAME_TASK_FILE}", verbose: false
   []
@@ -146,9 +133,8 @@ end
 
 def new_game_steps(id)
   ["", "The game is ready. Next:",
-   "  1. Answer the questions under \"Design\" in README.md",
-   "  2. Run `rake`, and then `rake run`",
-   "  3. Follow \"What to build next\" in README.md. `rake game:todo` lists the files",
+   "  1. Run `rake`, and then `rake run`",
+   "  2. Run `rake game:todo`. It lists the parts to replace with your own",
    "", "Tip: `gh repo create #{id} --private --source . --push` puts it on GitHub"]
 end
 
