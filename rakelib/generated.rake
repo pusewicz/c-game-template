@@ -29,7 +29,7 @@ def game_info_text
 end
 
 def generated_ninja_text
-  <<~NINJA
+  <<~NINJA + shader_ninja_text
     builddir = #{GENERATED_DIR}
 
     rule layouts
@@ -45,6 +45,7 @@ end
 def make_generated
   return if ENV["GENERATED"] == "ready"
 
+  prepare_shader_compiler
   clang_version
   write_if_changed GAME_INFO, game_info_text
   write_if_changed GENERATED_NINJA, generated_ninja_text
@@ -59,7 +60,7 @@ task :layouts do
   run_ninja GENERATED_NINJA, LAYOUTS_HEADER
 end
 
-desc "Make the hashes of the types and the header with the names"
+desc "Make the shaders, the hashes of the types and the header with the names"
 task :generated do
   make_generated
 end

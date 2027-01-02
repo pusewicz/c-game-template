@@ -44,5 +44,5 @@ verbose(false) unless ENV["V"]
 
 task default: %i[lint test build]
 
-desc "Do all that is missing: name a new game, install the pinned libraries in #{TOOLS_DIR}, and use the commit hook"
-task setup: %w[linker:setup sdl:setup hooks:install]
+desc "Do all that is missing: name a new game, install the pinned tools and libraries in #{TOOLS_DIR}, and use the commit hook"
+task setup: %w[linker:setup sdl:setup slang:install hooks:install]

@@ -13,6 +13,8 @@ ticks, and the window stays empty. `rake game:todo` lists the parts that your ga
 - Optional: another linker for development builds, [mold](https://github.com/rui314/mold) or lld of LLVM. `rake setup` shows a menu of the linkers that this
   computer has, and `rake linker` shows it again. `LINKER=mold`, `LINKER=lld` or `LINKER=system` wins over the answer. Release builds always use the linker
   of the system. macOS: `brew install mold`, 3.1 or newer, which is still in beta there. Ubuntu: `sudo apt install mold`.
+- `rake setup` downloads the shader compiler Slang to `.tools`: 28 to 84 MB, and about 80 MB on the disk. A game without shaders can remove
+  `rakelib/shaders.rake` and its names in `Rakefile`, `rakelib/generated.rake`, `rakelib/game.rake` and `rakelib/config.rake`.
 - Node and Python 3 for the browser version. The first browser build downloads the pinned Emscripten to `.tools`, about 300 MB, and
   1.4 GB on the disk. `rake smoke:web` also needs Chrome.
 - `.ruby-version` names Ruby 4.1. The Rake files also run on Ruby 3.3 and later. `bundle install` installs RuboCop for `rake check`; other tasks do not need it.
@@ -63,7 +65,7 @@ Start a new game from the template https://github.com/pusewicz/c-game-template.
    GAME_NAME='<name>' GAME_ID=<id> GAME_TITLE='<window title>' GAME_BUNDLE_ID=<bundle id> rake setup
 5. Run `rake`. Correct the causes until it passes. Do not remove a check or a warning. Keep LICENSE.
 6. If you changed something, show me the changes, and ask before you commit.
-7. Show me the list of `rake game:todo`, and recommend which part to do first. The skill `add-renderer` has the steps for
+7. Show me the list of `rake game:todo`, and recommend which part to do first. The skill `add-renderer` has facts for
    the renderer. Do not start on these parts.
    Tell me to open a new Claude Code session in the new folder, because its hooks and skills load only there.
 ```
@@ -165,7 +167,7 @@ Nothing goes over the network.
 
 ## Limits
 
-- There is no renderer, no menu and no text. The skill `add-renderer` in `.claude/skills` has the steps for a renderer.
+- There is no renderer, no menu and no text. The skill `add-renderer` in `.claude/skills` has facts for a renderer on SDL_GPU.
 - SDL_GPU does not work in the browser version: SDL 3.4 has no WebGPU driver. SDL 3.6 plans one, as an experiment, with shaders in WGSL.
   Until then, a renderer for the browser must use WebGL 2 or WebGPU directly.
 - The browser version was tested only in Chrome. It has no threads and no hot reload.
@@ -179,4 +181,4 @@ need to name it. Keep `LICENSE` in the source of your game: it covers the parts 
 
 miniaudio (public domain or MIT-0), stb (public domain or MIT), Handmade Math (public domain) and Tracy (BSD, only in profile
 builds) are in `vendor`, with their licenses. The repository does not contain SDL (zlib):
-`rake setup` downloads it.
+`rake setup` downloads it, and the shader compiler Slang (Apache 2.0 with the LLVM exception), which is not a part of the game.

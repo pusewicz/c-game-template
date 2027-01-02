@@ -40,7 +40,8 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 
 - `game.rb` sets the names and the version in the block of `Game.configure`. `rakelib/game_config.rb` has a rule for each setting, and a wrong one
   stops each Rake task. Read a setting with `Game.config.id`.
-- `rake setup`: do all that is missing: ask for the linker, install the pinned SDL, and use the commit hook. Do this first, and again at any time.
+- `rake setup`: do all that is missing: ask for the linker, install the pinned SDL and the shader compiler Slang, and use the commit hook.
+  Do this first, and again at any time.
   It does not build SDL if the system has the same or a newer one.
 - `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
@@ -85,8 +86,8 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 
 ## Skills
 
-- `verify-change`: prove a change. `add-content`: add a sound, action or setting. `release`: make a release.
-- `add-renderer`: add a renderer, from a cleared window to the first sprite or mesh.
+- `verify-change`: prove a change. `release`: make a release.
+- `add-renderer`: facts for a renderer on SDL_GPU. The design belongs to the game.
 
 ## Build
 
@@ -98,10 +99,13 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
   - flags of a config, or a new config: `CONFIGS` in `rakelib/configs.rb`. `rake build:<name>` builds it. Flags of a system: `SYSTEMS` in `rakelib/ninja.rb`.
   - another SDL for a system: `SDL_RELEASES` in `rakelib/sdl.rake`. This system then never uses the SDL of the computer.
   - system packages: `packaging/ubuntu/setup.sh` and the `Dockerfile` of each container.
-  - a generated file, such as a shader: a rule in `generated_ninja_text` in `rakelib/generated.rake`. `#embed` finds the file in `build/generated`.
+  - a generated file: a rule in `generated_ninja_text` in `rakelib/generated.rake`. `#embed` finds the file in `build/generated`.
   - what the files of a folder can include: `FOLDER_INCLUDES` in `rakelib/lint.rake`.
   - the config of `smoke:linux`: `LINUX_SMOKE_CONFIG` in `rakelib/containers.rake`. ASan stops the JIT of the software Vulkan driver, so a game with
     a renderer uses `:ubsan`.
+- `rakelib/shaders.rake` pins the shader compiler Slang, which `rake setup` installs. Each build compiles `src/**/*.{vert,frag,comp}.slang` to
+  `build/generated/<name>.<stage>.msl`, `.spv` and `.wgsl`. Other `.slang` files are only for `import`. Without shaders, the build never starts Slang.
+  A system needs its checksum in `SLANG_CHECKSUMS`. To change what is compiled, change `SHADER_STAGES`, `SHADER_TARGETS` or `SHADER_FLAGS`.
 - `.github/actions/setup` caches what the CI downloads: the packages of Ubuntu, `.tools`, the drivers for Windows, and the container images of
   `windows-build`. The Steam image is too large for the gain. The packages and images have the week in the key, so each week the first run
   downloads them again. Use this action in each job.
@@ -169,7 +173,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 There is none, but the checks are ready for one. If `-record` writes `picture.png` next to `sound.wav`, the references compare it, with a tolerance
 of 2 of 255 for each color. Containers and the CI have a software Vulkan driver, and a message of the GPU validation fails the smoke tests.
 
-The window stays empty, and some systems do not show an empty window (Wayland). The skill `add-renderer` has the steps, on SDL_GPU for 2D and 3D.
+The window stays empty, and some systems do not show an empty window (Wayland). The skill `add-renderer` has the facts for one on SDL_GPU.
 
 - It belongs in `src/renderer`, and only the host calls it. `src/game` and `src/view` never know it: the view fills `Frame`, and the host gives that to the renderer.
 - Until then, `wait_for_next_frame` in `src/host/app.c` limits the loop to 60 frames in a second.
@@ -226,6 +230,9 @@ The window stays empty, and some systems do not show an empty window (Wayland). 
 
 ## Audio
 
+- `src/view/sounds.c` has no sound now. For each one, embed a file of `assets/sounds` in an array, and add its value to `Sound` in `sounds.h`. Make the table
+  from one X list with lines like `X(SOUND_JUMP, JUMP)`, check it with `ENUM_LIST_IS_COMPLETE(SOUND_LIST, SOUND_COUNT)`, and return it with `slice_of(ByteFiles, SOUNDS)`.
+- Call `frame_sound` at the event, and `frame_loop` in each frame. A loop fades out when the call stops. No check finds a sound that is never played.
 - SDL is the device. miniaudio has no device and no threads: the SDL callback and the recorder both call `audio_render`.
 - The audio callback holds the lock of the SDL stream. Use the `audio_*` procedures, not miniaudio, in the host.
 - Do not allocate in the callback. A test counts the allocations.
