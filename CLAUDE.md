@@ -36,6 +36,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 
 ## Commands
 
+- `rake game:new`: start a game after the clone. It asks for the names, writes `game.rb` and `README.md`, adds `origin` and runs `rake setup`. It works one time.
 - `rake setup`: install the pinned SDL and miniaudio. Do this first. It does not build SDL if the system has the same or a newer one.
 - `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
@@ -69,6 +70,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 ## Skills
 
 - `verify-change`: prove a change. `add-content`: add a sound, action or setting. `release`: make a release.
+- `add-renderer`: add a renderer, from a cleared window to the first sprite or mesh.
 
 ## Build
 
@@ -105,20 +107,10 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 
 ## Renderer
 
-There is none. The window stays empty, and some systems do not show an empty window (Wayland). To add one:
+There is none. The window stays empty, and some systems do not show an empty window (Wayland). The skill `add-renderer` has the steps, on SDL_GPU for 2D and 3D.
 
-- Put it in `src/renderer`, and let only the host call it. Keep `src/game` without it. Add a rule for its includes to `rake lint:layers`.
-- Recommend SDL_GPU: it is in the pinned SDL, and it is good for 2D and 3D. `SDL_Renderer` is not in the build: `SDL_RENDER=OFF` in `rakelib/sdl.rake`.
-- Put the data to draw in `Frame` in `src/shared/frame.h`, and fill it in `view_update`. Put pictures and shaders in `Assets` in `src/shared/api.h`, so that they reload too.
-- In `src/host/app.c`, create it in `app_start`, load its assets in `app_load_assets`, draw at the end of `app_frame`, and destroy it in `app_stop`.
-- `wait_for_next_frame` in `src/host/app.c` limits the loop to 60 frames in a second. Replace it when the swapchain waits for the display. Keep a wait for a hidden window.
-- Draw positions between two ticks with `View_Input.tick_fraction`. Keep the position of the last tick in the state for this.
-- Add the GPU and its driver to the crash report with `add_fact`.
-- Shaders need a Rake task with a pinned compiler. SDL_GPU needs Vulkan 1.1 for SPIR-V 1.3, and asks for 1.0 if the device properties do not set it.
-- Use the debug device of SDL_GPU in debug builds, and Metal validation in `rake smoke`. Linux and Windows containers and the Windows CI need a software Vulkan driver.
-  ASan stops its JIT, so use a config without ASan there.
-- Let `-record` save a picture, and compare it in `rake reference:check`.
-
+- It belongs in `src/renderer`, and only the host calls it. `src/game` and `src/view` never know it: the view fills `Frame`, and the host gives that to the renderer.
+- Until then, `wait_for_next_frame` in `src/host/app.c` limits the loop to 60 frames in a second.
 
 ## HiDPI
 

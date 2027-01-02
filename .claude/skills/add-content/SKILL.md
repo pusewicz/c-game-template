@@ -56,7 +56,7 @@ The type `Input` changes, so stop `rake run` and start it again.
 
 ## Picture, text, menu or shader
 
-The template has none of them. Read "Renderer" in `CLAUDE.md` and "What to build next" in the README of the template. When the game has its own, describe here which files change together.
+The template has none of them. The skill `add-renderer` makes the renderer and the shaders. Text and a menu come after it. When the game has its own, describe here which files change together.
 
 ## Marks
 
