@@ -23,7 +23,7 @@ end
 
 desc "Run the tests with ASan and UBSan, and the proofs of the checks"
 task test: %w[test:dev test:layouts test:layers test:types test:math test:safety test:private test:hooks test:worktree test:new_game test:game_config
-              test:config test:additions test:pictures]
+              test:config test:includes test:pictures]
 
 namespace :test do
   task(:dev) { run_tests :dev }
@@ -113,6 +113,17 @@ namespace :test do
     end
     count = FORBIDDEN_INCLUDES.values.sum(&:size) + (layers.size * REFUSED_CODE.size)
     puts "The layer check refuses #{count} forbidden includes, functions and globals"
+  end
+
+  desc "Prove that the renderer cannot include other parts of the project"
+  task :includes do
+    folders = FOLDER_INCLUDES.fetch("src/renderer")
+    refused = %w[game/state.h view/view.h engine/platform/platform.h host/app.h]
+    accepted = refused.select { |path| forbidden_includes(folders, "#pragma once\n\n#include \"#{path}\"\n").empty? }
+    abort "The check of the includes accepts #{accepted.join(", ")}" if accepted.any?
+    permitted = %w[shared/frame.h renderer/renderer.h game_info.h].map { |path| "#include \"#{path}\"\n" }.join
+    abort "The check of the includes refuses a permitted one" if forbidden_includes(folders, "#{permitted}#include <SDL3/SDL.h>\n").any?
+    puts "The check refuses #{refused.size} includes of the renderer"
   end
 
   desc "Prove that the commit hook is found from each worktree, and that a hook of another folder is refused"

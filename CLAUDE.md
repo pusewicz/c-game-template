@@ -93,16 +93,14 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - `src/host/main.c` is the game. All other files of `src` are linked in the game, the tests, the tools and the fuzz targets.
 - `sdl_for` in `rakelib/sdl.rake` chooses SDL. Configs with `pinned_sdl` (release), other platforms and the CI use the pinned static SDL. Other configs
   use the shared SDL of the system, if `pkg-config` finds the pinned version or newer. `SDL=pinned` stops this.
-- `build.rb` belongs to the game, and only adds to the build. Text gets a space and the new text, lists get the new items, and a new name is a new entry.
-  An unknown name stops Rake. `rakelib/additions.rb` merges it, and `test:additions` proves this.
-  - `configs`: options for a config of `rakelib/configs.rb`, or a new config. `rake build:<name>` builds it.
-  - `systems`: flags for `macos`, `linux`, `windows` or `web`, with the names of `TEMPLATE_SYSTEMS` in `rakelib/ninja.rb`.
-  - `sdl`: another `version`, `url` and `checksum` of SDL for a system. This system then never uses the SDL of the computer.
-  - `packages`: more packages for the `linux` container and the Linux computers of the CI, and for the `windows` container.
-  - `includes`: a folder, and the folders that its files can include. `rake lint:layers` checks this.
-  - `linux_smoke`: the config of `smoke:linux`. ASan stops the JIT of the software Vulkan driver, so a game with a renderer uses `ubsan`.
-- A game puts its own tasks in a new file in `rakelib`. `generate_file(output, source, command, inputs: [])` there makes a file before each build, such
-  as a shader. `#embed` finds it in `build/generated`. `task setup: "slang:install"` adds a step to a task of the template, also to `lint` and `test`.
+- The build files belong to the game. Change them directly:
+  - flags of a config, or a new config: `CONFIGS` in `rakelib/configs.rb`. `rake build:<name>` builds it. Flags of a system: `SYSTEMS` in `rakelib/ninja.rb`.
+  - another SDL for a system: `SDL_RELEASES` in `rakelib/sdl.rake`. This system then never uses the SDL of the computer.
+  - system packages: `packaging/ubuntu/setup.sh` and the `Dockerfile` of each container.
+  - a generated file, such as a shader: a rule in `generated_ninja_text` in `rakelib/generated.rake`. `#embed` finds the file in `build/generated`.
+  - what the files of a folder can include: `FOLDER_INCLUDES` in `rakelib/lint.rake`.
+  - the config of `smoke:linux`: `LINUX_SMOKE_CONFIG` in `rakelib/containers.rake`. ASan stops the JIT of the software Vulkan driver, so a game with
+    a renderer uses `:ubsan`.
 - `rakelib/linker.rake` chooses the linker, `system`, `lld` or `mold`: first `LINKER`, then the answer to the menu of `rake setup` or `rake linker` in
   `.tools/linker`, then `system`. Setup asks only in a terminal, and never in the CI. All worktrees share the answer. The configs `release` and `instruments`, packages,
   `test:compiler`, Windows and the browser always use their default linker. A changed linker links again, and compiles nothing.

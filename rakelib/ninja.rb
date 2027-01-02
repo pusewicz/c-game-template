@@ -18,7 +18,7 @@ class NinjaFile
   TRACY = "vendor/tracy/TracyClient.cpp"
   TRACY_FLAGS = "-std=c++17 -g -fno-omit-frame-pointer -fvisibility=hidden -Wno-deprecated-declarations"
   MODULE_SOURCES = "src/{base,shared,game,view,module}/*.c"
-  TEMPLATE_SYSTEMS = {
+  SYSTEMS = {
     macos: { flags: "-mmacosx-version-min=#{MACOS_MINIMUM_VERSION} -fPIC -pthread", library: "-dynamiclib", extension: ".dylib",
              small: "-Wl,-dead_strip -Wl,-S", tracy: "-lc++" },
     linux: { flags: "-D_GNU_SOURCE -fPIC -pthread", library: "-shared -Wl,-Bsymbolic", extension: ".so",
@@ -31,8 +31,6 @@ class NinjaFile
            game: "-sENVIRONMENT=web -sEXIT_RUNTIME -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,addRunDependency,removeRunDependency -lidbfs.js",
            program: "-sENVIRONMENT=node -sNODERAWFS -sEXIT_RUNTIME" }
   }.freeze
-  SYSTEMS = add_systems(TEMPLATE_SYSTEMS, BUILD.fetch(:systems)).freeze
-  check_names("sdl", BUILD.fetch(:sdl).keys, SYSTEMS.keys)
 
   attr_reader :dir, :libraries
 
