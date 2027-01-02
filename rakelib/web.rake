@@ -146,7 +146,8 @@ end
 namespace :package do
   desc "Pack the browser version in #{PACKAGE_DIR}, with index.html at the top"
   task web: "build:web" do
-    pack("web.zip", WEB_PAGE_DIR) do |archive|
+    check_private_paths(*FileList["#{WEB_PAGE_DIR}/*"].exclude("**/*.js"))
+    pack("web.zip", WEB_PAGE_DIR, name_as_word: false) do |archive|
       cd(WEB_PAGE_DIR, verbose: false) { sh "zip", "-q", "-X", "-r", archive, "." }
     end
   end

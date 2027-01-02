@@ -154,7 +154,8 @@ There is none. The window stays empty, and some systems do not show an empty win
 ## Private paths
 
 - `rake package:*`, `rake app` and `app:release` stop if a binary or package has the home folder, the project folder or the user name of this computer.
-  A user name with less than 5 characters counts only in a folder path of a user.
+  A user name with less than 5 characters counts only in a folder path of a user. The same is true in the JavaScript of Emscripten and in `package:web`,
+  because its code has usual words as names, like `runner`.
 
 ## Save and settings
 
