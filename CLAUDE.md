@@ -25,9 +25,9 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - The tests of host and engine use the small game in `tests/stand_in.h`, never the rules of `src/game`. So a game can change its rules, and these tests still pass.
   Only the check of the save samples in `tests/test_host.c` uses the real game.
 - Do not remove a warning flag or a sanitizer to make a check pass.
-- Use SDL3, miniaudio and three files of stb only: `stb_truetype.h`, `stb_rect_pack.h` and `stb_vorbis.c`. Do not add SDL_mixer, SDL_ttf or SDL_image.
+- Use SDL3, miniaudio, Handmade Math and three files of stb only: `stb_truetype.h`, `stb_rect_pack.h` and `stb_vorbis.c`. Do not add SDL_mixer, SDL_ttf or SDL_image.
   SDL reads and writes PNG with `SDL_LoadPNG` and `SDL_SavePNG`.
-- The sources of miniaudio and stb are in `vendor`, unchanged. Never edit or format them. `vendor/README.md` has their versions. Our options are in
+- The sources of miniaudio, stb and Handmade Math are in `vendor`, unchanged. Never edit or format them. `vendor/README.md` has their versions. Our options are in
   `vendor/include` and `vendor/*.c`. SDL is not there: `rake setup` downloads and builds it.
 - `build/` and `.tools/` are generated, so an edit there is lost. Change the source or the task that makes the file.
 - Change the state of an actor in one procedure, which also clears the timers of the old state.
@@ -92,8 +92,12 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - Do not put changing globals in `shared`, `game` or `view`. The host and the library each have a copy. Use `static const` or a state.
 - The host knows only `Api` in `src/shared/api.h`. It never reads the game state.
 - Random numbers of the rules come from `src/game/random.h`.
-- Use the functions of `src/base/real.h` for `sin`, `cos`, `exp`, `log` and `pow`. The C library gives different results on each system. `-ffp-contract=off` stops
+- Use the functions of `src/base/real.h` for `sin`, `cos`, `acos`, `exp`, `log` and `pow`. The C library gives different results on each system. `-ffp-contract=off` stops
   fused operations for the same reason.
+- For vectors of 3 and 4, matrices and quaternions, include `game_handmade_math.h`. All layers can use it, with names like `HMM_MulM4`. Never include
+  `HandmadeMath.h` directly: the wrapper takes the functions of `real.h`, and replaces the fused operations of ARM. With it, Intel and ARM give the same bits.
+  `tests/test_handmade_math.c` checks this. `Vec2` and `Int2` stay in `src/base/vector.h`.
+- `rakelib/layouts.rb` reads Handmade Math without SIMD, so that a saved type has the same hash on Intel and ARM.
 - Only `src/engine/audio` knows miniaudio. Game and view send requests with the types of `src/shared`.
 - Only the renderer uses `stb_truetype.h` and `stb_rect_pack.h`, through `game_stb_truetype.h`. They make an atlas in memory, and need no GPU.
   `tests/test_font.c` shows the calls. stb does not check its files: give it only fonts and sounds that come with the game.

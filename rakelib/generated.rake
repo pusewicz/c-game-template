@@ -33,7 +33,7 @@ def generated_ninja_text
     builddir = #{GENERATED_DIR}
 
     rule layouts
-      command = #{RbConfig.ruby} rakelib/layouts.rb #{llvm("clang")} $out
+      command = #{RbConfig.ruby} rakelib/layouts.rb #{llvm("clang")} $out #{LAYER_INCLUDES.join(" ")} -DHANDMADE_MATH_NO_SIMD
       depfile = $out.d
       restat = 1
       description = LAYOUTS $out

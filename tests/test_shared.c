@@ -52,6 +52,14 @@ static void test_math_is_correct(void) {
   }
 }
 
+static void test_the_arc_cosine_is_correct(void) {
+  for (int step = -1000; step <= 1000; step++) {
+    f32 const x = (f32)step / 1000;
+    GUARD(near(real_acos(x), acos((f64)x)));
+  }
+  GUARD(isnan(real_acos(1.001f)) && isnan(real_acos(-1.001f)) && isnan(real_acos(NAN)));
+}
+
 static void test_math_gives_the_same_bits_on_each_system(void) {
   u64 hash = HASH_SEED;
   for (int step = 1; step <= 2000; step++) {
@@ -125,6 +133,7 @@ static void test_a_save_goes_through_each_upgrade_after_its_version(void) {
 int main(void) {
   test_frame_requests_are_kept_until_the_next_clear();
   test_math_is_correct();
+  test_the_arc_cosine_is_correct();
   test_a_save_goes_through_each_upgrade_after_its_version();
   test_math_gives_the_same_bits_on_each_system();
   return 0;
