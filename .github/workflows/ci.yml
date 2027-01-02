@@ -3,7 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md"]
   pull_request:
+    paths-ignore: ["**.md"]
   workflow_dispatch:
 
 permissions:
@@ -14,23 +16,41 @@ env:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   checks:
-    name: ${{ matrix.os }} / ${{ matrix.task }}
+    name: ${{ matrix.os }} / ${{ matrix.group }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-26.04, ubuntu-26.04-arm, macos-26]
-        task: [lint, test, test:o0, test:tsan, test:release, test:profile, fuzz, reference:check]
+        group: [debug, release]
         include:
-          - { os: ubuntu-26.04, task: test:msan }
-          - { os: ubuntu-26.04-arm, task: test:msan }
-          - { os: macos-26, task: leaks }
-          - { os: macos-26, task: smoke }
-          - { os: macos-26, task: smoke:crash }
-          - { os: macos-26, task: package:macos }
+          - group: debug
+            tasks: |
+              lint
+              test
+              test:o0
+              test:tsan
+          - group: release
+            tasks: |
+              test:release
+              test:profile
+              reference:check
+              fuzz
+          - { os: ubuntu-26.04, group: debug, system_tasks: test:msan }
+          - { os: ubuntu-26.04-arm, group: debug, system_tasks: test:msan }
+          - os: macos-26
+            group: debug
+            system_tasks: |
+              smoke
+              leaks
+          - os: macos-26
+            group: release
+            system_tasks: |
+              smoke:crash
+              package:macos
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -38,8 +58,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: rake ${{ matrix.task }}
-        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} rake ${{ matrix.task }}
+      - uses: ./.github/actions/rake
+        with:
+          tasks: |
+            ${{ matrix.tasks }}
+            ${{ matrix.system_tasks }}
 
   ruby:
     name: RuboCop
@@ -103,13 +126,12 @@ jobs:
           retention-days: 1
 
   windows:
-    name: ${{ matrix.os }} / ${{ matrix.task }}
+    name: ${{ matrix.os }}
     needs: windows-build
     strategy:
       fail-fast: false
       matrix:
         os: [windows-2022, windows-2025]
-        task: [windows:test, windows:reference, windows:smoke]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -121,7 +143,12 @@ jobs:
           name: windows-programs
           path: build/windows-x86_64
       - uses: ./.github/actions/setup
-      - run: rake ${{ matrix.task }}
+      - uses: ./.github/actions/rake
+        with:
+          tasks: |
+            windows:test
+            windows:reference
+            windows:smoke
 
   web:
     name: Browser

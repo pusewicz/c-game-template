@@ -3,7 +3,7 @@ description: Install the compilers and the pinned libraries, and keep their down
 
 inputs:
   package:
-    description: One more compiler package
+    description: More packages, with a space between them
     default: ""
   containers:
     description: "`true` keeps the container images of this job"
@@ -35,7 +35,7 @@ runs:
         CACHED: ${{ steps.packages.outputs.cache-hit }}
       run: |
         if [ "$CACHED" != true ] || ! sudo apt-get install -y -qq --no-install-recommends --no-download /var/cache/ci-apt/*.deb; then
-          sudo packaging/ubuntu/setup.sh ${PACKAGE:+"$PACKAGE"}
+          sudo packaging/ubuntu/setup.sh $PACKAGE
         fi
     - if: runner.os == 'macOS'
       shell: bash
@@ -43,8 +43,8 @@ runs:
         PACKAGE: ${{ inputs.package }}
         HOMEBREW_NO_AUTO_UPDATE: "1"
       run: |
-        if [ "$PACKAGE" = mold ]; then brew update --quiet; fi
-        brew install --quiet llvm ninja cmake ${PACKAGE:+"$PACKAGE"}
+        if [[ " $PACKAGE " == *" mold "* ]]; then brew update --quiet; fi
+        brew install --quiet llvm ninja cmake $PACKAGE
     - if: runner.os != 'Windows'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:

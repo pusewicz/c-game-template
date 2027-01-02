@@ -1,0 +1,31 @@
+name: Rake
+description: Run each task, also after a failed one, and fail at the end if one failed
+
+inputs:
+  tasks:
+    description: One task and its arguments in each line
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TASKS: ${{ inputs.tasks }}
+      run: |
+        if [ "$RUNNER_OS" = Linux ]; then run="xvfb-run -a rake"; else run=rake; fi
+        failed=""
+        while read -r task; do
+          if [ -z "$task" ]; then continue; fi
+          echo "::group::rake $task"
+          start=$SECONDS
+          result=passed
+          $run $task < /dev/null || result=FAILED
+          echo "::endgroup::"
+          echo "$result after $((SECONDS - start)) s: rake $task"
+          if [ "$result" = FAILED ]; then
+            echo "::error::rake $task failed"
+            failed=yes
+          fi
+        done <<< "$TASKS"
+        [ -z "$failed" ]
