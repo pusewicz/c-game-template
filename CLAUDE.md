@@ -25,9 +25,9 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - The tests of host and engine use the small game in `tests/stand_in.h`, never the rules of `src/game`. So a game can change its rules, and these tests still pass.
   Only the check of the save samples in `tests/test_host.c` uses the real game.
 - Do not remove a warning flag or a sanitizer to make a check pass.
-- Use SDL3, miniaudio, Handmade Math and three files of stb only: `stb_truetype.h`, `stb_rect_pack.h` and `stb_vorbis.c`. Do not add SDL_mixer, SDL_ttf or SDL_image.
+- Use SDL3, miniaudio, Handmade Math, the client of Tracy and three files of stb only: `stb_truetype.h`, `stb_rect_pack.h` and `stb_vorbis.c`. Do not add SDL_mixer, SDL_ttf or SDL_image.
   SDL reads and writes PNG with `SDL_LoadPNG` and `SDL_SavePNG`.
-- The sources of miniaudio, stb and Handmade Math are in `vendor`, unchanged. Never edit or format them. `vendor/README.md` has their versions. Our options are in
+- The sources of miniaudio, stb, Handmade Math and Tracy are in `vendor`, unchanged. Never edit or format them. `vendor/README.md` has their versions. Our options are in
   `vendor/include` and `vendor/*.c`. SDL is not there: `rake setup` downloads and builds it.
 - `build/` and `.tools/` are generated, so an edit there is lost. Change the source or the task that makes the file.
 - Change the state of an actor in one procedure, which also clears the timers of the old state.
@@ -49,6 +49,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - `rake lint:tidy` checks sources and headers, also for includes that are not used and for compiler warnings. `src/**/*_windows.c` and
   `*_web.c` are checked only by the compilers of their systems.
 - `rake run`: hot reload. `rake run:release`: full speed.
+- `rake run:profile`: hot reload with optimization, without sanitizers and with the Tracy profiler. `test:profile` and `smoke:profile` test this build.
 - `rake record SEED=7 SECONDS=10`: play a bot game without a window, save `sound.wav` and print the state hash. The same seed and time give the same bytes.
 - `rake playtest SEEDS=500`: the bot must finish each seed, and `game_is_valid` must accept each state. It prints a hash of the last states.
 - `rake reference:check`: compare sound and states with `references`. Only a person decides about `reference:update`.
@@ -113,6 +114,15 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - Old libraries stay loaded, because a state can point to their constants.
 - The view embeds the files in `assets` with `#embed`, so they reload too.
 - The view finds events when it compares the rules with its last copy. Zero or many ticks in a frame are correct.
+
+## Profiler
+
+- Only the config `profile` has Tracy. It is for macOS and Linux. In all other builds `PROFILE_ZONE` makes no code, and Tracy is not compiled.
+- Write `PROFILE_ZONE("Name");` from `base/profile.h` at the start of a scope. It measures until the scope ends. All layers can use it, also game and view.
+- Only `src/engine/profiler` knows Tracy. The library of the hot reload gets the profiler from the host, as it gets the handler of `GUARD`.
+- Tracy reads the names of the zones later, so this build does not unload old libraries, also not at the end.
+- `Zone` must keep all fields of the zone of Tracy. If one is missing, zones do not end, and the game hangs at the end while a viewer is connected.
+- Tracy records only while a viewer is connected, and accepts only viewers on the same computer. The viewer must have the version that `rake run:profile` prints.
 
 ## Renderer
 

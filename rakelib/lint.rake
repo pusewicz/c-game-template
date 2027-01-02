@@ -173,7 +173,7 @@ end
 
 desc "The gate: everything that must pass before work is done"
 task :check do
-  %w[doctor lint lint:ruby test test:o0 test:tsan test:release reference:check].each do |name|
+  %w[doctor lint lint:ruby test test:o0 test:tsan test:release test:profile reference:check].each do |name|
     puts "== #{name}"
     Rake::Task[name].invoke
   end

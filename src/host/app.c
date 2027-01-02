@@ -1,6 +1,7 @@
 #include "host/app.h"
 
 #include "base/types.h"
+#include "engine/profiler/profiler.h"
 
 static constexpr usize ARENA_SIZE = (usize)64 * 1024 * 1024;
 static constexpr u64 FRAME_TIME = (u64)SDL_NS_PER_SECOND / TICKS_PER_SECOND;
@@ -96,6 +97,7 @@ void app_stop(void *user_data) {
 }
 
 [[nodiscard]] static bool step_game(App *app, Input input) {
+  PROFILE_ZONE("Tick");
   Module *m = &app->module;
   input.pressed = clock_take_pressed(&app->clock);
   if (app->replay.loaded) {
@@ -113,6 +115,7 @@ void app_stop(void *user_data) {
 }
 
 void app_update(App *app, Window_Input const *input, Prompts const *prompts, f64 seconds) {
+  PROFILE_ZONE("Update");
   Module *m = &app->module;
   if (!app->frame.paused && !input->interrupted) {
     int const ticks = clock_advance(&app->clock, seconds, input->input.pressed);
@@ -159,6 +162,7 @@ static void take_window_changes(App *app, Window *window, Window_Input const *in
 }
 
 static void store_game(App *app) {
+  PROFILE_ZONE("Store game");
   int const revision = module_status(&app->module).save_revision;
   if (revision != app->save_revision) {
     app->save_revision = revision;
@@ -167,6 +171,7 @@ static void store_game(App *app) {
 }
 
 static void wait_for_next_frame(App const *app) {
+  PROFILE_ZONE("Wait");
   u64 const now = SDL_GetTicksNS();
   u64 const next = app->last_frame + FRAME_TIME;
   if (now < next) {
@@ -244,4 +249,5 @@ void app_frame(void *user_data, Window *window) {
   if (!BROWSER_TIMES_FRAMES) {
     wait_for_next_frame(app);
   }
+  profiler_mark_frame();
 }

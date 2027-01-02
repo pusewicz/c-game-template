@@ -1,6 +1,7 @@
 #include <SDL3/SDL_main.h>
 
 #include "base/types.h"
+#include "engine/profiler/profiler.h"
 #include "game_info.h"
 #include "host/app.h"
 #include "host/record.h"
@@ -76,6 +77,7 @@ static char const START_FAILURE[] =
 int main(int argc, char *argv[]) {
   log_to_console();
   guard_set_handler(crash_guard);
+  profiler_set(profiler_tracy());
   App *app = app_create();
   app->library_name = LIBRARY_NAME;
   switch (options_parse(&app->options, argc, argv)) {
