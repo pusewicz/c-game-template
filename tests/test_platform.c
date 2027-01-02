@@ -209,25 +209,35 @@ static void test_prompts_follow_the_device_and_the_gamepad_type(void) {
   expect_button_name(SDL_GAMEPAD_TYPE_PS5, SDL_GAMEPAD_BUTTON_START, "Options");
 }
 
-static void push_event(SDL_EventType type) {
+static void handle_event(Window *window, SDL_EventType type) {
   SDL_Event event = {};
   event.type = type;
-  GUARD(SDL_PushEvent(&event));
+  window_handle_event(window, &event);
 }
 
-static void test_events_in_the_sdl_queue_pause_and_continue(void) {
+static void test_events_pause_continue_and_end_the_game(void) {
   Window window = fake_window();
-  GUARD(SDL_InitSubSystem(SDL_INIT_EVENTS));
-  push_event(SDL_EVENT_WINDOW_FOCUS_LOST);
-  poll_events(&window);
+  handle_event(&window, SDL_EVENT_WINDOW_FOCUS_LOST);
   GUARD(window_take_input(&window).interrupted);
   GUARD(window_is_away(&window));
-  push_event(SDL_EVENT_WINDOW_FOCUS_GAINED);
-  push_event(SDL_EVENT_QUIT);
-  poll_events(&window);
+  handle_event(&window, SDL_EVENT_WINDOW_FOCUS_GAINED);
   GUARD(!window_is_away(&window));
-  GUARD(window.quit_requested);
-  SDL_QuitSubSystem(SDL_INIT_EVENTS);
+  GUARD(window_result(&window) == SDL_APP_CONTINUE);
+  handle_event(&window, SDL_EVENT_QUIT);
+  GUARD(window_result(&window) == SDL_APP_SUCCESS);
+  window_quit(&window, true);
+  window_quit(&window, false);
+  GUARD(window_result(&window) == SDL_APP_FAILURE);
+}
+
+static void test_a_changed_display_waits_for_the_next_frame(void) {
+  Window window = fake_window();
+  GUARD(!window.display_changed);
+  handle_event(&window, SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED);
+  GUARD(window.display_changed);
+  window.display_changed = false;
+  handle_event(&window, SDL_EVENT_WINDOW_RESTORED);
+  GUARD(window.display_changed);
 }
 
 static void test_a_removed_gamepad_interrupts_the_game(void) {
@@ -288,7 +298,8 @@ int main(void) {
   test_a_captured_key_swaps_with_the_action_that_had_it();
   test_an_extra_key_works_until_an_action_takes_it();
   test_prompts_follow_the_device_and_the_gamepad_type();
-  test_events_in_the_sdl_queue_pause_and_continue();
+  test_events_pause_continue_and_end_the_game();
+  test_a_changed_display_waits_for_the_next_frame();
   test_a_removed_gamepad_interrupts_the_game();
   test_the_default_keys_and_buttons_are_complete_and_have_no_conflict();
   test_each_key_and_button_name_fits_in_a_prompt();

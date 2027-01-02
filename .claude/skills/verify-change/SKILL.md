@@ -14,7 +14,7 @@ description: Proves that a change in this game works and breaks nothing else. Us
 5. Run `rake`, and `rake check` before a release or after a change of the engine. Then run `rake playtest SEEDS=500`: the bot must finish each game with a valid state.
 6. Run `rake reference:check`. It compares the scenes of `game.rb` with `references`, and names each difference.
 7. For the engine or the window, also run `rake smoke`, and `rake smoke:linux` and `rake smoke:windows` if Docker runs.
-8. For the host, the engine or the math, also run `rake test:web smoke:web`. The browser has 32-bit pointers and another main loop.
+8. For the host, the engine or the math, also run `rake test:web smoke:web`. The browser has 32-bit pointers, and it calls the frames itself.
 
 ## If a reference is different
 

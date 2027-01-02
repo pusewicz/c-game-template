@@ -136,6 +136,15 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - Only the renderer uses `stb_truetype.h` and `stb_rect_pack.h`, through `src/engine/font/stb_truetype.h`. They make an atlas in memory, and need no GPU.
   `tests/test_font.c` shows the calls. stb does not check its files: give it only fonts and sounds that come with the game.
 
+## Main loop
+
+- SDL owns the main loop. `src/host/main.c` defines `SDL_MAIN_USE_CALLBACKS`, and has `SDL_AppInit`, `SDL_AppEvent`, `SDL_AppIterate` and `SDL_AppQuit`. There is no `main` and no
+  event loop of ours: do not call `SDL_PollEvent`.
+- `SDL_AppInit` also does the work of `-help` and `-record`, and then ends the program without a frame.
+- `SDL_AppEvent` only writes in `Window`, and the next frame reads it. SDL can call it from another thread on phones. `GUARD` stops there, because `Window` has no lock.
+- SDL also sends events and frames while the player moves or resizes the window. So `window_start_frame` waits until no mouse button is down before it fits the window to a changed display.
+- `SDL_AppQuit` runs also when `SDL_AppInit` failed. SDL calls `SDL_Quit` after it.
+
 ## Hot reload
 
 - Debug builds load `build/<platform>/dev/module`. Release builds link `src/module` directly.
@@ -168,10 +177,10 @@ The window stays empty, and some systems do not show an empty window (Wayland). 
 ## Browser
 
 - `rakelib/emscripten.rake` pins Emscripten, and `rakelib/web.rake` builds with it. It has its own Clang, so the web build does not use the Clang of the system.
-- A browser cannot run an endless loop. `window_run` in `src/engine/platform/platform.c` gives `loop_step` to the browser and never returns there.
-  So all work after the loop belongs in the callback `finish`, not after `window_run`.
+- SDL gives `SDL_AppIterate` to the browser, and then `main` returns. So all work after the game belongs in `SDL_AppQuit`.
 - `BROWSER_TIMES_FRAMES` is true there. Never wait or sleep in a frame: it stops the page.
-- A hidden tab gets no frames. `on_event` runs one last frame, which pauses the game and the sound.
+- A hidden tab gets no frames. `run_last_frame` in `src/host/main.c` runs one last frame, which pauses the game and the sound.
+- When the player leaves the page, SDL ends the game with `SDL_EVENT_TERMINATING`. The browser sends this before it knows if the page closes.
 - Pointers and `usize` have 32 bits. Do not save or hash them.
 - Keep `-msimd128 -msse`. Without them, Handmade Math adds in another order, and the results differ from the other systems.
 - There are no threads, so that the page needs no special headers from the server.

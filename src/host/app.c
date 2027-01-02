@@ -59,8 +59,7 @@ void app_apply_settings(App *app, Window *window) {
   return true;
 }
 
-bool app_start(void *user_data, Window *window) {
-  App *app = user_data;
+bool app_start(App *app, Window *window) {
   app->started = SDL_GetTicksNS();
   app->last_frame = app->started;
   if (!module_init(&app->module, app->library_name, app->options.seed)) {
@@ -89,8 +88,7 @@ bool app_start(void *user_data, Window *window) {
   return true;
 }
 
-void app_stop(void *user_data) {
-  App *app = user_data;
+void app_stop(App *app) {
   session_close(&app->session, SESSION_END);
   audio_destroy(&app->audio);
   module_destroy(&app->module);
@@ -228,8 +226,7 @@ static void update_from_window(App *app, Window *window) {
   window->capture = app->frame.capture;
 }
 
-void app_frame(void *user_data, Window *window) {
-  App *app = user_data;
+void app_frame(App *app, Window *window) {
   arena_reset(&app->arena);
   if (!reload_module(app)) {
     window_quit(window, true);
