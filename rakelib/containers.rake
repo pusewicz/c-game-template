@@ -30,7 +30,8 @@ end
 
 def container_command(system, *command)
   ["docker", "run", "--rm", "--init", *container_platform(system), *container_user(command), *container_volumes,
-   "--env", "GAME_COMMIT=#{game_commit}", "--env", "GENERATED=ready", *(["--env", "HOST_PLATFORM=#{LINUX_PLATFORM}"] if system == :linux),
+   "--env", "GAME_COMMIT=#{game_commit}", "--env", "GENERATED=ready", "--env", "LINKER=system",
+   *(["--env", "HOST_PLATFORM=#{LINUX_PLATFORM}"] if system == :linux),
    "--env", "SDL_AUDIO_DRIVER=dummy", container_image(system), *command]
 end
 

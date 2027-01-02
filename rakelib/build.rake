@@ -4,12 +4,21 @@ SYSTEM_LIBRARY_PATHS = %w[/usr/lib/ /System/].freeze
 WATCH_INTERVAL_SECONDS = 0.25
 MODULE_INPUTS = %w[src/base src/shared src/game src/view src/module assets].freeze
 
+def compiler_for(platform)
+  case platform_system(platform)
+  when :windows then "clang-#{LLVM_VERSION}"
+  when :web then emscripten("emcc")
+  else llvm("clang")
+  end
+end
+
 def ninja_file(config, platform = HOST_PLATFORM, extra_objects: [])
   sdl = sdl_for(config, platform)
   windows = platform_system(platform) == :windows
-  clang = windows ? "clang-#{LLVM_VERSION}" : llvm("clang")
+  clang = compiler_for(platform)
   NinjaFile.new(config, platform:, clang:, toolchain: windows ? "#{clang}\n" : "#{clang}\n#{clang_version}#{sdl[:version]}",
                         game: GAME.fetch(:id), libraries: sdl[:libraries], extra_objects:,
+                        linker: linker_for(config, platform),
                         includes: [sdl[:include]]).tap(&:write)
 end
 

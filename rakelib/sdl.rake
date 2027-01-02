@@ -22,6 +22,8 @@ SDL_PLATFORM_FLAGS = {
   web: []
 }.freeze
 
+SYSTEM_SDL_INCLUDE = "#{HOST_BUILD_DIR}/system-sdl/include".freeze
+
 def sdl_directory(platform)
   options = [SDL_CHECKSUM, *SDL_CMAKE_FLAGS, *SDL_PLATFORM_FLAGS.fetch(platform_system(platform))]
   options << EMSCRIPTEN_VERSION if platform_system(platform) == :web
@@ -54,15 +56,23 @@ def install_sdl(platform, run)
   end
 end
 
-def pinned_sdl(platform)
+def pinned_sdl_library(platform)
+  "#{sdl_directory(platform)}/lib/libSDL3.a"
+end
+
+def pinned_sdl_files(platform)
   directory = sdl_directory(platform)
-  library = "#{directory}/lib/libSDL3.a"
+  system_libraries = File.read("#{directory}/lib/pkgconfig/sdl3.pc")[/^Libs:.*?-lSDL3(.*)$/, 1].split
+  { include: "#{directory}/include", libraries: [pinned_sdl_library(platform), *system_libraries], version: "" }
+end
+
+def pinned_sdl(platform)
+  library = pinned_sdl_library(platform)
   unless File.exist?(library)
     abort "#{library} is missing" unless platform == HOST_PLATFORM
     Rake::Task["sdl:install"].invoke
   end
-  system_libraries = File.read("#{directory}/lib/pkgconfig/sdl3.pc")[/^Libs:.*?-lSDL3(.*)$/, 1].split
-  { include: "#{directory}/include", libraries: [library, *system_libraries], version: "" }
+  pinned_sdl_files(platform)
 end
 
 def pkg_config(*arguments)
@@ -102,7 +112,7 @@ def system_sdl_target(library)
 end
 
 def link_system_headers(headers)
-  include = "#{HOST_BUILD_DIR}/system-sdl/include"
+  include = SYSTEM_SDL_INCLUDE
   link = "#{include}/SDL3"
   return include if File.symlink?(link) && File.readlink(link) == headers
 
@@ -112,8 +122,12 @@ def link_system_headers(headers)
   include
 end
 
+def system_sdl_for(config, platform)
+  system_sdl if platform == HOST_PLATFORM && !CONFIGS.fetch(config)[:pinned_sdl]
+end
+
 def sdl_for(config, platform)
-  found = system_sdl if platform == HOST_PLATFORM && !CONFIGS.fetch(config)[:pinned_sdl]
+  found = system_sdl_for(config, platform)
   return pinned_sdl(platform) unless found
 
   { include: link_system_headers(found[:headers]), libraries: found[:libraries],
