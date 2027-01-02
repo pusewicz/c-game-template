@@ -1,7 +1,7 @@
 #include "base/types.h"
 #include "engine/diagnostics/crash_internal.h"
 
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 
 #include <SDL3/SDL.h>
 #include <dlfcn.h>
@@ -138,6 +138,12 @@ int crash_capture_stack(int limit, uptr frames[], void *fault) {
 }
 
 #endif
+
+usize crash_system_stack(usize size, char text[]) {
+  (void)size;
+  (void)text;
+  return 0;
+}
 
 void crash_address_owner(uptr address, Address_Owner *owner) {
   Dl_info info;

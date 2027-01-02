@@ -150,14 +150,14 @@ namespace :lint do
 
   desc "Fail if the code calculates pointers, ignores results, reads a variant without a check or uses unchecked C functions"
   task safety: :compdb do
-    paths = selected_files(FileList["{src,tools}/**/*.c"].exclude("src/**/*_windows.c"))
+    paths = selected_files(FileList["{src,tools}/**/*.c"].exclude("src/**/*_{windows,web}.c"))
     errors = in_parallel(paths) { |path| safety_errors(path, "-p", BUILD_DIR) }.flatten.uniq
     abort "The code breaks the safety rules:\n  #{errors.join("\n  ")}" if errors.any?
   end
 
   desc "Run clang-tidy on all sources"
   task tidy: :compdb do
-    paths = selected_files(FileList["{src,tests,tools,fuzz}/**/*.{c,h}"].exclude("src/**/*_windows.c"))
+    paths = selected_files(FileList["{src,tests,tools,fuzz}/**/*.{c,h}"].exclude("src/**/*_{windows,web}.c"))
     results = in_parallel(paths) { |path| Open3.capture2e(llvm("clang-tidy"), "--quiet", "--warnings-as-errors=*", "-p", BUILD_DIR, path) }
     failed = results.reject { |_, status| status.success? }
     abort "clang-tidy found problems:\n#{failed.map(&:first).join}" if failed.any?

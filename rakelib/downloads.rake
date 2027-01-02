@@ -8,7 +8,7 @@ def install_archive(url, checksum, target, *tar_flags)
 end
 
 def download_archive(url, checksum, target, *tar_flags)
-  archive = "#{target}#{url[/\.tar\.gz\z/]}"
+  archive = "#{target}#{url[/\.tar\.[gx]z\z/]}"
   staged = "#{target}.staged"
   mkdir_p File.dirname(target), verbose: false
   puts "Downloading #{url}"

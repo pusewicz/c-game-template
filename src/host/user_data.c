@@ -54,6 +54,8 @@ void add_fact(char const *name, char const *value) {
 static char const *processor(void) {
 #if defined(__aarch64__)
   return "arm64";
+#elif defined(__wasm32__)
+  return "wasm32";
 #else
   return "x86_64";
 #endif

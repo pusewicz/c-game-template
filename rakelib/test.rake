@@ -7,10 +7,10 @@ end
 
 def run_test_programs(config, tests)
   abort "There are no tests" if tests.empty?
-  results = tests.map { |test| Thread.new { [test, *Open3.capture2e(test)] } }.map(&:value)
+  results = tests.map { |test| Thread.new { [test, *Open3.capture2e(*test)] } }.map(&:value)
   failed = results.reject { |_, _, status| status.success? }
-  failed.each { |test, output, _| puts "#{test}:", output.scrub }
-  abort "#{config}: failed #{failed.map(&:first).join(", ")}" unless failed.empty?
+  failed.each { |test, output, _| puts "#{[*test].last}:", output.scrub }
+  abort "#{config}: failed #{failed.map { |test, _, _| [*test].last }.join(", ")}" unless failed.empty?
   puts "#{config}: #{tests.size} test programs passed"
 end
 

@@ -37,6 +37,12 @@ int crash_capture_stack(int limit, uptr frames[], void *fault) {
   return count;
 }
 
+usize crash_system_stack(usize size, char text[]) {
+  (void)size;
+  (void)text;
+  return 0;
+}
+
 void crash_address_owner(uptr address, Address_Owner *owner) {
   *owner = (Address_Owner){.module = "unknown", .procedure = ""};
   MEMORY_BASIC_INFORMATION memory;

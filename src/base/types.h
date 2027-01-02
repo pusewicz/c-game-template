@@ -25,6 +25,10 @@ typedef double f64;
 #endif
 
 static_assert(sizeof(int) == sizeof(i32));
+#ifdef __wasm32__
+static_assert(sizeof(usize) == sizeof(u32));
+#else
 static_assert(sizeof(usize) == sizeof(u64));
+#endif
 static_assert(sizeof(uptr) == sizeof(void *));
 static_assert(sizeof(f32) == 4 && sizeof(f64) == 8);

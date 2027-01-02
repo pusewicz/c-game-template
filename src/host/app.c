@@ -241,5 +241,7 @@ void app_frame(void *user_data, Window *window) {
   if (app->replay.end != REPLAY_RUNNING) {
     window_quit(window, !replay_report(&app->replay));
   }
-  wait_for_next_frame(app);
+  if (!BROWSER_TIMES_FRAMES) {
+    wait_for_next_frame(app);
+  }
 }

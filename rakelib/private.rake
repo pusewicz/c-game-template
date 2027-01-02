@@ -10,7 +10,7 @@ def private_places(home: Dir.home, project: Dir.pwd, user: Etc.getlogin)
   { "home folder" => home, "project folder" => project, "user name" => user }
 end
 
-def private_patterns(places)
+def private_patterns(places, name_as_word: true)
   places.flat_map do |name, value|
     abort "The #{name} of this computer is empty" if value.to_s.empty?
 
@@ -20,7 +20,7 @@ def private_patterns(places)
       before = "[A-Za-z_]#{gap}"
       after = "[A-Za-z0-9_]#{gap}"
       next [name, /#{quoted}/n] unless name == "user name"
-      next [name, /(?<!#{before})#{quoted}(?!#{after})/n] if value.size >= SHORTEST_PRIVATE_WORD
+      next [name, /(?<!#{before})#{quoted}(?!#{after})/n] if name_as_word && value.size >= SHORTEST_PRIVATE_WORD
 
       [name, %r{(?:users|home)#{gap}[/\\]#{gap}#{quoted}(?!#{after})}ni]
     end
@@ -42,8 +42,8 @@ def archive_parts(path)
   end
 end
 
-def private_findings(paths, places = private_places)
-  patterns = private_patterns(places)
+def private_findings(paths, places = private_places, name_as_word: true)
+  patterns = private_patterns(places, name_as_word:)
   paths.flat_map do |path|
     { "the file" => File.binread(path) }.merge(archive_parts(path)).flat_map do |part, bytes|
       patterns.select { |_, pattern| bytes.b.match?(pattern) }.map { |name, _| "#{path}: #{name} in #{part}" }
@@ -51,9 +51,9 @@ def private_findings(paths, places = private_places)
   end.uniq
 end
 
-def check_private_paths(*paths)
+def check_private_paths(*paths, name_as_word: true)
   files = paths.flat_map { |path| File.directory?(path) ? FileList["#{path}/**/*"].select { |file| File.file?(file) } : path }
-  found = private_findings(files)
+  found = private_findings(files, name_as_word:)
   abort "Private data of this computer is in the release. The values are not shown:\n  #{found.join("\n  ")}" if found.any?
   puts "#{files.size} files have no private paths"
 end
@@ -79,6 +79,9 @@ namespace :test do
     end
     wrong = refused.keys.select { |name| results[name].empty? } + permitted.keys.reject { |name| results[name].empty? }
     abort "The check for private paths is wrong for: #{wrong.join(", ")}" if wrong.any?
+
+    in_path, as_word = %w[home user].map { |name| private_findings(["#{root}/#{name}"], places, name_as_word: false) }
+    abort "The check of names only in paths is wrong" if in_path.none?(/user name/) || as_word.any?
 
     File.binwrite("#{root}/pack/binary", "/work/secret " * 200)
     File.write("#{root}/pack/somebody.txt", "")

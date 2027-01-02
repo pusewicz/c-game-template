@@ -8,6 +8,9 @@ description: Adds a renderer on SDL_GPU to this game, from a cleared window to t
 Do the steps in this order. Each one ends with a proof, and a working step is a good commit if the owner wants one. Ask first: 2D or 3D, which systems,
 and the oldest GPU. `README.md` may have the answers under "Design". If the owner wants something else than SDL_GPU, steps 1 and 5 still tell where it connects.
 
+Ask also if the game needs a browser version. SDL_GPU of SDL 3.4 does not work there. SDL 3.6 plans a WebGPU driver, as an experiment, with
+shaders in WGSL. For a browser version now, use WebGL 2 (OpenGL ES 3) or WebGPU directly.
+
 The template had a 2D renderer on SDL_GPU. Commit `863b84d` has it, and `141e623` removed it. A game does not have this history, so get it from the template first. This adds no remote and no branch:
 
 ```

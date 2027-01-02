@@ -18,11 +18,13 @@ SDL_PLATFORM_FLAGS = {
     -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_SYSTEM_PROCESSOR=x86_64
     -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++
     -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres
-  ]
+  ],
+  web: []
 }.freeze
 
 def sdl_directory(platform)
   options = [SDL_CHECKSUM, *SDL_CMAKE_FLAGS, *SDL_PLATFORM_FLAGS.fetch(platform_system(platform))]
+  options << EMSCRIPTEN_VERSION if platform_system(platform) == :web
   "#{TOOLS_DIR}/sdl-#{SDL_VERSION}-#{platform}-#{Digest::SHA256.hexdigest(options.join("\n"))[0, 8]}"
 end
 

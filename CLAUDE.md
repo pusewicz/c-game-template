@@ -46,17 +46,19 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - `rake test:compiler COMPILER=gcc-16`: use another compiler. `rake windows:programs windows:test`: the tests for Windows, from Clang and GCC.
 - `rake fmt lint:tidy lint:types lint:safety FILES=a.c:b.h`: format and check only these files.
 - `rake compdb`: write `build/compile_commands.json` for clangd. Use the clangd of LLVM 23, not the one of Xcode or Swift.
-- `rake lint:tidy` checks sources and headers, also for includes that are not used and for compiler warnings. `src/**/*_windows.c` is checked only by the Windows compilers.
+- `rake lint:tidy` checks sources and headers, also for includes that are not used and for compiler warnings. `src/**/*_windows.c` and
+  `*_web.c` are checked only by the compilers of their systems.
 - `rake run`: hot reload. `rake run:release`: full speed.
 - `rake record SEED=7 SECONDS=10`: play a bot game without a window, save `sound.wav` and print the state hash. The same seed and time give the same bytes.
 - `rake playtest SEEDS=500`: the bot must finish each seed, and `game_is_valid` must accept each state. It prints a hash of the last states.
 - `rake reference:check`: compare sound and states with `references`. Only a person decides about `reference:update`.
 - `rake speed`: measure the rules and the view. It warns above the limits in `game.rb`.
+- `rake run:web`: build the browser version and serve it on this computer. `test:web`: the tests in Node. `smoke:web`: the page in headless Chrome.
 - `rake smoke`: run frames in a window. `smoke:linux` and `smoke:windows` use Docker.
 - `rake smoke:crash`: crash in four ways and check the reports. `-crash` ends with code 86 after the report. `-crash-to-system` gives the crash to the system,
   as a real crash does, and macOS opens a window. No task uses it.
 - `rake replay FILE=...`: play a session of a player again. `replay:record` does it without a window.
-- `rake app`, `rake package:macos`, `package:windows`, `package:linux`: make the packages. `app:release` notarizes.
+- `rake app`, `rake package:macos`, `package:windows`, `package:linux`, `package:web`: make the packages. `app:release` notarizes.
 - The binary takes `-help`. `-data:<folder>` uses other files for settings, save and logs.
 
 ## Hooks
@@ -119,6 +121,22 @@ There is none. The window stays empty, and some systems do not show an empty win
 - It belongs in `src/renderer`, and only the host calls it. `src/game` and `src/view` never know it: the view fills `Frame`, and the host gives that to the renderer.
 - Until then, `wait_for_next_frame` in `src/host/app.c` limits the loop to 60 frames in a second.
 
+## Browser
+
+- `rakelib/emscripten.rake` pins Emscripten, and `rakelib/web.rake` builds with it. It has its own Clang, so the web build does not use the Clang of the system.
+- A browser cannot run an endless loop. `window_run` in `src/engine/platform/platform.c` gives `loop_step` to the browser and never returns there.
+  So all work after the loop belongs in the callback `finish`, not after `window_run`.
+- `BROWSER_TIMES_FRAMES` is true there. Never wait or sleep in a frame: it stops the page.
+- A hidden tab gets no frames. `on_event` runs one last frame, which pauses the game and the sound.
+- Pointers and `usize` have 32 bits. Do not save or hash them.
+- Keep `-msimd128 -msse`. Without them, Handmade Math adds in another order, and the results differ from the other systems.
+- There are no threads, so that the page needs no special headers from the server.
+- `packaging/web/index.html.erb` mounts the folder of the player before `main`, and the browser stores it some frames after each write.
+  Options are in the address: `?-bot&-seed:7`.
+- Only `GUARD` writes a crash report. After a trap or a stack overflow, the page shows a message and the console has the call stack.
+  A write to address zero does not stop the game in WebAssembly.
+- The tests have no ASan there: `strlcpy` of Emscripten reads whole words, and ASan reports it.
+
 ## HiDPI
 
 - SDL window sizes are pixels on Windows and X11, and points on macOS and Wayland. `src/engine/platform/display.c` converts them. Do not give SDL a size without it.
@@ -136,7 +154,8 @@ There is none. The window stays empty, and some systems do not show an empty win
 ## Private paths
 
 - `rake package:*`, `rake app` and `app:release` stop if a binary or package has the home folder, the project folder or the user name of this computer.
-  A user name with less than 5 characters counts only in a folder path of a user.
+  A user name with less than 5 characters counts only in a folder path of a user. The same is true in the JavaScript of Emscripten and in `package:web`,
+  because its code has usual words as names, like `runner`.
 
 ## Save and settings
 

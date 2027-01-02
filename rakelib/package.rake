@@ -31,11 +31,11 @@ def make_macos_icon(output)
   sh "iconutil", "-c", "icns", "-o", output, icons
 end
 
-def pack(suffix, contents)
-  check_private_paths contents
+def pack(suffix, contents, name_as_word: true)
+  check_private_paths(contents, name_as_word:)
   archive = package_path(suffix)
   yield archive
-  check_private_paths archive
+  check_private_paths(archive, name_as_word:)
 end
 
 def pack_macos_app

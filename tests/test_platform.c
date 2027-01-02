@@ -125,7 +125,7 @@ static void test_system_shortcuts_do_not_play(void) {
   GUARD(window_take_input(&window).input.held == 0);
 }
 
-static void test_lost_focus_and_a_minimized_window_interrupt_the_game(void) {
+static void test_a_window_that_is_away_interrupts_the_game(void) {
   Window window = fake_window();
   press_key(&window, SDL_SCANCODE_W);
   send_window_event(&window, SDL_EVENT_WINDOW_FOCUS_LOST);
@@ -140,6 +140,11 @@ static void test_lost_focus_and_a_minimized_window_interrupt_the_game(void) {
   GUARD(window_take_input(&window).interrupted);
   GUARD(window_is_away(&window));
   send_window_event(&window, SDL_EVENT_WINDOW_RESTORED);
+  GUARD(!window_is_away(&window));
+  send_window_event(&window, SDL_EVENT_WINDOW_HIDDEN);
+  GUARD(window_take_input(&window).interrupted);
+  GUARD(window_is_away(&window));
+  send_window_event(&window, SDL_EVENT_WINDOW_SHOWN);
   GUARD(!window_is_away(&window));
 }
 
@@ -278,7 +283,7 @@ int main(void) {
   test_a_short_press_between_two_frames_is_not_lost();
   test_keys_and_stick_move_with_full_speed_at_most();
   test_system_shortcuts_do_not_play();
-  test_lost_focus_and_a_minimized_window_interrupt_the_game();
+  test_a_window_that_is_away_interrupts_the_game();
   test_the_stick_has_a_dead_zone_and_presses_one_time();
   test_a_captured_key_swaps_with_the_action_that_had_it();
   test_an_extra_key_works_until_an_action_takes_it();
