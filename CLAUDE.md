@@ -40,7 +40,8 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 
 - `game.rb` sets the names and the version in the block of `Game.configure`. `rakelib/game_config.rb` has a rule for each setting, and a wrong one
   stops each Rake task. Read a setting with `Game.config.id`.
-- `rake setup`: ask for the linker, and install the pinned SDL. Do this first. It does not build SDL if the system has the same or a newer one.
+- `rake setup`: do all that is missing: ask for the linker, install the pinned SDL, and use the commit hook. Do this first, and again at any time.
+  It does not build SDL if the system has the same or a newer one.
 - `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
   Ruby 3.3, which the Steam container has. Do not use newer syntax: RuboCop does not find it.
