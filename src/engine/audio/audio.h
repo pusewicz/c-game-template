@@ -33,7 +33,7 @@ typedef struct {
   ma_audio_buffer_ref source;
   bool active;
   bool ending;
-  LoopId loop;
+  LoopID loop;
   u64 started;
 } Voice;
 

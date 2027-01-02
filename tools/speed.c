@@ -29,7 +29,7 @@ static void report(char const *name, u64 times[SAMPLES]) {
 }
 
 int main(void) {
-  Api const api = module_api(nullptr, (Profiler){});
+  API const api = module_api(nullptr, (Profiler){});
   FREE_LATER void *game = SDL_calloc(1, api.game.size);
   FREE_LATER void *view = SDL_calloc(1, api.view.size);
   FREE_LATER Frame *frame = SDL_calloc(1, sizeof *frame);

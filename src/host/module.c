@@ -7,7 +7,7 @@
 #include "module/module.h"
 
 typedef u64 (*LayoutFunction)(void);
-typedef Api (*ApiFunction)(GuardHandler handler, Profiler profiler);
+typedef API (*APIFunction)(GuardHandler handler, Profiler profiler);
 
 static void *block_allocate(MemoryBlock block) {
   void *memory = SDL_aligned_alloc(block.align, block.size);
@@ -20,7 +20,7 @@ Status module_status(Module const *m) {
   return m->api.game_status(m->game);
 }
 
-void module_start(Module *m, Api const *api, u64 seed) {
+void module_start(Module *m, API const *api, u64 seed) {
   m->api = *api;
   m->seed = seed;
   m->game = block_allocate(api->game);
@@ -29,9 +29,9 @@ void module_start(Module *m, Api const *api, u64 seed) {
   api->view_init(m->view, m->game);
 }
 
-[[nodiscard]] static bool library_api(SDL_SharedObject *library, Api *api) {
+[[nodiscard]] static bool library_api(SDL_SharedObject *library, API *api) {
   LayoutFunction const layout = (LayoutFunction)SDL_LoadFunction(library, "module_layout");
-  ApiFunction const create = (ApiFunction)SDL_LoadFunction(library, "module_api");
+  APIFunction const create = (APIFunction)SDL_LoadFunction(library, "module_api");
   if (layout == nullptr || create == nullptr) {
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "The library does not export the module API");
     return false;
@@ -46,7 +46,7 @@ void module_start(Module *m, Api const *api, u64 seed) {
 }
 
 bool module_init(Module *m, char const *library_name, u64 seed) {
-  Api api;
+  API api;
   m->reloads = library_name != nullptr;
   if (m->reloads) {
     if (!loader_init(&m->loader, library_name)) {
@@ -74,9 +74,9 @@ void module_destroy(Module *m) {
   *m = (Module){};
 }
 
-bool module_replace(Module *m, Api const *api) {
+bool module_replace(Module *m, API const *api) {
   PROFILE_ZONE("Replace module");
-  Api const previous = m->api;
+  API const previous = m->api;
   u64 const tick = previous.game_status(m->game).tick;
   m->api = *api;
   bool const keep_game = api->game.layout == previous.game.layout;
@@ -98,7 +98,7 @@ bool module_replace(Module *m, Api const *api) {
 }
 
 ModuleChange module_poll(Module *m) {
-  Api api;
+  API api;
   SDL_SharedObject *library = m->reloads ? loader_poll(&m->loader) : nullptr;
   if (library == nullptr || !library_api(library, &api)) {
     return (ModuleChange){};

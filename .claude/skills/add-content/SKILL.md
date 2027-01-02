@@ -35,7 +35,7 @@ description: Lists the files that change together for a new sound, loop, action,
    }
    ```
 
-3. Call `frame_sound` at the event, or `frame_loop` in each frame with its own `LoopId`. A loop fades out when the call stops. The argument `group` selects
+3. Call `frame_sound` at the event, or `frame_loop` in each frame with its own `LoopID`. A loop fades out when the call stops. The argument `group` selects
    effects, music or interface. No check finds a sound that is never played.
 
 ## Action, key or button

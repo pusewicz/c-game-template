@@ -102,8 +102,8 @@ static inline void stand_in_view_update(void *view, void const *game, ViewInput 
   frame->paused = state->paused;
 }
 
-static inline Api stand_in_api(void) {
-  return (Api){
+static inline API stand_in_api(void) {
+  return (API){
       .game = {sizeof(StandInGame), alignof(StandInGame), 1},
       .view = {sizeof(StandInView), alignof(StandInView), 1},
       .save = {1, sizeof(StandInSave), 1},

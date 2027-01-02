@@ -31,7 +31,7 @@ typedef struct {
 static App *game_create(u64 seed) {
   App *app = app_create();
   app->settings = settings_default();
-  Api const api = stand_in_api();
+  API const api = stand_in_api();
   module_start(&app->module, &api, seed);
   GUARD(audio_init(&app->audio, nullptr));
   GUARD(app_load_assets(app));
@@ -211,7 +211,7 @@ static void test_another_version_commit_or_layout_gives_a_warning(void) {
   TestFolder const folder = folder_create("session");
   Recorded const recorded = record_session(folder.path, 10);
   Module m = {};
-  Api const api = stand_in_api();
+  API const api = stand_in_api();
   module_start(&m, &api, 1);
   Replay replay = {};
   GUARD(replay_load(&replay, recorded.path));

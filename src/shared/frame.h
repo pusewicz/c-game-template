@@ -25,10 +25,10 @@ typedef struct {
   f32 pitch;
 } SoundRequest;
 
-DEFINE_ID(LoopId);
+DEFINE_ID(LoopID);
 
 typedef struct {
-  LoopId id;
+  LoopID id;
   SoundRequest request;
 } LoopRequest;
 
@@ -49,4 +49,4 @@ typedef struct {
 [[nodiscard]] SoundRequest sound_request(int sound, SoundGroup group);
 void frame_clear(Frame *frame);
 void frame_sound(Frame *frame, SoundRequest request);
-void frame_loop(Frame *frame, LoopId id, SoundRequest request);
+void frame_loop(Frame *frame, LoopID id, SoundRequest request);

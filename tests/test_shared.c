@@ -18,7 +18,7 @@ static void test_frame_requests_are_kept_until_the_next_clear(void) {
   frame_sound(frame, sound_request(3, SOUND_EFFECTS));
   SoundRequest music = sound_request(2, SOUND_MUSIC);
   music.gain = 0.5f;
-  frame_loop(frame, (LoopId){7}, music);
+  frame_loop(frame, (LoopID){7}, music);
   GUARD(frame->sound_count == 1 && frame->loop_count == 1);
   SoundRequest const sound = frame->sounds[0];
   GUARD(sound.sound == 3 && sound.group == SOUND_EFFECTS);

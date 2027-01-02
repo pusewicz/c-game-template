@@ -5,7 +5,7 @@
 #include "shared/api.h"
 
 typedef struct {
-  Api api;
+  API api;
   void *game;
   void *view;
   u64 seed;
@@ -19,8 +19,8 @@ typedef struct {
 } ModuleChange;
 
 [[nodiscard]] bool module_init(Module *m, char const *library_name, u64 seed);
-void module_start(Module *m, Api const *api, u64 seed);
+void module_start(Module *m, API const *api, u64 seed);
 void module_destroy(Module *m);
 [[nodiscard]] ModuleChange module_poll(Module *m);
-[[nodiscard]] bool module_replace(Module *m, Api const *api);
+[[nodiscard]] bool module_replace(Module *m, API const *api);
 [[nodiscard]] Status module_status(Module const *m);

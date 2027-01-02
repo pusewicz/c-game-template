@@ -59,4 +59,4 @@ typedef struct {
   void (*view_init)(void *view, void const *game);
   void (*view_update)(void *view, void const *game, ViewInput const *input, Settings *settings,
                       Frame *frame);
-} Api;
+} API;

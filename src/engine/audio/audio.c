@@ -239,7 +239,7 @@ static void voice_adjust(Voice *voice, SoundRequest request) {
   return check(ma_sound_start(&voice->sound));
 }
 
-static Voice *find_loop(Audio *audio, LoopId id) REQUIRES(audio->output) {
+static Voice *find_loop(Audio *audio, LoopID id) REQUIRES(audio->output) {
   for (int index = 0; index < LOOP_COUNT; index++) {
     Voice *loop = &audio->loops[index];
     if (loop->active && !loop->ending && loop->loop.value == id.value) {
@@ -249,7 +249,7 @@ static Voice *find_loop(Audio *audio, LoopId id) REQUIRES(audio->output) {
   return nullptr;
 }
 
-[[nodiscard]] static bool is_requested(LoopId id, LoopRequests requests) {
+[[nodiscard]] static bool is_requested(LoopID id, LoopRequests requests) {
   for (usize index = 0; index < requests.count; index++) {
     if (slice_at(requests, index).id.value == id.value) {
       return true;

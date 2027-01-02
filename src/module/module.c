@@ -56,10 +56,10 @@ u64 module_layout(void) {
   return LAYOUT_API;
 }
 
-Api module_api(GuardHandler handler, Profiler profiler) {
+API module_api(GuardHandler handler, Profiler profiler) {
   guard_set_handler(handler);
   profiler_set(profiler);
-  return (Api){
+  return (API){
       .assets = {.sounds = sound_files()},
       .game = {sizeof(GameState), alignof(GameState), LAYOUT_GAME},
       .view = {sizeof(ViewState), alignof(ViewState), LAYOUT_VIEW},

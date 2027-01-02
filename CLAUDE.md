@@ -11,7 +11,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - `GAME:` marks a part that a new game replaces. `rake game:todo` lists them. The person removes a mark when the part is done.
 - Use two spaces in all files, never tabs. Write imperative, procedural C23. `rake fmt` formats.
 - Use the types of `src/base/types.h`: `u8` to `u64`, `i8` to `i64`, `usize`, `isize`, `uptr`, `f32`, `f64`. `int` is for small counts and indexes. `rake lint:types` checks this.
-- Types are `PascalCase`, like `GameState`, functions and variables `snake_case`, constants and enum values `UPPER_CASE`. Write `const` after the type.
+- Types are `PascalCase`, like `GameState`, with acronyms in capitals, like `LoopID`. Functions and variables are `snake_case`, constants and enum values `UPPER_CASE`. Write `const` after the type.
 - `GUARD` stops also in release builds. Use it for each rule that must be true. Give a pointer in a struct its length with `COUNTED_BY`.
 - Pass data with its length as a slice of `src/base/slice.h`: `DEFINE_SLICE`, `slice_of`, `slice_at`, `slice_range`, `slice_from`. They check the limits also in
   release builds. Only `src/base` calculates pointers.
@@ -119,7 +119,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - `src/base` is the small runtime of the project: types, guards, arena, slices, variants, ids, cleanup, hash, vectors and math. Add a part only when the code needs it.
 - Time, seeds and memory come from the host. There is no `malloc` in these layers.
 - Do not put changing globals in `shared`, `game` or `view`. The host and the library each have a copy. Use `static const` or a state.
-- The host knows only `Api` in `src/shared/api.h`. It never reads the game state.
+- The host knows only `API` in `src/shared/api.h`. It never reads the game state.
 - Random numbers of the rules come from `src/game/random.h`.
 - Use the functions of `src/base/real.h` for `sin`, `cos`, `acos`, `exp`, `log` and `pow`. The C library gives different results on each system. `-ffp-contract=off` stops
   fused operations for the same reason.

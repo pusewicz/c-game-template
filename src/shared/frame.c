@@ -18,7 +18,7 @@ void frame_sound(Frame *frame, SoundRequest request) {
   frame->sound_count += 1;
 }
 
-void frame_loop(Frame *frame, LoopId id, SoundRequest request) {
+void frame_loop(Frame *frame, LoopID id, SoundRequest request) {
   GUARD(frame->loop_count < MAX_LOOPS);
   frame->loops[frame->loop_count] = (LoopRequest){id, request};
   frame->loop_count += 1;

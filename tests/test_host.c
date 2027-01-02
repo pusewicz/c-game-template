@@ -57,8 +57,8 @@ static void fake_view_init(void *view, void const *game) {
   *(u64 *)view = 100;
 }
 
-static Api fake_api(u64 game_layout, u64 view_layout) {
-  return (Api){
+static API fake_api(u64 game_layout, u64 view_layout) {
+  return (API){
       .game = {sizeof(u64), alignof(u64), game_layout},
       .view = {sizeof(u64), alignof(u64), view_layout},
       .game_init = fake_game_init,
@@ -67,9 +67,9 @@ static Api fake_api(u64 game_layout, u64 view_layout) {
   };
 }
 
-static void expect_after_replace(Api replacement, u64 game, u64 view) {
+static void expect_after_replace(API replacement, u64 game, u64 view) {
   Module m = {};
-  Api const first = fake_api(1, 1);
+  API const first = fake_api(1, 1);
   module_start(&m, &first, 5);
   *(u64 *)m.game = 77;
   *(u64 *)m.view = 88;
@@ -151,7 +151,7 @@ static void test_the_save_survives_a_restart(void) {
   GUARD(user_data_open(&data, folder.path));
   GUARD(SDL_strcmp(data.directory, folder.path) == 0);
   Module first = {};
-  Api const api = stand_in_api();
+  API const api = stand_in_api();
   module_start(&first, &api, 7);
   for (int tick = 0; tick < BOT_LIMIT_TICKS && !module_status(&first).bot_finished; tick++) {
     first.api.game_step(first.game, first.api.game_bot(first.game));
