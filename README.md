@@ -129,7 +129,7 @@ Volumes, full screen, keys and buttons are in `settings.txt`.
 | `src/host` | the main program. It owns the memory, the settings file and the save file, and connects everything |
 | `src/engine` | `platform`, `audio`, `storage`, `diagnostics`, `hot_reload`, `recorder` |
 | `tests`, `fuzz`, `doctor` | test programs, fuzz targets, and planted bugs that prove that the tools work |
-| `vendor` | the sources of miniaudio, stb and Handmade Math, and our options for them |
+| `vendor` | the sources of miniaudio, stb, Handmade Math and the client of Tracy, and our options for them |
 | `tools`, `packaging`, `rakelib` | small tools for checks, package files, Rake tasks |
 | `.claude`, `.githooks` | skills, a setup hook and a check of C edits for Claude Code, and the commit hook |
 
@@ -143,12 +143,31 @@ A usual game changes only `game.rb`, `README.md`, `references`, `assets`, `src/g
   and MinGW builds with Clang and GCC. MSVC was not tried.
 - `rake test:web`: the tests as WebAssembly in Node. The bot games must be equal to the references. `rake smoke:web` runs the page in Chrome. CI does both.
 
-## Debugger and profiler
+## Debugger
 
-- `rake debug` opens the game in LLDB. Type `breakpoint set --name game_step`, and then `run`. On macOS it is the LLDB of Xcode, on Linux the one of LLVM.
-- `rake profile` records the optimized game with Instruments, and opens the trace with procedures and source lines. It needs Xcode, not only its
-  command line tools. `TEMPLATE="Metal System Trace"` or another name from `xcrun xctrace list templates` measures something else.
-- `ARGS` gives options to the game in both: `rake profile SECONDS=10 ARGS="-bot -seed:7"`.
+`rake debug` opens the game in LLDB. Type `breakpoint set --name game_step`, and then `run`. On macOS it is the LLDB of Xcode, on Linux the one of LLVM.
+`ARGS` gives options to the game: `rake debug ARGS="-bot -seed:7"`.
+
+## Profilers
+
+Tracy shows the scopes that you mark, while the game runs. Instruments needs no marks and shows each procedure, also the ones of the system.
+
+### Tracy
+
+`rake run:profile` runs an optimized build with [Tracy](https://github.com/wolfpld/tracy), on macOS and Linux. Hot reload works as in `rake run`.
+
+1. Install the viewer. macOS: `brew install tracy`. Its version must be the one that `rake run:profile` prints. Other versions are on the page of the
+   releases of Tracy.
+2. Run `rake run:profile`, open the viewer with `tracy`, and connect to `127.0.0.1`.
+3. Add `PROFILE_ZONE("Name");` from `base/profile.h` at the start of each scope that you want to measure.
+
+On macOS, Tracy shows the zones and the frames, but it has no automatic samples. Other builds do not contain Tracy.
+
+### Instruments
+
+`rake instruments` records the optimized game on macOS, and opens the trace with procedures and source lines. It needs Xcode, not only its command line tools.
+End the game or press Ctrl-C to stop, or set the time: `rake instruments SECONDS=10 ARGS="-bot -seed:7"`.
+`TEMPLATE="Metal System Trace"` or another name from `xcrun xctrace list templates` measures something else.
 
 ## Files of the player
 
@@ -191,5 +210,6 @@ Nothing goes over the network.
 The template has the zlib license, in `LICENSE`. You can use it for commercial and closed games, and a released game does not
 need to name it. Keep `LICENSE` in the source of your game: it covers the parts that come from the template, not your own work.
 
-miniaudio (public domain or MIT-0), stb (public domain or MIT) and Handmade Math (public domain) are in `vendor`, with their licenses. The repository does not contain SDL (zlib):
+miniaudio (public domain or MIT-0), stb (public domain or MIT), Handmade Math (public domain) and Tracy (BSD, only in profile
+builds) are in `vendor`, with their licenses. The repository does not contain SDL (zlib):
 `rake setup` downloads it.

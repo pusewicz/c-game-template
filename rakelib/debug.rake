@@ -17,8 +17,8 @@ def xcode_tool(name)
 end
 
 def build_for_instruments
-  build_config :profile, "game"
-  binary = host_binary(:profile)
+  build_config :instruments, "game"
+  binary = host_binary(:instruments)
   sh xcode_tool("dsymutil"), binary
   sh "codesign", "--force", "--sign", "-", "--entitlements", DEBUG_ENTITLEMENTS, binary
   binary
@@ -41,8 +41,8 @@ ensure
 end
 
 if HOST_OS == :macos
-  desc "Play the optimized game in Instruments until it ends (TEMPLATE, default Time Profiler; SECONDS, ARGS)"
-  task profile: :generated do
+  desc "Play the optimized game in Instruments of Xcode until it ends (TEMPLATE, default Time Profiler; SECONDS, ARGS)"
+  task instruments: :generated do
     xctrace = xcode_tool("xctrace")
     binary = build_for_instruments
     mkdir_p TRACE_DIR, verbose: false

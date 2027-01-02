@@ -14,23 +14,25 @@ NEEDS_SDL = %w[test_audio test_host test_platform test_session].freeze
 READS_SDL_RESULTS = %w[test_diagnostics test_storage].freeze
 
 RELEASE = { opt: "-O2 #{HARDEN} #{SECTIONS}", checks: TRAPS, trap: true, small: true, pinned_sdl: true }.freeze
+PROFILER = "-DPROFILE -DTRACY_ENABLE -DTRACY_ON_DEMAND -DTRACY_ONLY_LOCALHOST -DTRACY_NO_BROADCAST -DTRACY_NO_CRASH_HANDLER"
 
 CONFIGS = {
-  dev:      { opt: "-O1", global: "address", checks: UBSAN, defines: "-DHOT_RELOAD" },
-  o0:       { opt: "-O0", global: "address", checks: UBSAN },
-  ubsan:    { opt: "-O0", checks: UBSAN },
-  tsan:     { opt: "-O1", global: "thread" },
-  type:     { opt: "-O0", global: "type", skip: NEEDS_SDL },
-  msan:     { opt: "-O1", global: "memory", skip: NEEDS_SDL + READS_SDL_RESULTS },
-  fuzz:     { opt: "-O1", global: "address,fuzzer-no-link", checks: UBSAN, fuzz: true },
-  portable: { opt: "-O2", portable: true },
-  release:  RELEASE,
-  profile:  RELEASE.merge(small: false, full_paths: true)
+  dev:         { opt: "-O1", global: "address", checks: UBSAN, defines: "-DHOT_RELOAD" },
+  o0:          { opt: "-O0", global: "address", checks: UBSAN },
+  ubsan:       { opt: "-O0", checks: UBSAN },
+  tsan:        { opt: "-O1", global: "thread" },
+  type:        { opt: "-O0", global: "type", skip: NEEDS_SDL },
+  msan:        { opt: "-O1", global: "memory", skip: NEEDS_SDL + READS_SDL_RESULTS },
+  fuzz:        { opt: "-O1", global: "address,fuzzer-no-link", checks: UBSAN, fuzz: true },
+  profile:     { opt: "-O2", defines: "-DHOT_RELOAD #{PROFILER}", tracy: true },
+  portable:    { opt: "-O2", portable: true },
+  release:     RELEASE,
+  instruments: RELEASE.merge(small: false, full_paths: true)
 }.freeze
 
 DETERMINISTIC = "-ffp-contract=off -fno-math-errno -fno-fast-math"
 
-VENDOR = %w[include handmade_math miniaudio stb].map { |name| "-isystem vendor/#{name}" }.join(" ").freeze
+VENDOR = %w[include handmade_math miniaudio stb tracy].map { |name| "-isystem vendor/#{name}" }.join(" ").freeze
 
 COMMON = "-std=c23 -g -fno-omit-frame-pointer -fvisibility=hidden #{DETERMINISTIC} " \
          "-Isrc -Ibuild/generated --embed-dir=assets #{VENDOR}".freeze

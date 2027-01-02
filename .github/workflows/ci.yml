@@ -23,13 +23,14 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-26.04, ubuntu-26.04-arm, macos-26]
-        task: [doctor, lint, test, test:o0, test:tsan, test:release, fuzz, reference:check]
+        task: [doctor, lint, test, test:o0, test:tsan, test:release, test:profile, fuzz, reference:check]
         include:
           - { os: ubuntu-26.04, task: test:msan }
           - { os: ubuntu-26.04-arm, task: test:msan }
           - { os: macos-26, task: leaks }
           - { os: macos-26, task: smoke }
           - { os: macos-26, task: smoke:crash }
+          - { os: macos-26, task: smoke:profile }
           - { os: macos-26, task: package:macos }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30

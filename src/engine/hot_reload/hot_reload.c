@@ -12,6 +12,12 @@
 #define LIBRARY_EXTENSION "so"
 #endif
 
+#ifdef PROFILE
+static constexpr bool KEEP_LIBRARIES = true;
+#else
+static constexpr bool KEEP_LIBRARIES = false;
+#endif
+
 bool loader_init(Loader *loader, char const *name) {
   *loader = (Loader){.directory = SDL_GetBasePath()};
   if (loader->directory == nullptr) {
@@ -24,7 +30,9 @@ bool loader_init(Loader *loader, char const *name) {
 
 void loader_destroy(Loader *loader) {
   for (int index = 0; index < loader->count; index++) {
-    SDL_UnloadObject(loader->libraries[index].handle);
+    if (!KEEP_LIBRARIES) {
+      SDL_UnloadObject(loader->libraries[index].handle);
+    }
     SDL_RemovePath(loader->libraries[index].path);
     SDL_free(loader->libraries[index].path);
   }

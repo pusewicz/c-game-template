@@ -32,7 +32,7 @@ int main(int argc, char *argv[]) {
     (void)printf("Give the folder of the samples, and -check to only look for the newest one\n");
     return 1;
   }
-  Api const api = module_api(nullptr);
+  Api const api = module_api(nullptr, (Profiler){});
   char path[PATH_SIZE];
   int const length = SDL_snprintf(path, sizeof path, "%s/%u-%016" SDL_PRIx64 ".save", argv[1],
                                   api.save.version, api.save.layout);
