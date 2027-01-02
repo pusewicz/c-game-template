@@ -2,11 +2,12 @@
 
 #include "base/types.h"
 #include "engine/diagnostics/crash.h"
+#include "engine/profiler/profiler.h"
 #include "layouts.h"
 #include "module/module.h"
 
 typedef u64 (*Layout_Function)(void);
-typedef Api (*Api_Function)(Guard_Handler handler);
+typedef Api (*Api_Function)(Guard_Handler handler, Profiler profiler);
 
 static void *block_allocate(Memory_Block block) {
   void *memory = SDL_aligned_alloc(block.align, block.size);
@@ -40,7 +41,7 @@ void module_start(Module *m, Api const *api, u64 seed) {
                  "The types in src/shared changed. Build and start the game again");
     return false;
   }
-  *api = create(crash_guard);
+  *api = create(crash_guard, profiler_tracy());
   return true;
 }
 
@@ -60,7 +61,7 @@ bool module_init(Module *m, char const *library_name, u64 seed) {
       return false;
     }
   } else {
-    api = module_api(crash_guard);
+    api = module_api(crash_guard, profiler_tracy());
   }
   module_start(m, &api, seed);
   return true;
@@ -74,6 +75,7 @@ void module_destroy(Module *m) {
 }
 
 bool module_replace(Module *m, Api const *api) {
+  PROFILE_ZONE("Replace module");
   Api const previous = m->api;
   u64 const tick = previous.game_status(m->game).tick;
   m->api = *api;

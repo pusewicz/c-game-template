@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "socket"
+require "timeout"
+
 RECORD_DIR = "#{BUILD_DIR}/record".freeze
 
 def smoke_flags(platform)
@@ -16,6 +19,41 @@ end
 desc "Run FRAMES frames (default 120) in a window while the bot plays"
 task smoke: "build:debug" do
   sh GAME_SANITIZERS, host_binary(:dev), "-frames:#{ENV.fetch("FRAMES", "120")}", *smoke_flags(HOST_PLATFORM)
+end
+
+PROFILER_PORT = 8086
+
+def wait_for_profiler
+  TCPSocket.new("127.0.0.1", PROFILER_PORT).close
+rescue Errno::ECONNREFUSED
+  sleep 0.1
+  retry
+end
+
+def read_until(messages, text)
+  lines = +""
+  until lines.include?(text)
+    line = messages.gets or abort "#{lines}The program stopped before #{text}"
+    lines << line
+  end
+  lines
+end
+
+namespace :smoke do
+  desc "Run the profile build in a window, ask for its profiler, and reload its library"
+  task profile: "build:profile" do
+    frames = ENV.fetch("FRAMES", "180")
+    output, program = Open3.popen2e(host_binary(:profile), "-frames:#{frames}", *smoke_flags(HOST_PLATFORM)) do |_, messages, game|
+      start = Timeout.timeout(30) { read_until(messages, "Display: ") }
+      Timeout.timeout(30) { wait_for_profiler }
+      touch "#{HOST_BUILD_DIR}/profile/module#{HOST_OS == :macos ? ".dylib" : ".so"}"
+      [start + messages.read, game.value]
+    end
+    puts output
+    abort "The profile build failed: #{program}" unless program.success?
+    missing = ["Reloaded the library", "Ran #{frames} frames"].reject { |text| output.include?(text) }
+    abort "The profile build did not show #{missing.join(", ")}" if missing.any?
+  end
 end
 
 def replay_file

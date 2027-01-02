@@ -41,6 +41,10 @@ def build_config(config, *targets)
   ninja_file(config).tap { |file| run_ninja file.path, *targets }
 end
 
+def tracy_version
+  File.read("vendor/tracy/common/TracyVersion.hpp").scan(/(?:Major|Minor|Patch) = (\d+)/).join(".")
+end
+
 def host_binary(config)
   "#{HOST_BUILD_DIR}/#{config}/#{GAME.fetch(:id)}"
 end
@@ -60,14 +64,14 @@ rescue Errno::ENOENT
   {}
 end
 
-def build_module
+def build_module(config)
   make_generated
-  build_config :dev, "module"
+  build_config config, "module"
 end
 
-def run_with_hot_reload(*command)
+def run_with_hot_reload(config)
   stamp = module_stamp
-  pid = Process.spawn(GAME_SANITIZERS, *command)
+  pid = Process.spawn(GAME_SANITIZERS, host_binary(config))
   until Process.wait(pid, Process::WNOHANG)
     sleep WATCH_INTERVAL_SECONDS
     current = module_stamp
@@ -75,7 +79,7 @@ def run_with_hot_reload(*command)
 
     stamp = current
     begin
-      build_module
+      build_module config
     rescue RuntimeError => error
       warn error.message
     end
@@ -91,7 +95,11 @@ task build: "build:debug"
 namespace :build do
   desc "Build only the hot-reload library; a running debug binary loads it"
   task :module do
-    build_module
+    build_module :dev
+  end
+
+  task profile: :generated do
+    build_config :profile, "game", "module"
   end
 
   task debug: :generated do
@@ -107,13 +115,19 @@ end
 
 desc "Run the debug binary, and reload the game, the view and the assets when they change"
 task run: "build:debug" do
-  run_with_hot_reload host_binary(:dev)
+  run_with_hot_reload :dev
 end
 
 namespace :run do
   desc "Build and run the release binary"
   task release: "build:release" do
     sh host_binary(:release)
+  end
+
+  desc "Run an optimized build with hot reload and the Tracy profiler"
+  task profile: "build:profile" do
+    puts "Open the viewer of Tracy #{tracy_version} and connect to 127.0.0.1"
+    run_with_hot_reload :profile
   end
 end
 
