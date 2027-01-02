@@ -34,7 +34,7 @@ BUILD_DIR = "build"
 HOST_BUILD_DIR = "#{BUILD_DIR}/#{HOST_PLATFORM}".freeze
 TOOLS_DIR = ".tools"
 GENERATED_DIR = "#{BUILD_DIR}/generated".freeze
-C_SOURCES = FileList["{src,tests,tools,fuzz,doctor,vendor}/**/*.{c,h}"]
+C_SOURCES = FileList["{src,tests,tools,fuzz,doctor}/**/*.{c,h}", "vendor/*.c", "vendor/include/*.h"]
 
 CLOBBER.include(BUILD_DIR)
 
@@ -43,4 +43,4 @@ verbose(false) unless ENV["V"]
 task default: %i[lint test build]
 
 desc "Install the pinned tools and libraries in #{TOOLS_DIR}"
-task setup: %w[sdl:setup miniaudio:install stb:install hooks:install]
+task setup: %w[sdl:setup hooks:install]

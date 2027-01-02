@@ -27,6 +27,8 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - Do not remove a warning flag or a sanitizer to make a check pass.
 - Use SDL3, miniaudio and three files of stb only: `stb_truetype.h`, `stb_rect_pack.h` and `stb_vorbis.c`. Do not add SDL_mixer, SDL_ttf or SDL_image.
   SDL reads and writes PNG with `SDL_LoadPNG` and `SDL_SavePNG`.
+- The sources of miniaudio and stb are in `vendor`, unchanged. Never edit or format them. `vendor/README.md` has their versions. Our options are in
+  `vendor/include` and `vendor/*.c`. SDL is not there: `rake setup` downloads and builds it.
 - `build/` and `.tools/` are generated, so an edit there is lost. Change the source or the task that makes the file.
 - Change the state of an actor in one procedure, which also clears the timers of the old state.
 - Each fact has one owner. If two numbers must fit, calculate one from the other, or test it.
@@ -36,7 +38,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 ## Commands
 
 - `rake game:new`: start a game after the clone. It asks for the names, writes `game.rb` and `README.md`, and runs `rake setup`. It works one time.
-- `rake setup`: install the pinned SDL, miniaudio and stb. Do this first. It does not build SDL if the system has the same or a newer one.
+- `rake setup`: install the pinned SDL. Do this first. It does not build SDL if the system has the same or a newer one.
 - `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
   Ruby 3.3, which the Steam container has. Do not use newer syntax: RuboCop does not find it.

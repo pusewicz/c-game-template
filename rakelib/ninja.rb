@@ -85,7 +85,7 @@ class NinjaFile
       builddir = #{dir}
 
       rule cc
-        command = #{@clang} $flags -MMD -MF $out.d -c $in -o $out
+        command = #{@clang} $flags -MD -MF $out.d -c $in -o $out
         depfile = $out.d
         deps = gcc
         description = CC $in

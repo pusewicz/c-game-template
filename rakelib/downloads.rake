@@ -3,10 +3,6 @@
 require "digest"
 require "open-uri"
 
-def library_sources
-  [MINIAUDIO_SOURCE_DIR, STB_SOURCE_DIR]
-end
-
 def install_archive(url, checksum, target, *tar_flags)
   lock_tools { download_archive(url, checksum, target, *tar_flags) unless File.directory?(target) }
 end

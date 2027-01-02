@@ -27,7 +27,7 @@ ticks, and the window stays empty. "What to build next" tells where to start.
 2. Run `rake game:new`. It asks for the names, writes `game.rb` and a `README.md` for the game, and runs `rake setup`.
    Without a terminal, it reads `GAME_NAME`, `GAME_ID`, `GAME_TITLE` and `GAME_BUNDLE_ID`.
 
-   Setup installs the pinned SDL, miniaudio and stb in `.tools`. If the system has the same or a newer SDL3
+   Setup installs the pinned SDL in `.tools`. If the system has the same or a newer SDL3
    (macOS: `brew install sdl3 pkgconf`), setup does not build SDL, and development builds use the one of the system. The first release build,
    also for `rake record` and `rake playtest`, makes the pinned SDL. `SDL=pinned` always uses the pinned one. Setup also sets
    `core.hooksPath` of this repository to `.githooks`. Before each commit, the hook checks format, type names and layers of the staged files.
@@ -127,6 +127,7 @@ Volumes, full screen, keys and buttons are in `settings.txt`.
 | `src/host` | the main program. It owns the memory, the settings file and the save file, and connects everything |
 | `src/engine` | `platform`, `audio`, `storage`, `diagnostics`, `hot_reload`, `recorder` |
 | `tests`, `fuzz`, `doctor` | test programs, fuzz targets, and planted bugs that prove that the tools work |
+| `vendor` | the sources of miniaudio and stb, and our options for them |
 | `tools`, `packaging`, `rakelib` | small tools for checks, package files, Rake tasks |
 | `.claude`, `.githooks` | skills, a setup hook and a check of C edits for Claude Code, and the commit hook |
 
@@ -176,4 +177,5 @@ Nothing goes over the network.
 The template has the zlib license, in `LICENSE`. You can use it for commercial and closed games, and a released game does not
 need to name it. Keep `LICENSE` in the source of your game: it covers the parts that come from the template, not your own work.
 
-The repository does not contain SDL (zlib), miniaudio (public domain or MIT-0) or stb (public domain or MIT). `rake setup` downloads them.
+miniaudio (public domain or MIT-0) and stb (public domain or MIT) are in `vendor`, with their licenses. The repository does not contain SDL (zlib):
+`rake setup` downloads it.
