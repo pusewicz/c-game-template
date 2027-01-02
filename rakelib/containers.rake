@@ -65,7 +65,16 @@ def render_template(path, output)
 end
 
 def build_container(system, directory)
+  cache = ENV.fetch("CONTAINER_CACHE", "")
+  saved = "#{cache}/#{system}-#{Digest::SHA256.file("#{directory}/Dockerfile").hexdigest[0, 8]}.tar"
+  return sh("docker", "load", "--quiet", "--input", saved) if !cache.empty? && File.exist?(saved)
+
   sh "docker", "build", "--quiet", *container_platform(system), "--tag", container_image(system), directory
+  return if cache.empty?
+
+  mkdir_p cache
+  sh "docker", "save", "--output", "#{saved}.staged", container_image(system)
+  mv "#{saved}.staged", saved
 end
 
 def install_in_container(system, platform)

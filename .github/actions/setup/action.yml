@@ -1,19 +1,41 @@
 name: Setup
-description: Install the compilers and the pinned libraries
+description: Install the compilers and the pinned libraries, and keep their downloads for the next run
 
 inputs:
   package:
     description: One more compiler package
     default: ""
+  containers:
+    description: "`true` keeps the container images of this job"
+    default: "false"
 
 runs:
   using: composite
   steps:
+    - id: cache
+      shell: bash
+      run: |
+        echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+        echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+        if [ "$RUNNER_OS" = Linux ]; then sudo install -d -o "$USER" /var/cache/ci-apt; fi
+    - id: packages
+      if: runner.os == 'Linux'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: /var/cache/ci-apt
+        key: apt-${{ runner.arch }}-${{ inputs.package }}-${{ hashFiles('packaging/ubuntu/setup.sh') }}-${{ steps.cache.outputs.image }}-${{ steps.cache.outputs.week }}
+        restore-keys: |
+          apt-${{ runner.arch }}-${{ inputs.package }}-${{ hashFiles('packaging/ubuntu/setup.sh') }}-
+          apt-${{ runner.arch }}-${{ inputs.package }}-
     - if: runner.os == 'Linux'
       shell: bash
       env:
         PACKAGE: ${{ inputs.package }}
-      run: sudo packaging/ubuntu/setup.sh ${PACKAGE:+"$PACKAGE"}
+        FRESH: ${{ steps.packages.outputs.cache-hit }}
+      run: |
+        sudo APT_CACHE=/var/cache/ci-apt APT_CACHE_FRESH="$FRESH" packaging/ubuntu/setup.sh ${PACKAGE:+"$PACKAGE"}
+        sudo rm -rf /var/cache/ci-apt/{lists,archives}/{partial,lock}
+        sudo chown -R "$USER" /var/cache/ci-apt
     - if: runner.os == 'macOS'
       shell: bash
       env:
@@ -22,10 +44,28 @@ runs:
       run: |
         if [ "$PACKAGE" = mold ]; then brew update --quiet; fi
         brew install --quiet llvm ninja cmake ${PACKAGE:+"$PACKAGE"}
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    - if: runner.os != 'Windows'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .tools
         key: tools-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('rakelib/*.rake', 'packaging/**') }}
         restore-keys: tools-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
-    - shell: bash
+    - if: runner.os != 'Windows'
+      shell: bash
       run: rake setup
+    - if: runner.os == 'Windows'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .tools
+        key: tools-Windows-${{ runner.arch }}-${{ hashFiles('rakelib/windows.rake') }}
+    - if: runner.os == 'Windows'
+      shell: pwsh
+      run: rake windows:register_vulkan
+    - if: inputs.containers == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: build/containers
+        key: containers-${{ github.job }}-${{ hashFiles('packaging/*/Dockerfile') }}-${{ steps.cache.outputs.week }}
+    - if: inputs.containers == 'true'
+      shell: bash
+      run: echo "CONTAINER_CACHE=build/containers" >> "$GITHUB_ENV"
