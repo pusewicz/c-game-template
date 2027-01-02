@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        template: [Time Profiler, Allocations, Leaks, System Trace, Metal System Trace, Game Performance, plain, limit, leaks]
+        template: [limit, interrupt, debug]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
@@ -22,6 +22,12 @@ jobs:
           leaks)
             rake build:release; leaks --quiet --list --atExit -- build/macos-*/release/game $A -frames:200 > /tmp/l; echo "exit $?"; head -c 6000 /tmp/l; exit;;
           limit) SECONDS_LIMIT=3; env SECONDS=3 rake profile ARGS="$A"; echo "exit $?"; rake profile ARGS="-bot -mute -frames:60 -data:build/probe_relative"; echo "exit $?"; ls -d build/probe_relative;;
+          interrupt) cat > /tmp/i.rb <<'X'
+          pid = Process.spawn("rake", "profile", "ARGS=-bot -mute -data:build/probe", pgroup: true)
+          sleep 1 until system("pgrep -f 'profile/game -bot' >/dev/null"); sleep 8; Process.kill("INT", -pid); Process.wait(pid); p $?
+          X
+            ruby /tmp/i.rb; pgrep -fl profile/game; ls build/traces;;
+          debug) rake build:release; rake debug </dev/null; xcrun lldb --batch -o 'breakpoint set --name game_step' -o run -o 'frame variable' -o kill -- build/macos-*/o0/game -bot -mute -frames:60 -data:build/probe 2>&1 | tail -25; exit;;
           plain) rake profile ARGS="$A -frames:60"; B=$(ls build/macos-*/profile/game); cp $B /tmp/plain; codesign -f -s - /tmp/plain
             for t in "Time Profiler" Allocations; do xcrun xctrace record --template "$t" --no-prompt --output "/tmp/plain-${t// /}.trace" --launch -- /tmp/plain $A -frames:200; echo "exit $?"; done;;
           *) time TEMPLATE="$T" rake profile V=1 ARGS="$A -frames:300"; echo "exit $?";;

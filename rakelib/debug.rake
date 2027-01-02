@@ -4,6 +4,7 @@ require "shellwords"
 
 TRACE_DIR = "#{BUILD_DIR}/traces".freeze
 DEBUG_ENTITLEMENTS = "packaging/macos/debug.entitlements"
+XCTRACE_STOPPED_EARLY = 54
 
 def game_arguments
   ENV.fetch("ARGS", "").shellsplit
@@ -30,6 +31,15 @@ task debug: :generated do
   exec({ "ASAN_OPTIONS" => "#{GAME_SANITIZERS.fetch("ASAN_OPTIONS")}:detect_leaks=0" }, lldb, "--", host_binary(:o0), *game_arguments)
 end
 
+def record_trace(*command)
+  previous = trap("INT") { puts "Saving the trace" }
+  sh(*command) do |finished, status|
+    abort "xctrace failed: #{status}" unless finished || status.exitstatus == XCTRACE_STOPPED_EARLY
+  end
+ensure
+  trap("INT", previous)
+end
+
 if HOST_OS == :macos
   desc "Play the optimized game in Instruments until it ends (TEMPLATE, default Time Profiler; SECONDS, ARGS)"
   task profile: :generated do
@@ -38,8 +48,8 @@ if HOST_OS == :macos
     mkdir_p TRACE_DIR, verbose: false
     trace = "#{TRACE_DIR}/#{Time.now.strftime("%Y-%m-%d-%H%M%S")}.trace"
     limit = ENV.key?("SECONDS") ? ["--time-limit", "#{ENV.fetch("SECONDS")}s"] : []
-    sh xctrace, "record", "--template", ENV.fetch("TEMPLATE", "Time Profiler"), "--output", trace, "--no-prompt", *limit,
-       "--target-stdout", "-", "--launch", "--", File.expand_path(binary), *game_arguments
+    record_trace xctrace, "record", "--template", ENV.fetch("TEMPLATE", "Time Profiler"), "--output", trace, "--no-prompt", *limit,
+                 "--target-stdout", "-", "--launch", "--", File.expand_path(binary), *game_arguments
     puts trace
     sh "open", trace if $stdout.tty?
   end
