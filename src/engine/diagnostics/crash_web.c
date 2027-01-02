@@ -23,9 +23,9 @@ usize crash_system_stack(usize size, char text[]) {
   return needed > 0 ? SDL_strnlen(text, size) : 0;
 }
 
-void crash_address_owner(uptr address, Address_Owner *owner) {
+void crash_address_owner(uptr address, AddressOwner *owner) {
   (void)address;
-  *owner = (Address_Owner){.module = "unknown", .procedure = ""};
+  *owner = (AddressOwner){.module = "unknown", .procedure = ""};
 }
 
 void crash_write_report(char const *path, usize size, char const text[]) {

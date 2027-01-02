@@ -8,18 +8,18 @@ enum {
   BLOCK_FRAMES = SAMPLE_RATE / RECORD_RATE
 };
 
-static_assert(sizeof(Wave_Frame) == sizeof(Stereo));
+static_assert(sizeof(WaveFrame) == sizeof(Stereo));
 
 typedef struct {
   usize count;
   usize capacity;
-  Wave_Frame *frames COUNTED_BY(capacity);
+  WaveFrame *frames COUNTED_BY(capacity);
 } Samples;
 
 static void add_samples(Samples *samples, Stereo const block[BLOCK_FRAMES]) {
   if (samples->count + BLOCK_FRAMES > samples->capacity) {
     usize const capacity = samples->capacity * 2 + (usize)BLOCK_FRAMES * RECORD_RATE;
-    Wave_Frame *frames = SDL_realloc(samples->frames, capacity * sizeof *frames);
+    WaveFrame *frames = SDL_realloc(samples->frames, capacity * sizeof *frames);
     GUARD(frames != nullptr);
     *samples = (Samples){.count = samples->count, .capacity = capacity, .frames = frames};
   }
@@ -31,7 +31,7 @@ static void add_samples(Samples *samples, Stereo const block[BLOCK_FRAMES]) {
   if (module_poll(&app->module).reloaded && !app_load_assets(app)) {
     return false;
   }
-  Window_Input const input = {};
+  WindowInput const input = {};
   Prompts const prompts = window_prompts(&app->window);
   app_update(app, &input, &prompts, 1.0 / (int)RECORD_RATE);
   Stereo block[BLOCK_FRAMES];
@@ -43,7 +43,7 @@ static void add_samples(Samples *samples, Stereo const block[BLOCK_FRAMES]) {
 [[nodiscard]] static bool save_sound(App const *app, Samples const *samples) {
   char path[PATH_SIZE];
   path_join(path, app->options.record, "sound.wav");
-  return wave_save(path, (Wave_Frames){.count = samples->count, .data = samples->frames},
+  return wave_save(path, (WaveFrames){.count = samples->count, .data = samples->frames},
                    SAMPLE_RATE);
 }
 

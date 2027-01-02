@@ -11,7 +11,7 @@ static constexpr int ZONES = 0;
 static int begun;
 static int ended;
 
-static Zone begin(Zone_Place const *place) {
+static Zone begin(ZonePlace const *place) {
   GUARD(place->name != nullptr && place->line > 0);
   begun += 1;
   return (Zone){.id = (u32)begun, .active = 1};

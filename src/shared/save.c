@@ -2,7 +2,7 @@
 
 #include "base/types.h"
 
-bool save_upgrade(Save_Steps steps, u32 version, Bytes data, Save_Buffer buffer) {
+bool save_upgrade(SaveSteps steps, u32 version, Bytes data, SaveBuffer buffer) {
   if (version < 1 || version > steps.count || data.count != slice_at(steps, version - 1).size) {
     return false;
   }

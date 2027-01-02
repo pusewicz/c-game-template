@@ -2,7 +2,7 @@
 #include "test_files.h"
 
 typedef struct {
-  Test_Folder folder;
+  TestFolder folder;
   char path[PATH_SIZE];
   char backup[PATH_SIZE];
 } Files;
@@ -23,7 +23,7 @@ static bool store(char const *path, u32 version, u8 value) {
   return stored;
 }
 
-static void expect_load(char const *path, Storage_Status status, u8 first) {
+static void expect_load(char const *path, StorageStatus status, u8 first) {
   Arena arena = arena_make(memory, sizeof memory);
   Stored const stored = storage_load(&arena, path, 2);
   GUARD(stored.status == status);

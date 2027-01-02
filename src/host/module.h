@@ -16,11 +16,11 @@ typedef struct {
 typedef struct {
   bool reloaded;
   bool game_reset;
-} Module_Change;
+} ModuleChange;
 
 [[nodiscard]] bool module_init(Module *m, char const *library_name, u64 seed);
 void module_start(Module *m, Api const *api, u64 seed);
 void module_destroy(Module *m);
-[[nodiscard]] Module_Change module_poll(Module *m);
+[[nodiscard]] ModuleChange module_poll(Module *m);
 [[nodiscard]] bool module_replace(Module *m, Api const *api);
 [[nodiscard]] Status module_status(Module const *m);

@@ -34,7 +34,7 @@ void platform_show_failure(char const *title, char const *message) {
   }
 }
 
-[[nodiscard]] static bool window_create(Window *window, Window_Desc const *desc) {
+[[nodiscard]] static bool window_create(Window *window, WindowDesc const *desc) {
   if (!SDL_SetAppMetadata(desc->title, desc->version, desc->id) ||
       !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Cannot start SDL: %s", SDL_GetError());
@@ -154,7 +154,7 @@ static void loop_run(Window *window) {
 
 #endif
 
-int window_run(Window *window, Window_Desc const *desc, Callbacks callbacks) {
+int window_run(Window *window, WindowDesc const *desc, Callbacks callbacks) {
   window->callbacks = callbacks;
   if (!window_create(window, desc)) {
     window_destroy(window);

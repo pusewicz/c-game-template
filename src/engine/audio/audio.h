@@ -33,17 +33,17 @@ typedef struct {
   ma_audio_buffer_ref source;
   bool active;
   bool ending;
-  Loop_Id loop;
+  LoopId loop;
   u64 started;
 } Voice;
 
 typedef struct CAPABILITY("audio stream") {
   SDL_AudioStream *stream;
-} Audio_Output;
+} AudioOutput;
 
 typedef struct {
   bool system;
-  Audio_Output output;
+  AudioOutput output;
   ma_engine engine;
   ma_resource_manager resources;
   bool resources_ready;
@@ -62,14 +62,14 @@ typedef struct {
 typedef struct {
   f32 master;
   f32 groups[SOUND_GROUP_COUNT];
-} Audio_Volumes;
+} AudioVolumes;
 
 [[nodiscard]] bool audio_init(Audio *audio, ma_allocation_callbacks const *allocations);
 [[nodiscard]] bool audio_open_output(Audio *audio);
 void audio_destroy(Audio *audio);
-[[nodiscard]] bool audio_set_sounds(Audio *audio, Byte_Files files);
-void audio_update(Audio *audio, Sound_Requests sounds, Loop_Requests loops);
-void audio_set_volume(Audio *audio, Audio_Volumes volumes);
+[[nodiscard]] bool audio_set_sounds(Audio *audio, ByteFiles files);
+void audio_update(Audio *audio, SoundRequests sounds, LoopRequests loops);
+void audio_set_volume(Audio *audio, AudioVolumes volumes);
 void audio_set_paused(Audio *audio, bool const paused[SOUND_GROUP_COUNT]);
 void audio_set_output_active(Audio *audio, bool active);
 void audio_render(Audio *audio, int count, Stereo output[]);

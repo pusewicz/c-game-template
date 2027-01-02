@@ -35,7 +35,7 @@ int main(void) {
   FREE_LATER Frame *frame = SDL_calloc(1, sizeof *frame);
   GUARD(game != nullptr && view != nullptr && frame != nullptr);
   Settings settings = settings_default();
-  View_Input const input = {.seconds = (f32)TICK_SECONDS};
+  ViewInput const input = {.seconds = (f32)TICK_SECONDS};
   u64 seed = 1;
   api.game_init(game, seed);
   api.view_init(view, game);

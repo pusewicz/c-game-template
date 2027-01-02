@@ -6,13 +6,13 @@
 typedef struct {
   usize size;
   void (*upgrade)(void *data);
-} Save_Step;
+} SaveStep;
 
-DEFINE_SLICE(Save_Steps, Save_Step const);
+DEFINE_SLICE(SaveSteps, SaveStep const);
 
 typedef struct {
   usize size;
   void *data;
-} Save_Buffer;
+} SaveBuffer;
 
-[[nodiscard]] bool save_upgrade(Save_Steps steps, u32 version, Bytes data, Save_Buffer buffer);
+[[nodiscard]] bool save_upgrade(SaveSteps steps, u32 version, Bytes data, SaveBuffer buffer);

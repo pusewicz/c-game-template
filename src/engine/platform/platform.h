@@ -24,13 +24,13 @@ typedef struct {
   bool full_screen_changed;
   bool full_screen;
   bool interrupted;
-} Window_Input;
+} WindowInput;
 
 typedef struct {
   Actions held[DEVICE_COUNT];
   Vec2 stick;
   Actions stick_held;
-} Device_State;
+} DeviceState;
 
 typedef struct {
   char const *title;
@@ -38,7 +38,7 @@ typedef struct {
   char const *version;
   Int2 size;
   Int2 minimum;
-} Window_Desc;
+} WindowDesc;
 
 typedef struct Window Window;
 
@@ -53,8 +53,8 @@ typedef struct {
 struct Window {
   SDL_Window *handle;
   SDL_Gamepad *gamepad;
-  Window_Input input;
-  Device_State devices;
+  WindowInput input;
+  DeviceState devices;
   Codes codes[DEVICE_COUNT];
   bool capturing;
   Action capture;
@@ -75,7 +75,7 @@ typedef struct {
   f32 density;
   f32 display;
   bool full_screen;
-} Window_Scale;
+} WindowScale;
 
 typedef struct {
   Prompt prompts[ACTION_COUNT];
@@ -90,18 +90,18 @@ constexpr bool BROWSER_TIMES_FRAMES = true;
 constexpr bool BROWSER_TIMES_FRAMES = false;
 #endif
 
-[[nodiscard]] int window_run(Window *window, Window_Desc const *desc, Callbacks callbacks);
+[[nodiscard]] int window_run(Window *window, WindowDesc const *desc, Callbacks callbacks);
 void window_quit(Window *window, bool failed);
 void window_set_full_screen(Window *window, bool full_screen);
 [[nodiscard]] bool window_is_away(Window const *window);
 [[nodiscard]] Int2 window_size(Window const *window);
-[[nodiscard]] Window_Scale window_scale(Window const *window);
-[[nodiscard]] bool window_scale_equal(Window_Scale const *a, Window_Scale const *b);
+[[nodiscard]] WindowScale window_scale(Window const *window);
+[[nodiscard]] bool window_scale_equal(WindowScale const *a, WindowScale const *b);
 void window_log_displays(Window const *window);
 void platform_log_dpi_awareness(void);
 void platform_show_failure(char const *title, char const *message);
 
-[[nodiscard]] Window_Input window_take_input(Window *window);
+[[nodiscard]] WindowInput window_take_input(Window *window);
 void window_set_bindings(Window *window, Settings const *settings);
 [[nodiscard]] Prompts window_prompts(Window const *window);
 

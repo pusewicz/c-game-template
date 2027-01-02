@@ -6,10 +6,10 @@
 #include "layouts.h"
 #include "module/module.h"
 
-typedef u64 (*Layout_Function)(void);
-typedef Api (*Api_Function)(Guard_Handler handler, Profiler profiler);
+typedef u64 (*LayoutFunction)(void);
+typedef Api (*ApiFunction)(GuardHandler handler, Profiler profiler);
 
-static void *block_allocate(Memory_Block block) {
+static void *block_allocate(MemoryBlock block) {
   void *memory = SDL_aligned_alloc(block.align, block.size);
   GUARD(memory != nullptr);
   SDL_memset(memory, 0, block.size);
@@ -30,8 +30,8 @@ void module_start(Module *m, Api const *api, u64 seed) {
 }
 
 [[nodiscard]] static bool library_api(SDL_SharedObject *library, Api *api) {
-  Layout_Function const layout = (Layout_Function)SDL_LoadFunction(library, "module_layout");
-  Api_Function const create = (Api_Function)SDL_LoadFunction(library, "module_api");
+  LayoutFunction const layout = (LayoutFunction)SDL_LoadFunction(library, "module_layout");
+  ApiFunction const create = (ApiFunction)SDL_LoadFunction(library, "module_api");
   if (layout == nullptr || create == nullptr) {
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "The library does not export the module API");
     return false;
@@ -97,12 +97,12 @@ bool module_replace(Module *m, Api const *api) {
   return !keep_game;
 }
 
-Module_Change module_poll(Module *m) {
+ModuleChange module_poll(Module *m) {
   Api api;
   SDL_SharedObject *library = m->reloads ? loader_poll(&m->loader) : nullptr;
   if (library == nullptr || !library_api(library, &api)) {
-    return (Module_Change){};
+    return (ModuleChange){};
   }
   bool const game_reset = module_replace(m, &api);
-  return (Module_Change){.reloaded = true, .game_reset = game_reset};
+  return (ModuleChange){.reloaded = true, .game_reset = game_reset};
 }

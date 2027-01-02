@@ -11,14 +11,14 @@ constexpr int TICKS_PER_SECOND = 60;
 constexpr f64 TICK_SECONDS = 1.0 / TICKS_PER_SECOND;
 
 typedef struct {
-  Byte_Files sounds;
+  ByteFiles sounds;
 } Assets;
 
 typedef struct {
   usize size;
   usize align;
   u64 layout;
-} Memory_Block;
+} MemoryBlock;
 
 typedef struct {
   u64 seed;
@@ -37,19 +37,19 @@ typedef struct {
   Prompt prompts[ACTION_COUNT];
   bool captured;
   bool interrupted;
-} View_Input;
+} ViewInput;
 
 typedef struct {
   u32 version;
   usize size;
   u64 layout;
-} Save_Format;
+} SaveFormat;
 
 typedef struct {
   Assets assets;
-  Memory_Block game;
-  Memory_Block view;
-  Save_Format save;
+  MemoryBlock game;
+  MemoryBlock view;
+  SaveFormat save;
   void (*game_init)(void *game, u64 seed);
   void (*game_step)(void *game, Input input);
   Input (*game_bot)(void const *game);
@@ -57,6 +57,6 @@ typedef struct {
   void (*game_save)(void const *game, usize size, void *data);
   bool (*game_load)(void *game, u32 version, Bytes data);
   void (*view_init)(void *view, void const *game);
-  void (*view_update)(void *view, void const *game, View_Input const *input, Settings *settings,
+  void (*view_update)(void *view, void const *game, ViewInput const *input, Settings *settings,
                       Frame *frame);
 } Api;

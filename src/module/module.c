@@ -21,7 +21,7 @@ static Input ask_bot(void const *game) {
 }
 
 static Status game_status(void const *game) {
-  Game_State const *state = game;
+  GameState const *state = game;
   return (Status){
       .seed = state->seed,
       .tick = state->tick,
@@ -33,12 +33,12 @@ static Status game_status(void const *game) {
 }
 
 static void write_save(void const *game, usize size, void *data) {
-  Game_State const *state = game;
+  GameState const *state = game;
   save_write(&state->save, size, data);
 }
 
 [[nodiscard]] static bool read_save(void *game, u32 version, Bytes data) {
-  Game_State *state = game;
+  GameState *state = game;
   return save_read(&state->save, version, data);
 }
 
@@ -46,7 +46,7 @@ static void init_view(void *view, void const *game) {
   view_init(view, game);
 }
 
-static void update_view(void *view, void const *game, View_Input const *input, Settings *settings,
+static void update_view(void *view, void const *game, ViewInput const *input, Settings *settings,
                         Frame *frame) {
   PROFILE_ZONE("View");
   view_update(view, game, input, settings, frame);
@@ -56,13 +56,13 @@ u64 module_layout(void) {
   return LAYOUT_API;
 }
 
-Api module_api(Guard_Handler handler, Profiler profiler) {
+Api module_api(GuardHandler handler, Profiler profiler) {
   guard_set_handler(handler);
   profiler_set(profiler);
   return (Api){
       .assets = {.sounds = sound_files()},
-      .game = {sizeof(Game_State), alignof(Game_State), LAYOUT_GAME},
-      .view = {sizeof(View_State), alignof(View_State), LAYOUT_VIEW},
+      .game = {sizeof(GameState), alignof(GameState), LAYOUT_GAME},
+      .view = {sizeof(ViewState), alignof(ViewState), LAYOUT_VIEW},
       .save = {SAVE_VERSION, sizeof(Save), LAYOUT_SAVE},
       .game_init = init_game,
       .game_step = step_game,

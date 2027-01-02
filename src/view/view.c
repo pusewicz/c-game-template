@@ -1,15 +1,15 @@
 #include "view/view.h"
 
-void view_init(View_State *state, Game_State const *rules) {
+void view_init(ViewState *state, GameState const *rules) {
   (void)rules;
-  *state = (View_State){};
+  *state = (ViewState){};
 }
 
 // TODO-UPDATE-COMMENT: There is no drawing, no menu and no sound now. The view makes only the pause
 // ---
 // GAME: replace the drawing and the sounds of the square.
 // Keep the calls of the menu.
-void view_update(View_State *state, Game_State const *rules, View_Input const *input,
+void view_update(ViewState *state, GameState const *rules, ViewInput const *input,
                  Settings *settings, Frame *frame) {
   (void)rules;
   (void)settings;

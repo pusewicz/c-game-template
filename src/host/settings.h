@@ -8,29 +8,29 @@ enum {
   SETTINGS_TEXT_SIZE = SETTINGS_ENTRY_COUNT * 64,
 };
 
-typedef enum Entry_Kind {
+typedef enum EntryKind {
   ENTRY_NUMBER,
   ENTRY_SWITCH,
-} Entry_Kind;
+} EntryKind;
 
 typedef struct {
   int limit;
   int *value;
-} Number_Entry;
+} NumberEntry;
 
 typedef struct {
   char name[32];
-  Entry_Kind kind;
+  EntryKind kind;
   union {
-    Number_Entry number;
+    NumberEntry number;
     bool *flag;
   } as;
-} Settings_Entry;
+} SettingsEntry;
 
 typedef struct {
-  Settings_Entry entries[SETTINGS_ENTRY_COUNT];
-} Settings_Entries;
+  SettingsEntry entries[SETTINGS_ENTRY_COUNT];
+} SettingsEntries;
 
-[[nodiscard]] Settings_Entries settings_entries(Settings *settings);
+[[nodiscard]] SettingsEntries settings_entries(Settings *settings);
 void settings_format(Settings const *settings, char text[SETTINGS_TEXT_SIZE]);
 [[nodiscard]] Settings settings_parse(Bytes text);

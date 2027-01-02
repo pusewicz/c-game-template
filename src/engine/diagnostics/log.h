@@ -12,8 +12,8 @@ enum {
 typedef struct {
   SDL_IOStream *file;
   usize size;
-} Log_File;
+} LogFile;
 
-[[nodiscard]] bool log_open(Log_File *log, char const *directory);
-void log_close(Log_File *log);
+[[nodiscard]] bool log_open(LogFile *log, char const *directory);
+void log_close(LogFile *log);
 void log_to_console(void);

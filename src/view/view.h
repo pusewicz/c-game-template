@@ -5,8 +5,8 @@
 
 typedef struct {
   bool paused;
-} View_State;
+} ViewState;
 
-void view_init(View_State *state, Game_State const *rules);
-void view_update(View_State *state, Game_State const *rules, View_Input const *input,
+void view_init(ViewState *state, GameState const *rules);
+void view_update(ViewState *state, GameState const *rules, ViewInput const *input,
                  Settings *settings, Frame *frame);

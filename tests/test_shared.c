@@ -16,14 +16,14 @@ static void test_frame_requests_are_kept_until_the_next_clear(void) {
   Frame *frame = calloc(1, sizeof *frame);
   GUARD(frame != nullptr);
   frame_sound(frame, sound_request(3, SOUND_EFFECTS));
-  Sound_Request music = sound_request(2, SOUND_MUSIC);
+  SoundRequest music = sound_request(2, SOUND_MUSIC);
   music.gain = 0.5f;
-  frame_loop(frame, (Loop_Id){7}, music);
+  frame_loop(frame, (LoopId){7}, music);
   GUARD(frame->sound_count == 1 && frame->loop_count == 1);
-  Sound_Request const sound = frame->sounds[0];
+  SoundRequest const sound = frame->sounds[0];
   GUARD(sound.sound == 3 && sound.group == SOUND_EFFECTS);
   GUARD(sound.gain == 1 && sound.pan == 0 && sound.pitch == 1);
-  Loop_Request const loop = frame->loops[0];
+  LoopRequest const loop = frame->loops[0];
   GUARD(loop.id.value == 7 && loop.request.sound == 2 && loop.request.group == SOUND_MUSIC);
   GUARD(loop.request.gain == 0.5f && loop.request.pan == 0 && loop.request.pitch == 1);
   frame_clear(frame);
@@ -78,46 +78,46 @@ static void test_math_gives_the_same_bits_on_each_system(void) {
 
 typedef struct {
   u32 count;
-} Save_First;
+} SaveFirst;
 
 typedef struct {
   u32 best;
   u32 count;
-} Save_Second;
+} SaveSecond;
 
 typedef struct {
   u64 count;
   u32 best;
   u32 extra;
-} Save_Third;
+} SaveThird;
 
 static void upgrade_first(void *data) {
-  Save_First old;
+  SaveFirst old;
   memcpy(&old, data, sizeof old);
-  Save_Second const new = {.best = 100, .count = old.count};
+  SaveSecond const new = {.best = 100, .count = old.count};
   memcpy(data, &new, sizeof new);
 }
 
 static void upgrade_second(void *data) {
-  Save_Second old;
+  SaveSecond old;
   memcpy(&old, data, sizeof old);
-  Save_Third const new = {.count = old.count, .best = old.best, .extra = 5};
+  SaveThird const new = {.count = old.count, .best = old.best, .extra = 5};
   memcpy(data, &new, sizeof new);
 }
 
 static void test_a_save_goes_through_each_upgrade_after_its_version(void) {
-  Save_Step const list[] = {{sizeof(Save_First), upgrade_first},
-                            {sizeof(Save_Second), upgrade_second},
-                            {sizeof(Save_Third), nullptr}};
-  Save_Steps const steps = slice_of(Save_Steps, list);
-  Save_First const first = {7};
-  Save_Second const second = {30, 8};
-  Save_Third const third = {9, 40, 1};
+  SaveStep const list[] = {{sizeof(SaveFirst), upgrade_first},
+                           {sizeof(SaveSecond), upgrade_second},
+                           {sizeof(SaveThird), nullptr}};
+  SaveSteps const steps = slice_of(SaveSteps, list);
+  SaveFirst const first = {7};
+  SaveSecond const second = {30, 8};
+  SaveThird const third = {9, 40, 1};
   Bytes const first_bytes = {.count = sizeof first, .data = (u8 const *)&first};
   Bytes const second_bytes = {.count = sizeof second, .data = (u8 const *)&second};
   Bytes const third_bytes = {.count = sizeof third, .data = (u8 const *)&third};
-  Save_Third result = {};
-  Save_Buffer const buffer = {sizeof result, &result};
+  SaveThird result = {};
+  SaveBuffer const buffer = {sizeof result, &result};
   GUARD(save_upgrade(steps, 1, first_bytes, buffer));
   GUARD(result.count == 7 && result.best == 100 && result.extra == 5);
   GUARD(save_upgrade(steps, 2, second_bytes, buffer));

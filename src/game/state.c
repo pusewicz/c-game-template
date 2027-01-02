@@ -2,16 +2,16 @@
 
 #include "base/types.h"
 
-void game_init(Game_State *state, u64 seed) {
-  *state = (Game_State){.seed = seed, .random = {seed}};
+void game_init(GameState *state, u64 seed) {
+  *state = (GameState){.seed = seed, .random = {seed}};
 }
 
-void game_step(Game_State *state, Input input) {
+void game_step(GameState *state, Input input) {
   (void)input;
   state->tick += 1;
 }
 
-bool game_is_valid(Game_State const *state) {
+bool game_is_valid(GameState const *state) {
   (void)state;
   return true;
 }

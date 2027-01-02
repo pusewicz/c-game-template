@@ -18,9 +18,9 @@
     }                                                                                              \
   } while (0)
 
-typedef void (*Guard_Handler)(char const *file, int line, char const *message);
+typedef void (*GuardHandler)(char const *file, int line, char const *message);
 
-void guard_set_handler(Guard_Handler handler);
+void guard_set_handler(GuardHandler handler);
 [[noreturn]] void guard_failed(char const *file, int line, char const *message);
 
 // Ties a pointer member to its length: int *items COUNTED_BY(count);

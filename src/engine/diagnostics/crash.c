@@ -18,20 +18,20 @@ static char const CRASH_NAME[] = "crash";
 typedef struct {
   char path[PATH_SIZE];
   int fact_count;
-  Crash_Fact facts[CRASH_FACT_LIMIT];
+  CrashFact facts[CRASH_FACT_LIMIT];
   char report[REPORT_SIZE];
   usize report_size;
   atomic_bool written;
   bool exit_after_report;
-} Crash_State;
+} CrashState;
 
-static Crash_State state;
+static CrashState state;
 
 int crash_fact_count(void) {
   return state.fact_count;
 }
 
-Crash_Fact const *crash_fact(int index) {
+CrashFact const *crash_fact(int index) {
   GUARD(index >= 0 && index < state.fact_count);
   return &state.facts[index];
 }
@@ -61,7 +61,7 @@ void crash_install(char const *directory) {
 }
 
 void crash_set_fact(char const *name, char const *value) {
-  Crash_Fact *fact = nullptr;
+  CrashFact *fact = nullptr;
   for (int index = 0; index < state.fact_count; index++) {
     if (SDL_strcmp(state.facts[index].name, name) == 0) {
       fact = &state.facts[index];
@@ -112,7 +112,7 @@ void crash_write(char const *message, void *fault) {
   add_line("\n");
   for (int depth = 0; depth < count; depth++) {
     uptr const address = depth == 0 || frames[depth] == 0 ? frames[depth] : frames[depth] - 1;
-    Address_Owner owner;
+    AddressOwner owner;
     crash_address_owner(address, &owner);
     add_line("%s+0x%" SDL_PRIx64 " %s\n", base_name(owner.module), (u64)(address - owner.base),
              owner.procedure);
@@ -141,7 +141,7 @@ static int use_stack(int depth, int limit) {
   return use_stack(depth + 1, limit) ^ memory[(depth * 7LL) % STACK_BLOCK];
 }
 
-void crash_test(Test_Crash kind, bool to_system) {
+void crash_test(TestCrash kind, bool to_system) {
   state.exit_after_report = kind != CRASH_NONE && !to_system;
   int volatile values[3] = {1, 2, 3};
   int volatile limit = -1;

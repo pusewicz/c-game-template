@@ -43,8 +43,8 @@ usize crash_system_stack(usize size, char text[]) {
   return 0;
 }
 
-void crash_address_owner(uptr address, Address_Owner *owner) {
-  *owner = (Address_Owner){.module = "unknown", .procedure = ""};
+void crash_address_owner(uptr address, AddressOwner *owner) {
+  *owner = (AddressOwner){.module = "unknown", .procedure = ""};
   MEMORY_BASIC_INFORMATION memory;
   if (VirtualQuery((void const *)address, &memory, sizeof memory) == 0) {
     return;

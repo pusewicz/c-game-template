@@ -174,7 +174,7 @@ bool audio_decode(Bytes file, Clip *clip) {
   return true;
 }
 
-bool audio_set_sounds(Audio *audio, Byte_Files files) {
+bool audio_set_sounds(Audio *audio, ByteFiles files) {
   int const count = (int)files.count;
   Clip *clips = SDL_calloc((usize)count, sizeof *clips);
   GUARD(clips != nullptr);
@@ -207,13 +207,13 @@ static Voice *oldest_voice(int count, Voice voices[]) {
   return chosen;
 }
 
-static void voice_adjust(Voice *voice, Sound_Request request) {
+static void voice_adjust(Voice *voice, SoundRequest request) {
   ma_sound_set_volume(&voice->sound, request.gain);
   ma_sound_set_pan(&voice->sound, request.pan);
   ma_sound_set_pitch(&voice->sound, request.pitch);
 }
 
-[[nodiscard]] static bool voice_start(Audio *audio, Voice *voice, Sound_Request request,
+[[nodiscard]] static bool voice_start(Audio *audio, Voice *voice, SoundRequest request,
                                       bool looping) REQUIRES(audio->output) {
   voice_stop(voice);
   GUARD(request.sound >= 0 && request.sound < audio->clip_count);
@@ -239,7 +239,7 @@ static void voice_adjust(Voice *voice, Sound_Request request) {
   return check(ma_sound_start(&voice->sound));
 }
 
-static Voice *find_loop(Audio *audio, Loop_Id id) REQUIRES(audio->output) {
+static Voice *find_loop(Audio *audio, LoopId id) REQUIRES(audio->output) {
   for (int index = 0; index < LOOP_COUNT; index++) {
     Voice *loop = &audio->loops[index];
     if (loop->active && !loop->ending && loop->loop.value == id.value) {
@@ -249,7 +249,7 @@ static Voice *find_loop(Audio *audio, Loop_Id id) REQUIRES(audio->output) {
   return nullptr;
 }
 
-[[nodiscard]] static bool is_requested(Loop_Id id, Loop_Requests requests) {
+[[nodiscard]] static bool is_requested(LoopId id, LoopRequests requests) {
   for (usize index = 0; index < requests.count; index++) {
     if (slice_at(requests, index).id.value == id.value) {
       return true;
@@ -258,7 +258,7 @@ static Voice *find_loop(Audio *audio, Loop_Id id) REQUIRES(audio->output) {
   return false;
 }
 
-static void end_loops(Audio *audio, Loop_Requests requests) REQUIRES(audio->output) {
+static void end_loops(Audio *audio, LoopRequests requests) REQUIRES(audio->output) {
   for (int index = 0; index < LOOP_COUNT; index++) {
     Voice *loop = &audio->loops[index];
     if (!loop->active) {
@@ -275,9 +275,9 @@ static void end_loops(Audio *audio, Loop_Requests requests) REQUIRES(audio->outp
   }
 }
 
-static void start_loops(Audio *audio, Loop_Requests requests) REQUIRES(audio->output) {
+static void start_loops(Audio *audio, LoopRequests requests) REQUIRES(audio->output) {
   for (usize index = 0; index < requests.count; index++) {
-    Loop_Request const wanted = slice_at(requests, index);
+    LoopRequest const wanted = slice_at(requests, index);
     Voice *loop = find_loop(audio, wanted.id);
     if (loop != nullptr) {
       voice_adjust(loop, wanted.request);
@@ -290,7 +290,7 @@ static void start_loops(Audio *audio, Loop_Requests requests) REQUIRES(audio->ou
   }
 }
 
-void audio_update(Audio *audio, Sound_Requests sounds, Loop_Requests loops) {
+void audio_update(Audio *audio, SoundRequests sounds, LoopRequests loops) {
   lock(audio);
   for (int index = 0; index < VOICE_COUNT; index++) {
     Voice *voice = &audio->voices[index];
@@ -307,7 +307,7 @@ void audio_update(Audio *audio, Sound_Requests sounds, Loop_Requests loops) {
   unlock(audio);
 }
 
-void audio_set_volume(Audio *audio, Audio_Volumes volumes) {
+void audio_set_volume(Audio *audio, AudioVolumes volumes) {
   lock(audio);
   (void)check(ma_engine_set_volume(&audio->engine, volumes.master));
   for (int group = 0; group < SOUND_GROUP_COUNT; group++) {

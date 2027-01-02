@@ -8,7 +8,7 @@
 static char const SETTINGS_NAME[] = "settings.txt";
 static char const SAVE_NAME[] = "save.dat";
 
-[[nodiscard]] static bool choose_directory(User_Data *data, char const *chosen) {
+[[nodiscard]] static bool choose_directory(UserData *data, char const *chosen) {
   if (chosen[0] == '\0') {
     char *path = SDL_GetPrefPath(nullptr, GAME_ID);
     if (path == nullptr) {
@@ -22,7 +22,7 @@ static char const SAVE_NAME[] = "save.dat";
          SDL_strlcpy(data->directory, chosen, sizeof data->directory) < sizeof data->directory;
 }
 
-bool user_data_open(User_Data *data, char const *chosen) {
+bool user_data_open(UserData *data, char const *chosen) {
   if (!choose_directory(data, chosen)) {
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Cannot create the folder for user data");
     data->directory[0] = '\0';
@@ -37,12 +37,12 @@ bool user_data_open(User_Data *data, char const *chosen) {
   return true;
 }
 
-void user_data_close(User_Data *data) {
+void user_data_close(UserData *data) {
   log_close(&data->log_file);
-  *data = (User_Data){};
+  *data = (UserData){};
 }
 
-bool user_data_is_open(User_Data const *data) {
+bool user_data_is_open(UserData const *data) {
   return data->directory[0] != '\0';
 }
 
@@ -69,7 +69,7 @@ void user_data_describe_program(void) {
   add_fact("System", system);
 }
 
-Settings user_data_load_settings(User_Data const *data, Arena *arena) {
+Settings user_data_load_settings(UserData const *data, Arena *arena) {
   if (!user_data_is_open(data)) {
     return settings_default();
   }
@@ -86,7 +86,7 @@ Settings user_data_load_settings(User_Data const *data, Arena *arena) {
   return settings_parse(text);
 }
 
-void user_data_store_settings(User_Data const *data, Settings const *settings) {
+void user_data_store_settings(UserData const *data, Settings const *settings) {
   if (!user_data_is_open(data)) {
     return;
   }
@@ -98,9 +98,9 @@ void user_data_store_settings(User_Data const *data, Settings const *settings) {
   (void)file_replace(path, bytes, false);
 }
 
-Loaded_Save user_data_load_game(User_Data *data, Arena *arena, Module *m) {
+LoadedSave user_data_load_game(UserData *data, Arena *arena, Module *m) {
   if (!user_data_is_open(data)) {
-    return (Loaded_Save){};
+    return (LoadedSave){};
   }
   char path[PATH_SIZE];
   path_join(path, data->directory, SAVE_NAME);
@@ -111,7 +111,7 @@ Loaded_Save user_data_load_game(User_Data *data, Arena *arena, Module *m) {
   case STORAGE_LOADED:
   case STORAGE_LOADED_BACKUP:
     if (m->api.game_load(m->game, stored.version, stored.data)) {
-      return (Loaded_Save){.version = stored.version, .bytes = stored.data};
+      return (LoadedSave){.version = stored.version, .bytes = stored.data};
     }
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                  "The game cannot use its save of version %u. It stays as it is", stored.version);
@@ -127,14 +127,14 @@ Loaded_Save user_data_load_game(User_Data *data, Arena *arena, Module *m) {
     data->save_locked = true;
     break;
   }
-  return (Loaded_Save){};
+  return (LoadedSave){};
 }
 
-void user_data_store_game(User_Data const *data, Arena *arena, Module const *m) {
+void user_data_store_game(UserData const *data, Arena *arena, Module const *m) {
   if (!user_data_is_open(data) || data->save_locked) {
     return;
   }
-  Save_Format const format = m->api.save;
+  SaveFormat const format = m->api.save;
   u8 *bytes = arena_push(arena, format.size);
   GUARD(bytes != nullptr);
   m->api.game_save(m->game, format.size, bytes);

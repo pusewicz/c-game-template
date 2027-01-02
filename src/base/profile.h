@@ -8,7 +8,7 @@ typedef struct {
   char const *file;
   u32 line;
   u32 color;
-} Zone_Place;
+} ZonePlace;
 
 typedef struct {
   u32 id;
@@ -17,12 +17,12 @@ typedef struct {
 } Zone;
 
 typedef struct {
-  Zone (*begin)(Zone_Place const *place);
+  Zone (*begin)(ZonePlace const *place);
   void (*end)(Zone zone);
 } Profiler;
 
 void profiler_set(Profiler profiler);
-Zone zone_begin(Zone_Place const *place);
+Zone zone_begin(ZonePlace const *place);
 void zone_end(Zone const *zone);
 
 #ifdef PROFILE
@@ -31,7 +31,7 @@ void zone_end(Zone const *zone);
 #define PROFILE_JOIN(name, line) name##line
 #define PROFILE_NAME(name, line) PROFILE_JOIN(name, line)
 #define PROFILE_ZONE(text)                                                                         \
-  static Zone_Place const PROFILE_NAME(zone_place_, __LINE__) = {                                  \
+  static ZonePlace const PROFILE_NAME(zone_place_, __LINE__) = {                                   \
       .name = (text), .function = __func__, .file = __FILE__, .line = __LINE__};                   \
   [[maybe_unused]] DEFER(zone_end) Zone const PROFILE_NAME(zone_, __LINE__) =                      \
       zone_begin(&PROFILE_NAME(zone_place_, __LINE__))

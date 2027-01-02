@@ -11,10 +11,10 @@
 #include "host/user_data.h"
 
 typedef struct {
-  Window_Scale scale;
+  WindowScale scale;
   u64 changed;
   bool written;
-} Display_Log;
+} DisplayLog;
 
 typedef struct {
   Options options;
@@ -24,10 +24,10 @@ typedef struct {
   Audio audio;
   Module module;
   Clock clock;
-  Display_Log display;
+  DisplayLog display;
   Frame frame;
   Settings settings;
-  User_Data user_data;
+  UserData user_data;
   Session session;
   Replay replay;
   int save_revision;
@@ -43,7 +43,7 @@ void app_free(App *app);
 void app_frame(void *user_data, Window *window);
 void app_stop(void *user_data);
 
-void app_update(App *app, Window_Input const *input, Prompts const *prompts, f64 seconds);
+void app_update(App *app, WindowInput const *input, Prompts const *prompts, f64 seconds);
 void app_apply_settings(App *app, Window *window);
 [[nodiscard]] bool app_load_assets(App *app);
 
