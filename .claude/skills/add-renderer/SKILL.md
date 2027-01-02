@@ -54,5 +54,5 @@ SDL_GPU fixes the sets. Write them as `[[vk::binding(index, set)]]`. A wrong set
 - The swapchain texture can be null without an error, for example when the window is minimized. Submit the command buffer and skip the frame.
 - Only the depth format `D16_UNORM` is on every GPU. Ask `SDL_GPUTextureSupportsFormat` for others.
 
-At the end, write in `CLAUDE.md` what the renderer is now, and in the skills `add-content` and `verify-change` what changes together and how to check a picture.
+At the end, write in `CLAUDE.md` what the renderer is now, and in the skill `verify-change` how to check a picture.
 Then remove what this skill no longer needs to say.

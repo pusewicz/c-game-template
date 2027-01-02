@@ -85,7 +85,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 
 ## Skills
 
-- `verify-change`: prove a change. `add-content`: add a sound, action or setting. `release`: make a release.
+- `verify-change`: prove a change. `release`: make a release.
 - `add-renderer`: facts for a renderer on SDL_GPU. The design belongs to the game.
 
 ## Build
@@ -220,6 +220,9 @@ The window stays empty, and some systems do not show an empty window (Wayland). 
 
 ## Audio
 
+- `src/view/sounds.c` has no sound now. For each one, embed a file of `assets/sounds` in an array, and add its value to `Sound` in `sounds.h`. Make the table
+  from one X list with lines like `X(SOUND_JUMP, JUMP)`, check it with `ENUM_LIST_IS_COMPLETE(SOUND_LIST, SOUND_COUNT)`, and return it with `slice_of(ByteFiles, SOUNDS)`.
+- Call `frame_sound` at the event, and `frame_loop` in each frame. A loop fades out when the call stops. No check finds a sound that is never played.
 - SDL is the device. miniaudio has no device and no threads: the SDL callback and the recorder both call `audio_render`.
 - The audio callback holds the lock of the SDL stream. Use the `audio_*` procedures, not miniaudio, in the host.
 - Do not allocate in the callback. A test counts the allocations.
