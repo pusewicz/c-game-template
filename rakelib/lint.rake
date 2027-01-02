@@ -10,7 +10,7 @@ LAYERS = {
   "module" => %w[module view game shared base]
 }.freeze
 LAYER_TARGET = %w[--target=aarch64-none-elf -ffreestanding -nostdlibinc].freeze
-LAYER_INCLUDES = %w[-isystem vendor/include -isystem vendor/handmade_math].freeze
+MATH_LIBRARY = { "base/math.c" => %w[-isystem vendor/include -isystem vendor/handmade_math] }.freeze
 LAYER_SYMBOLS = %w[memcpy memmove memset memcmp floorf roundf ceilf sqrtf floor sqrt].freeze
 LAYERS_WITH_GLOBALS = %w[base].freeze
 CHANGING_SYMBOLS = "BbCDdGgSs"
@@ -39,7 +39,8 @@ end
 def compile_layer_file(path, layer, source, directory)
   object = "#{directory}/#{path.tr("/", "_")}.o"
   allowed = LAYERS.fetch(layer).map { |name| "#{source}/#{name}/" } << "#{GENERATED_DIR}/layouts.h"
-  output, status = Open3.capture2e(llvm("clang"), *LAYER_TARGET, "-std=c23", *WARNINGS.split, "-I#{source}", "-I#{GENERATED_DIR}", *LAYER_INCLUDES,
+  library = MATH_LIBRARY.fetch(path.delete_prefix("#{source}/"), [])
+  output, status = Open3.capture2e(llvm("clang"), *LAYER_TARGET, "-std=c23", *WARNINGS.split, "-I#{source}", "-I#{GENERATED_DIR}", *library,
                                    "--embed-dir=assets", "-MMD", "-MF", "#{object}.d", "-c", path, "-o", object)
   return [output, []] unless status.success?
 

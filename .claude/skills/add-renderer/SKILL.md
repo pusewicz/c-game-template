@@ -116,7 +116,7 @@ For pixel art keep `SDL_GPU_FILTER_NEAREST` and whole steps.
   `SDL_GPUTextureSupportsFormat` before you use `D32_FLOAT` or `D24_UNORM`.
 - In the pipeline set `depth_stencil_state` (`compare_op`, `enable_depth_test`, `enable_depth_write`), and in `target_info` both `depth_stencil_format` and
   `has_depth_stencil_target`. Give the target to `SDL_BeginGPURenderPass` with `clear_depth = 1`, `SDL_GPU_LOADOP_CLEAR` and `cycle = true`.
-- Take matrices from `game_handmade_math.h`. SDL_GPU has depth from 0 to 1, so use the projections that end with `_ZO`. Shaders read them in column order, and use `mul(matrix, vector)`. Write a test for a movement and for the near and far limit.
+- Take matrices from `base/math.h`. Its projections have depth from 0 to 1, as SDL_GPU needs. Shaders read them in column order, and use `mul(matrix, vector)`. Write a test for a movement and for the near and far limit.
 - Start with two triangles that overlap, and draw the near one first. If the far one covers it, the depth test does not work.
 
 Proof: step 4. Look at the picture yourself.

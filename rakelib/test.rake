@@ -62,10 +62,10 @@ namespace :test do
 end
 
 FORBIDDEN_INCLUDES = {
-  "base" => %w[shared/api.h SDL3/SDL.h],
-  "shared" => %w[engine/audio/audio.h game/state.h SDL3/SDL.h unistd.h],
-  "game" => %w[engine/platform/platform.h view/view.h SDL3/SDL.h stdio.h stdlib.h time.h math.h threads.h],
-  "view" => %w[engine/platform/platform.h module/module.h SDL3/SDL.h miniaudio.h stdio.h pthread.h]
+  "base" => %w[shared/api.h SDL3/SDL.h game_handmade_math.h],
+  "shared" => %w[engine/audio/audio.h game/state.h SDL3/SDL.h game_handmade_math.h unistd.h],
+  "game" => %w[engine/platform/platform.h view/view.h SDL3/SDL.h game_handmade_math.h stdio.h stdlib.h time.h math.h threads.h],
+  "view" => %w[engine/platform/platform.h module/module.h SDL3/SDL.h game_handmade_math.h miniaudio.h stdio.h pthread.h]
 }.freeze
 REFUSED_CODE = ["int counter; int use(void); int use(void) { return counter++; }",
                 "static int counter; int use(void); int use(void) { return counter++; }",
