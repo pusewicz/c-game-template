@@ -3,15 +3,18 @@
 MARKED_SOURCES = FileList["game.rb", "{src,tests,assets}/**/*.{c,h,rb}"]
 GAME_MARK = %r{\A\s*(?://|#)\s*GAME:\s*(.*)}
 
+TEMPLATE_REPOSITORY = "pusewicz/c-game-template"
+TEMPLATE_ORIGIN_ADVICE = "The remote `origin` is the template. For a new game, make a repository with \"Use this template\" on GitHub, " \
+                         "and clone that one"
 EXAMPLE_NAMES = { id: "game", name: "Game", window_title: "Game", bundle_id: "com.example.game" }.freeze
 EXAMPLE_TITLE = "# C Game Template"
 
-def template_address?(address)
-  address.delete_suffix(".git").end_with?("/#{TEMPLATE_REPOSITORY}", ":#{TEMPLATE_REPOSITORY}")
+def origin_url(directory = Dir.pwd)
+  git_output("-C", directory, "config", "--get", "remote.origin.url")
 end
 
-def template_itself?
-  template_address?(git_output("config", "--get", "remote.origin.url"))
+def template_itself?(directory = Dir.pwd)
+  origin_url(directory).delete_suffix(".git").end_with?("/#{TEMPLATE_REPOSITORY}", ":#{TEMPLATE_REPOSITORY}")
 end
 
 def missing_tools
@@ -27,11 +30,9 @@ def tool_gaps
 end
 
 def game_gaps
-  remotes = git_lines("remote")
   names = EXAMPLE_NAMES.select { |key, value| GAME.fetch(key) == value }.keys
   gaps = []
-  gaps << "Add the template: git remote add template #{TEMPLATE_URL}" unless remotes.include?("template")
-  gaps << "Add the repository of the game: git remote add origin <address>" unless remotes.include?("origin")
+  gaps << "Add the repository of the game: git remote add origin <address>" if origin_url.empty?
   gaps << "Run `rake game:new`, or replace the example names in game.rb: #{names.join(", ")}" if names.any?
   gaps << "Write a new README.md for the game" if File.foreach("README.md").first.to_s.chomp == EXAMPLE_TITLE
   gaps
@@ -42,7 +43,7 @@ namespace :game do
   task :check do
     gaps = tool_gaps
     if template_itself?
-      puts "The remote `origin` is the template. For a new game, run `git remote rename origin template` first"
+      puts TEMPLATE_ORIGIN_ADVICE
     else
       gaps += game_gaps
     end

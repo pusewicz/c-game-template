@@ -6,7 +6,7 @@ require "open3"
 
 ROOT = File.realpath("../..", __dir__)
 ADVICE = "Before other work, tell the user which steps are missing, and offer to do them as README.md describes under " \
-         "\"Start a new game\". Ask for the names and the address of the repository, do not invent them. `rake game:new` does most of the steps."
+         "\"Start a new game\". Ask for the names, do not invent them. `rake game:new` does most of the steps."
 
 begin
   output, status = Open3.capture2e("rake", "--silent", "game:check", chdir: ROOT)

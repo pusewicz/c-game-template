@@ -1,6 +1,6 @@
 # C Game Template
 
-A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no renderer, no menu, no text and no example game: each game builds its own. `README.md` tells how to start a game and how to update from the template.
+A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no renderer, no menu, no text and no example game: each game builds its own. `README.md` tells how to start a game.
 
 ## Rules
 
@@ -27,8 +27,6 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - Do not remove a warning flag or a sanitizer to make a check pass.
 - Use SDL3 and miniaudio only. Do not add SDL_mixer, SDL_ttf or SDL_image.
 - `build/` and `.tools/` are generated, so an edit there is lost. Change the source or the task that makes the file.
-- `rake template:update` keeps the version of the game for the paths in `GAME_OWNED_PATHS` in `rakelib/template.rake`. It merges all other files, and a file that
-  both changed can conflict. This is no reason against a change. If the game replaces a file fully, add its path to that list.
 - Change the state of an actor in one procedure, which also clears the timers of the old state.
 - Each fact has one owner. If two numbers must fit, calculate one from the other, or test it.
 - Saved enum values have fixed numbers, and saved fields have fixed sizes.
@@ -36,7 +34,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 
 ## Commands
 
-- `rake game:new`: start a game after the clone. It asks for the names, writes `game.rb` and `README.md`, adds `origin` and runs `rake setup`. It works one time.
+- `rake game:new`: start a game after the clone. It asks for the names, writes `game.rb` and `README.md`, and runs `rake setup`. It works one time.
 - `rake setup`: install the pinned SDL and miniaudio. Do this first. It does not build SDL if the system has the same or a newer one.
 - `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
