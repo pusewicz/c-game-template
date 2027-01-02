@@ -34,6 +34,7 @@ jobs:
           - { os: macos-26, task: package:macos }
           - { os: ubuntu-26.04, task: "test:dev build", package: mold, linker: mold }
           - { os: macos-26, task: "test:dev smoke", package: mold, linker: mold }
+          - { os: macos-26, task: "test:dev smoke", package: lld, linker: lld }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
