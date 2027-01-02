@@ -13,9 +13,7 @@ runs:
       shell: bash
       env:
         PACKAGE: ${{ inputs.package }}
-      run: |
-        read -ra packages <<< "$(ruby -r./build -e 'puts BUILD.fetch(:packages).fetch(:linux).join(" ")')"
-        sudo packaging/ubuntu/setup.sh "${packages[@]}" ${PACKAGE:+"$PACKAGE"}
+      run: sudo packaging/ubuntu/setup.sh ${PACKAGE:+"$PACKAGE"}
     - if: runner.os == 'macOS'
       shell: bash
       env:
@@ -27,7 +25,7 @@ runs:
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .tools
-        key: tools-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('build.rb', 'rakelib/*.rake', 'packaging/**') }}
+        key: tools-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('rakelib/*.rake', 'packaging/**') }}
         restore-keys: tools-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
     - shell: bash
       run: rake setup
