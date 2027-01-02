@@ -22,7 +22,7 @@ def make_test_worktrees(main, *others)
 end
 
 desc "Run the tests with ASan and UBSan, and the proofs of the checks"
-task test: %w[test:dev test:layouts test:layers test:types test:safety test:private test:hooks test:worktree test:new_game]
+task test: %w[test:dev test:layouts test:layers test:types test:safety test:private test:hooks test:worktree test:new_game test:config]
 
 namespace :test do
   task(:dev) { run_tests :dev }

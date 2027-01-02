@@ -21,7 +21,7 @@ HOST_OS = case RbConfig::CONFIG["host_os"]
 HOST_CPU = RbConfig::CONFIG["host_cpu"].match?(/arm64|aarch64/) ? "aarch64" : "x86_64"
 HOST_PLATFORM = ENV.fetch("HOST_PLATFORM", "#{HOST_OS}-#{HOST_CPU}").freeze
 
-%w[CPATH C_INCLUDE_PATH LIBRARY_PATH].each { |name| ENV.delete(name) }
+REMOVED_VARIABLES = %w[CPATH C_INCLUDE_PATH LIBRARY_PATH].to_h { |name| [name, ENV.delete(name)] }.freeze
 ENV["ASAN_OPTIONS"]  ||= "detect_stack_use_after_return=1:strict_string_checks=1"
 ENV["UBSAN_OPTIONS"] ||= "print_stacktrace=1"
 ENV["TSAN_OPTIONS"]  ||= "suppressions=tests/tsan.supp"

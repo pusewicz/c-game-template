@@ -43,6 +43,9 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
   Ruby 3.3, which the Steam container has. Do not use newer syntax: RuboCop does not find it.
 - `rake doctor`: prove that the sanitizers and warnings find planted bugs on this computer. `rake fuzz` and `rake leaks`: fuzz the parsers, and look for leaks.
+- `rake config`: show compiler, linker, SDL, flags and environment variables of a build, and why. `CONFIG=release` and `PLATFORM=web-wasm32` choose another
+  build, and `COMPILER=gcc-16` another compiler. It builds and installs nothing. Read this before you search the build files. A new variable in a Rake file
+  needs an entry in `rakelib/config.rake`: `rake test:config` checks this.
 - `rake test:compiler COMPILER=gcc-16`: use another compiler. `rake windows:programs windows:test`: the tests for Windows, from Clang and GCC.
 - `rake fmt lint:tidy lint:types lint:safety FILES=a.c:b.h`: format and check only these files.
 - `rake compdb`: write `build/compile_commands.json` for clangd. Use the clangd of LLVM 23, not the one of Xcode or Swift.

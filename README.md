@@ -17,6 +17,8 @@ ticks, and the window stays empty. "What to build next" tells where to start.
   1.4 GB on the disk. `rake smoke:web` also needs Chrome.
 - `.ruby-version` names Ruby 4.1. The Rake files also run on Ruby 3.3 and later. `bundle install` installs RuboCop for `rake check`; other tasks do not need it.
 - Rake is the only interface. It writes `build/<platform>/<config>/build.ninja`, and Ninja compiles.
+- `rake config` shows how the debug build is made: compiler, linker, SDL, flags and environment variables, and why each one was chosen.
+  `rake config CONFIG=release` shows the release build, and `PLATFORM=web-wasm32` the one for the browser. The end of the output lists all names.
 
 ## Start a new game
 
