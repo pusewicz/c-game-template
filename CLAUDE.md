@@ -27,8 +27,9 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - Do not remove a warning flag or a sanitizer to make a check pass.
 - Use SDL3, miniaudio, Handmade Math, the client of Tracy and three files of stb only: `stb_truetype.h`, `stb_rect_pack.h` and `stb_vorbis.c`. Do not add SDL_mixer, SDL_ttf or SDL_image.
   SDL reads and writes PNG with `SDL_LoadPNG` and `SDL_SavePNG`.
-- The sources of miniaudio, stb, Handmade Math and Tracy are in `vendor`, unchanged. Never edit or format them. `vendor/README.md` has their versions. Our options are in
-  `vendor/include` and `vendor/*.c`. SDL is not there: `rake setup` downloads and builds it.
+- The sources of miniaudio, stb, Handmade Math and Tracy are in `vendor`, unchanged. Never edit or format them, and put no code of ours there. `vendor/README.md` has their versions.
+  Our options are in `src`, next to the code that uses the library. The files in `LIBRARIES` of `rakelib/ninja.rb` contain a whole library, so they compile
+  without our warnings. SDL is not there: `rake setup` downloads and builds it.
 - `build/` and `.tools/` are generated, so an edit there is lost. Change the source or the task that makes the file.
 - Change the state of an actor in one procedure, which also clears the timers of the old state.
 - Each fact has one owner. If two numbers must fit, calculate one from the other, or test it.
@@ -37,17 +38,16 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 
 ## Commands
 
-- `rake game:new`: start a game after the clone. It asks for the names, writes `game.rb` and `README.md`, and runs `rake setup`. It works one time.
 - `game.rb` sets the names and the version in the block of `Game.configure`. `rakelib/game_config.rb` has a rule for each setting, and a wrong one
-  stops each Rake task. `rake game:new` uses the same rules. Read a setting with `Game.config.id`. `rake test:game_config` proves the rules.
+  stops each Rake task. Read a setting with `Game.config.id`.
 - `rake setup`: ask for the linker, and install the pinned SDL. Do this first. It does not build SDL if the system has the same or a newer one.
 - `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
   Ruby 3.3, which the Steam container has. Do not use newer syntax: RuboCop does not find it.
-- `rake doctor`: prove that the sanitizers and warnings find planted bugs on this computer. `rake fuzz` and `rake leaks`: fuzz the parsers, and look for leaks.
+- `rake fuzz` and `rake leaks`: fuzz the parsers, and look for leaks.
 - `rake config`: show compiler, linker, SDL, flags and environment variables of a build, and why. `CONFIG=release` and `PLATFORM=web-wasm32` choose another
-  build, and `COMPILER=gcc-16` another compiler. It builds and installs nothing. Read this before you search the build files. A new variable in a Rake file
-  needs an entry in `rakelib/config.rake`: `rake test:config` checks this.
+  build, and `COMPILER=gcc-16` another compiler. It builds and installs nothing. Read this before you search the build files. Name a new
+  variable of a Rake file also in `rakelib/config.rake`.
 - `rake test:compiler COMPILER=gcc-16`: use another compiler. `rake windows:programs windows:test`: the tests for Windows, from Clang and GCC.
 - `rake fmt lint:tidy lint:types lint:math lint:safety FILES=a.c:b.h`: format and check only these files.
 - `rake compdb`: write `build/compile_commands.json` for clangd. Use the clangd of LLVM 23, not the one of Xcode or Swift.
@@ -128,10 +128,10 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
   camera looks along minus Z, and depth goes from 0 to 1.
 - Only `src/base/math.h` knows Handmade Math, and `rake lint:math` checks this. Its functions are in the header, so that they cost nothing in an optimized build.
   To use another library, change only that file. If a function is missing, add it there with our types.
-- Never include `HandmadeMath.h` directly: `game_handmade_math.h` takes the functions of `real.h`, and replaces the fused operations of ARM. With it, Intel
+- Never include `HandmadeMath.h` directly: `math.h` takes the functions of `real.h`, and replaces the fused operations of ARM. With it, Intel
   and ARM give the same bits. `tests/test_math.c` checks this. Another library must pass the same test, but its hash can be different.
 - Only `src/engine/audio` knows miniaudio. Game and view send requests with the types of `src/shared`.
-- Only the renderer uses `stb_truetype.h` and `stb_rect_pack.h`, through `game_stb_truetype.h`. They make an atlas in memory, and need no GPU.
+- Only the renderer uses `stb_truetype.h` and `stb_rect_pack.h`, through `src/engine/font/stb_truetype.h`. They make an atlas in memory, and need no GPU.
   `tests/test_font.c` shows the calls. stb does not check its files: give it only fonts and sounds that come with the game.
 
 ## Hot reload
@@ -224,7 +224,7 @@ The window stays empty, and some systems do not show an empty window (Wayland). 
   Windows does this with `_USE_MATH_DEFINES`. `tests/test_audio.c` checks it.
 - miniaudio also has a node graph for effects. Its repository has a reverb node in `extras/nodes/ma_reverb_node`. The template
   does not use them. Add a node only in `src/engine/audio`.
-- The options of miniaudio change its structures. Set them only in `vendor/include/game_miniaudio.h`, which all files include.
+- The options of miniaudio change its structures. Set them only in `src/engine/audio/miniaudio.h`, which all files include.
 
 ## Crash reports
 

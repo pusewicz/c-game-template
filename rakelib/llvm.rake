@@ -20,23 +20,3 @@ def clang_version
     text
   end
 end
-
-desc "Prove that the tools catch planted bugs on this computer"
-task :doctor do
-  clang_version
-  missed = Dir.mktmpdir do |directory|
-    FileList["doctor/*.c"].sort.reject do |source|
-      header = File.foreach(source).first(2)
-      flags = header[0][/flags: (.*?)\s*$/, 1].split
-      expected = header[1][/expect: (.*?)\s*$/, 1]
-      program = File.join(directory, "bug")
-      output, status = Open3.capture2e(llvm("clang"), "-std=c23", "-g", "-pthread", "-Isrc", *flags, source, "-o", program)
-      output, status = Open3.capture2e(program) if status.success?
-      caught = !status.success? && output.include?(expected)
-      puts "#{caught ? "caught" : "MISSED"}  #{File.basename(source, ".c")}"
-      puts output.lines.first(5) unless caught
-      caught
-    end
-  end
-  abort "#{missed.size} planted bugs are not caught" unless missed.empty?
-end

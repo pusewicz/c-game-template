@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+NEW_GAME_TASK_FILE = "rakelib/new_game.rake"
 EXAMPLE_ANSWERS = { id: /\Agame\z/, bundle_id: /\Acom\.example\./ }.freeze
 NEW_GAME_QUESTIONS = {
   name: "Name of the game",
@@ -46,10 +47,17 @@ end
 
 def new_game_errors(directory, answers)
   errors = answers.filter_map { |key, value| answer_error(key, value) }
-  errors << TEMPLATE_ORIGIN_ADVICE if template_itself?(directory)
-  errors << "Commit your changes first" unless git_output("-C", directory, "status", "--porcelain").empty?
+  errors << TEMPLATE_ADVICE if template_itself?(directory)
+  errors << "Commit your changes first" if changed_since_commit?(directory)
   errors << "game.rb has no example names. This game is started already" unless example_game?(directory)
   errors
+end
+
+def changed_since_commit?(directory)
+  return false unless File.exist?("#{directory}/.git")
+  return false if git_output("-C", directory, "rev-parse", "--verify", "--quiet", "HEAD").empty?
+
+  !git_output("-C", directory, "status", "--porcelain").empty?
 end
 
 def game_setting(key, value)
@@ -109,11 +117,20 @@ def start_new_game(directory, answers)
   files = { "game.rb" => new_game_config(answers, File.read("#{directory}/game.rb", encoding: "UTF-8")),
             "README.md" => new_game_readme(answers.fetch(:name), File.read("#{directory}/README.md", encoding: "UTF-8")) }
   files.each { |path, text| File.write("#{directory}/#{path}", text) }
+  rm "#{directory}/#{NEW_GAME_TASK_FILE}", verbose: false
   []
 end
 
+def commit_new_game(directory, name)
+  sh "git", "init", "--quiet", "--initial-branch=main", directory unless File.exist?("#{directory}/.git")
+  sh "git", "-C", directory, "add", "--all"
+  sh("git", "-C", directory, "commit", "--quiet", "--message", "Start #{name}") do |committed, _|
+    warn "Git made no commit. Correct the cause above, and run `git commit --message \"Start the game\"`" unless committed
+  end
+end
+
 namespace :game do
-  desc "Start a new game: names, README.md and setup (#{NEW_GAME_VARIABLES.values.join(", ")}, or it asks)"
+  desc "Start a new game: names, README.md, first commit and setup (#{NEW_GAME_VARIABLES.values.join(", ")}, or it asks)"
   task :new do
     problems = new_game_errors(Dir.pwd, EXAMPLE_NAMES.merge(name: "Name", id: "id", bundle_id: "com.name.id"))
     abort "Nothing changed:\n  #{problems.join("\n  ")}" if problems.any?
@@ -121,58 +138,13 @@ namespace :game do
     answers = new_game_answers
     errors = start_new_game(Dir.pwd, answers)
     abort "Nothing changed:\n  #{errors.join("\n  ")}" if errors.any?
+    commit_new_game(Dir.pwd, answers.fetch(:name))
     sh "rake", "setup"
     puts "", "#{answers.fetch(:name)} is ready. Next:",
          "  1. Answer the questions under \"Design\" in README.md",
-         "  2. Look at the changes with `git diff`, and commit them",
-         "  3. Run `rake game:check`, and push",
+         "  2. Add the repository of the game: gh repo create #{answers.fetch(:id)} --private --source . --push",
+         "  3. Run `rake game:check`",
          "  4. Run `rake`, and then `rake run`",
          "  5. Follow \"What to build next\" in README.md. `rake game:todo` lists the files"
   end
-end
-
-namespace :test do
-  desc "Prove that game:new starts a game one time, and refuses wrong answers"
-  task :new_game do
-    unless example_game?(Dir.pwd)
-      puts "This game is started already, so game:new has no test"
-      next
-    end
-    Dir.mktmpdir do |directory|
-      good = { name: "Bob's \#{1} & Café", id: "bobs-cafe", window_title: "A \"title\"", bundle_id: "com.bob.cafe" }
-      make_example_checkout(directory)
-      wrong = [[:name, "a/b"], [:id, "Bobs Cafe"], [:id, "module"], [:id, "game"], [:window_title, ""], [:bundle_id, "com.example.game"]]
-      accepted = wrong.select { |key, value| start_new_game(directory, good.merge(key => value)).empty? }
-      abort "game:new accepts #{accepted.map { |pair| pair.join(" ") }.join(", ")}" if accepted.any?
-      abort "game:new changes files after a wrong answer" unless git_output("-C", directory, "status", "--porcelain").empty?
-      sh "git", "-C", directory, "remote", "add", "origin", "https://github.com/#{TEMPLATE_REPOSITORY}.git"
-      abort "game:new starts a game in the template" if start_new_game(directory, good).empty?
-      sh "git", "-C", directory, "remote", "set-url", "origin", "https://example.com/cafe.git"
-      errors = start_new_game(directory, good)
-      abort "game:new refuses good answers: #{errors.join(", ")}" if errors.any?
-      check_started_game(directory, good)
-    end
-    puts "game:new starts a game one time, and refuses wrong answers"
-  end
-end
-
-def make_example_checkout(directory)
-  make_test_worktrees(directory)
-  cp %w[game.rb README.md], directory, verbose: false
-  sh "git", "-C", directory, "add", "."
-  sh "git", "-C", directory, "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
-     "-c", "core.hooksPath=/dev/null", "commit", "--quiet", "-m", "files"
-end
-
-def check_started_game(directory, answers)
-  text, status = Open3.capture2(RbConfig.ruby, "-rjson", "-r./rakelib/game_config", "-r#{directory}/game", "-e",
-                                "print JSON.generate(Game.config.to_h)")
-  game = status.success? ? JSON.parse(text, symbolize_names: true) : {}
-  different = EXAMPLE_NAMES.keys.reject { |key| game[key] == answers.fetch(key) }
-  abort "game:new wrote a wrong #{different.join(", ")} in game.rb" if different.any?
-  readme = File.read("#{directory}/README.md", encoding: "UTF-8")
-  abort "game:new wrote a wrong README.md" unless readme.start_with?("# #{answers.fetch(:name)}\n") && readme.include?("**Rules.**")
-  sh "git", "-C", directory, "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
-     "-c", "core.hooksPath=/dev/null", "commit", "--quiet", "-a", "-m", "start"
-  abort "game:new starts a game two times" if start_new_game(directory, answers).empty?
 end

@@ -36,7 +36,7 @@ BUILD_DIR = "build"
 HOST_BUILD_DIR = "#{BUILD_DIR}/#{HOST_PLATFORM}".freeze
 TOOLS_DIR = ".tools"
 GENERATED_DIR = "#{BUILD_DIR}/generated".freeze
-C_SOURCES = FileList["{src,tests,tools,fuzz,doctor}/**/*.{c,h}", "vendor/*.c", "vendor/include/*.h"]
+C_SOURCES = FileList["{src,tests,tools,fuzz,doctor}/**/*.{c,h}"]
 
 CLOBBER.include(BUILD_DIR)
 

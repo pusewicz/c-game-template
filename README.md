@@ -22,23 +22,24 @@ ticks, and the window stays empty. "What to build next" tells where to start.
 
 ## Start a new game
 
-1. Press "Use this template" on GitHub to make the repository of the game, and clone it. With the GitHub CLI:
+1. Download the last [release](https://github.com/pusewicz/c-game-template/releases) into a new folder. Do not clone this repository: it has more files,
+   which only the work on the template needs.
 
    ```
-   gh repo create my-game --private --template pusewicz/c-game-template --clone
-   cd my-game
+   mkdir my-game && cd my-game
+   curl -fsSL https://github.com/pusewicz/c-game-template/releases/latest/download/c-game-template.tar.gz | tar -xz --strip-components 1
    ```
 
-   The game starts with its own history, and it gets no updates from the template.
-
-2. Run `rake game:new`. It asks for the names, writes `game.rb` and a `README.md` for the game, and runs `rake setup`.
+2. Run `rake game:new`. It asks for the names, writes `game.rb` and a `README.md` for the game, makes a Git repository with a first commit,
+   and runs `rake setup`. The task then removes itself: the game owns all its files, and gets no updates from the template.
    Without a terminal, it reads `GAME_NAME`, `GAME_ID`, `GAME_TITLE` and `GAME_BUNDLE_ID`.
 
    Setup installs the pinned SDL in `.tools`. If the system has the same or a newer SDL3
    (macOS: `brew install sdl3 pkgconf`), setup does not build SDL, and development builds use the one of the system. The first release build,
    also for `rake record` and `rake playtest`, makes the pinned SDL. `SDL=pinned` always uses the pinned one. Setup also sets
    `core.hooksPath` of this repository to `.githooks`. Before each commit, the hook checks format, type names and layers of the staged files.
-3. Answer the questions under "Design" in the new `README.md`.
+3. Answer the questions under "Design" in the new `README.md`, and make the repository on GitHub:
+   `gh repo create my-game --private --source . --push`.
 4. Run `rake game:check` until it finds nothing. In Claude Code, a hook runs it at the start of each session, and Claude offers to do the missing steps.
 5. Run `rake game:todo`. It lists each part to replace, with file and line. Remove the `GAME:` comment when a part is done.
 6. Build the parts of "What to build next".
@@ -64,27 +65,26 @@ Start a new game from the template https://github.com/pusewicz/c-game-template.
 1. Ask me for these, and wait for my answers:
    - the name of the game, the window title and the bundle id
    - the id: a short name in lowercase for the project folder and for the folder of the player. It must not change after a release
-   - the owner and name of the new GitHub repository, and if it is private or public. If I already made it from the template, its address
+   - the owner and name of the new GitHub repository, and if it is private or public
    - 2D or 3D?
    - which systems, and which oldest GPU?
    - how long is one run, and why does a player start a second one?
    - what must be deterministic, and on one computer or on all?
    - what is the one special thing?
    - what can be cut?
-2. Stop if a folder with the name of the id is already here. If not, make the repository from the template, if I have not made it:
-   gh repo create <owner>/<name> --private --template pusewicz/c-game-template
-   Use `--public` for a public one. Without `gh`, ask me to press "Use this template" on the page of the template.
-   Then clone it, and do all later work in the new folder:
-   git clone <address> <id>
-   cd <id>
-   Do not make a fork.
+2. Stop if a folder with the name of the id is already here. If not, download the last release into it, and do all later work there.
+   Do not clone or fork the template:
+   mkdir <id> && cd <id>
+   curl -fsSL https://github.com/pusewicz/c-game-template/releases/latest/download/c-game-template.tar.gz | tar -xz --strip-components 1
 3. Read CLAUDE.md and README.md fully, and obey CLAUDE.md. Make sure that the tools in "Tools" are installed. If one is missing,
    show me the command that installs it, and ask before you run it.
-4. Run this with my answers. It writes game.rb and README.md, and runs `rake setup`:
+4. Run this with my answers. It writes game.rb and README.md, makes a Git repository with a first commit, and runs `rake setup`:
    GAME_NAME='<name>' GAME_ID=<id> GAME_TITLE='<window title>' GAME_BUNDLE_ID=<bundle id> rake game:new
 5. Put my answers under "Design" in the new README.md. Keep LICENSE.
 6. Run `rake game:check` and `rake`. Correct the causes until both pass. Do not remove a check or a warning.
-7. Show me the changes. Ask before you commit, and ask before you push.
+7. Show me the changes, and ask before you commit. Then ask before you make the repository on GitHub and push:
+   gh repo create <owner>/<name> --private --source . --push
+   Use `--public` for a public one.
 8. Show me the list of `rake game:todo`, and recommend which part to do first. The skill `add-renderer` has the steps for
    the renderer. Do not start on these parts.
    Tell me to open a new Claude Code session in the new folder, because its hooks and skills load only there.
@@ -102,7 +102,7 @@ The template makes no choice for these parts. A usual order:
    - 2D: one pass for sprites with an atlas, a fixed canvas size, and a scale in whole steps for pixel art.
    - 3D: a camera, a depth buffer, meshes and materials. `base/math.h` has matrices and quaternions.
 3. **Shaders.** The same skill brings back a pinned shader compiler. Embed its result with `#embed`.
-4. **Text.** Draw letters from an atlas. `game_stb_truetype.h` makes one from a font, and `tests/test_font.c` shows how. Start with one language.
+4. **Text.** Draw letters from an atlas. `engine/font/stb_truetype.h` makes one from a font, and `tests/test_font.c` shows how. Start with one language.
 5. **Sounds.** Put WAV files, and OGG files for music, in `assets/sounds`. The skill `add-content` in `.claude/skills` shows the code for the first one.
 6. **Menu.** Escape only pauses now. The host can already change volumes, full screen, keys and buttons, and quit. Only the pages are missing.
 7. **Pictures in the checks.** Let `-record` also save a picture, and compare it in `rake reference:check`.
@@ -133,8 +133,8 @@ Volumes, full screen, keys and buttons are in `settings.txt`.
 | `src/module` | exports game and view as one library for hot reload |
 | `src/host` | the main program. It owns the memory, the settings file and the save file, and connects everything |
 | `src/engine` | `platform`, `audio`, `storage`, `diagnostics`, `hot_reload`, `recorder` |
-| `tests`, `fuzz`, `doctor` | test programs, fuzz targets, and planted bugs that prove that the tools work |
-| `vendor` | the sources of miniaudio, stb, Handmade Math and the client of Tracy, and our options for them |
+| `tests`, `fuzz`, `doctor` | test programs, fuzz targets, and planted bugs that prove that the tools work. A game does not get `doctor` and `tests/rake` |
+| `vendor` | the unchanged sources of miniaudio, stb, Handmade Math and the client of Tracy |
 | `tools`, `packaging`, `rakelib` | small tools for checks, package files, Rake tasks |
 | `.claude`, `.githooks` | skills, a setup hook and a check of C edits for Claude Code, and the commit hook |
 
@@ -145,7 +145,7 @@ and view. `rake -T` lists all tasks.
 
 - `rake`: lint, tests with ASan and UBSan, and a debug build. `rake check` is the full gate.
 - `rake test:compiler COMPILER=gcc-16`: build and test with another C23 compiler. The bot games must be equal to the references.
-- CI (`.github/workflows/ci.yml`) is for macOS, Linux (x86-64 and ARM) and Windows, with Clang 21, 22 and 23, GCC 15 and 16, Apple Clang,
+- CI (`ci.yml` and `template.yml` in `.github/workflows`) is for macOS, Linux (x86-64 and ARM) and Windows, with Clang 21, 22 and 23, GCC 15 and 16, Apple Clang,
   and MinGW builds with Clang and GCC. MSVC was not tried.
 - `rake test:web`: the tests as WebAssembly in Node. The bot games must be equal to the references. `rake smoke:web` runs the page in Chrome. CI does both.
 

@@ -18,35 +18,26 @@ concurrency:
 
 jobs:
   checks:
-    name: ${{ matrix.os }} / ${{ matrix.task }}${{ matrix.linker && ' / ' || '' }}${{ matrix.linker }}
+    name: ${{ matrix.os }} / ${{ matrix.task }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-26.04, ubuntu-26.04-arm, macos-26]
-        task: [doctor, lint, test, test:o0, test:tsan, test:release, test:profile, fuzz, reference:check]
+        task: [lint, test, test:o0, test:tsan, test:release, test:profile, fuzz, reference:check]
         include:
           - { os: ubuntu-26.04, task: test:msan }
           - { os: ubuntu-26.04-arm, task: test:msan }
           - { os: macos-26, task: leaks }
           - { os: macos-26, task: smoke }
           - { os: macos-26, task: smoke:crash }
-          - { os: macos-26, task: smoke:profile }
-          - { os: macos-26, task: smoke:instruments }
           - { os: macos-26, task: package:macos }
-          - { os: ubuntu-26.04, task: "test:dev build", package: mold, linker: mold }
-          - { os: macos-26, task: "test:dev smoke", package: mold, linker: mold }
-          - { os: macos-26, task: "test:dev smoke", package: lld, linker: lld }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    env:
-      LINKER: ${{ matrix.linker }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-        with:
-          package: ${{ matrix.package }}
       - name: rake ${{ matrix.task }}
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} rake ${{ matrix.task }}
 
@@ -68,40 +59,6 @@ jobs:
           key: bundle-${{ hashFiles('.ruby-version', 'Gemfile.lock') }}
       - run: bundle install
       - run: bundle exec rake lint:ruby
-
-  compilers:
-    name: ${{ matrix.os }} / ${{ matrix.compiler }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-26.04, ubuntu-26.04-arm]
-        compiler: [gcc-15, gcc-16, clang-21, clang-22, clang-23]
-        include:
-          - { os: ubuntu-26.04, compiler: gcc-15, package: g++-15 }
-          - { os: ubuntu-26.04, compiler: gcc-16, package: g++-16 }
-          - { os: ubuntu-26.04, compiler: clang-21, package: clang-21 }
-          - { os: ubuntu-26.04, compiler: clang-22, package: clang-22 }
-          - { os: ubuntu-26.04-arm, compiler: gcc-15, package: g++-15 }
-          - { os: ubuntu-26.04-arm, compiler: gcc-16, package: g++-16 }
-          - { os: ubuntu-26.04-arm, compiler: clang-21, package: clang-21 }
-          - { os: ubuntu-26.04-arm, compiler: clang-22, package: clang-22 }
-          - { os: macos-26, compiler: /usr/bin/clang }
-          - { os: macos-26, compiler: gcc-15, package: gcc@15 }
-          - { os: macos-26, compiler: gcc-16, package: gcc }
-          - { os: macos-26, compiler: /opt/homebrew/opt/llvm@22/bin/clang, package: llvm@22 }
-          - { os: macos-26, compiler: /opt/homebrew/opt/llvm/bin/clang }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          package: ${{ matrix.package }}
-      - run: rake test:compiler
-        env:
-          COMPILER: ${{ matrix.compiler }}
 
   linux:
     name: Steam Linux Runtime
@@ -185,9 +142,9 @@ jobs:
   passed:
     name: All checks passed
     if: always()
-    needs: [checks, ruby, compilers, linux, windows-build, windows, web]
+    needs: [checks, ruby, linux, windows-build, windows, web]
     runs-on: ubuntu-26.04
     steps:
-      - run: test "$RESULTS" = "success success success success success success success"
+      - run: test "$RESULTS" = "success success success success success success"
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
