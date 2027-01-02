@@ -13,7 +13,7 @@ SECTIONS = "-ffunction-sections -fdata-sections"
 NEEDS_SDL = %w[test_audio test_host test_platform test_session].freeze
 READS_SDL_RESULTS = %w[test_diagnostics test_storage].freeze
 
-RELEASE = { opt: "-O2 #{HARDEN} #{SECTIONS}", checks: TRAPS, trap: true, small: true, pinned_sdl: true }.freeze
+RELEASE = { opt: "-O2 #{HARDEN} #{SECTIONS}", checks: TRAPS, trap: true, small: true, pinned_sdl: true, system_linker: true }.freeze
 PROFILER = "-DPROFILE -DTRACY_ENABLE -DTRACY_ON_DEMAND -DTRACY_ONLY_LOCALHOST -DTRACY_NO_BROADCAST -DTRACY_NO_CRASH_HANDLER"
 
 CONFIGS = {

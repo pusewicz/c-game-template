@@ -38,11 +38,14 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 ## Commands
 
 - `rake game:new`: start a game after the clone. It asks for the names, writes `game.rb` and `README.md`, and runs `rake setup`. It works one time.
-- `rake setup`: install the pinned SDL. Do this first. It does not build SDL if the system has the same or a newer one.
+- `rake setup`: ask for the linker, and install the pinned SDL. Do this first. It does not build SDL if the system has the same or a newer one.
 - `rake`: lint, test and build. `rake check`: the full gate, also without optimization, with the thread sanitizer and with the release flags.
 - `rake lint:ruby` and `rake fmt:ruby`: RuboCop for the Rake files. They need `bundle install`. The rules are for Ruby 4.1, but the Rake files must also run on
   Ruby 3.3, which the Steam container has. Do not use newer syntax: RuboCop does not find it.
 - `rake doctor`: prove that the sanitizers and warnings find planted bugs on this computer. `rake fuzz` and `rake leaks`: fuzz the parsers, and look for leaks.
+- `rake config`: show compiler, linker, SDL, flags and environment variables of a build, and why. `CONFIG=release` and `PLATFORM=web-wasm32` choose another
+  build, and `COMPILER=gcc-16` another compiler. It builds and installs nothing. Read this before you search the build files. A new variable in a Rake file
+  needs an entry in `rakelib/config.rake`: `rake test:config` checks this.
 - `rake test:compiler COMPILER=gcc-16`: use another compiler. `rake windows:programs windows:test`: the tests for Windows, from Clang and GCC.
 - `rake fmt lint:tidy lint:types lint:safety FILES=a.c:b.h`: format and check only these files.
 - `rake compdb`: write `build/compile_commands.json` for clangd. Use the clangd of LLVM 23, not the one of Xcode or Swift.
@@ -53,6 +56,7 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
   `ARGS="-bot -seed:7"` gives options to the game, here and in `rake instruments`.
 - `rake instruments`: play the optimized game in Instruments of Xcode, and open the trace at the end (macOS only). Ctrl-C and `SECONDS=10` also end it.
   `TEMPLATE=Allocations` chooses another template. `xcrun xctrace list templates` lists them. `ARGS="-replay:<file>"` measures the same session again.
+  `smoke:instruments` checks a trace.
 - `rake run:profile`: hot reload with optimization, without sanitizers and with the Tracy profiler. `test:profile` and `smoke:profile` test this build.
 - `rake record SEED=7 SECONDS=10`: play a bot game without a window, save `sound.wav` and print the state hash. The same seed and time give the same bytes.
 - `rake playtest SEEDS=500`: the bot must finish each seed, and `game_is_valid` must accept each state. It prints a hash of the last states.
@@ -86,6 +90,9 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - `src/host/main.c` is the game. All other files of `src` are linked in the game, the tests, the tools and the fuzz targets.
 - `sdl_for` in `rakelib/sdl.rake` chooses SDL. Configs with `pinned_sdl` (release), other platforms and the CI use the pinned static SDL. Other configs
   use the shared SDL of the system, if `pkg-config` finds the pinned version or newer. `SDL=pinned` stops this.
+- `rakelib/linker.rake` chooses the linker, `system`, `lld` or `mold`: first `LINKER`, then the answer to the menu of `rake setup` or `rake linker` in
+  `.tools/linker`, then `system`. Setup asks only in a terminal, and never in the CI. All worktrees share the answer. The configs `release` and `instruments`, packages,
+  `test:compiler`, Windows and the browser always use their default linker. A changed linker links again, and compiles nothing.
 - `rakelib/layouts.rb` asks Clang for the types, and writes their hashes in `build/generated/layouts.h`. Hot reload, saves and replays compare them.
 - The config `instruments` is the release build with its debug information and full paths, so that Instruments shows lines. Never ship it:
   it has private paths, and an entitlement that lets other programs read its memory.
