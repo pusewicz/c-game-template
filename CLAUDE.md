@@ -81,6 +81,8 @@ A generic base for one game in C23 on SDL3, for 2D and 3D games alike. It has no
 - `src/host/main.c` is the game. All other files of `src` are linked in the game, the tests, the tools and the fuzz targets.
 - `sdl_for` in `rakelib/sdl.rake` chooses SDL. Configs with `pinned_sdl` (release), other platforms and the CI use the pinned static SDL. Other configs
   use the shared SDL of the system, if `pkg-config` finds the pinned version or newer. `SDL=pinned` stops this.
+- `LINKER=mold` links the builds of this computer with mold (`rakelib/linker.rake`). The config `release`, packages, `test:compiler`, Windows and the browser
+  always use their default linker. A changed linker links again, and compiles nothing.
 - `rakelib/layouts.rb` asks Clang for the types, and writes their hashes in `build/generated/layouts.h`. Hot reload, saves and replays compare them.
 - The pinned compiler is Clang 23. Other compilers use the config `portable` with fewer warnings and no sanitizers.
 

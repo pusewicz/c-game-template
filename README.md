@@ -10,6 +10,8 @@ ticks, and the window stays empty. "What to build next" tells where to start.
 - LLVM 23 or newer (Clang, clang-tidy, clang-format), Ninja, CMake and Ruby with Rake. macOS: `brew install llvm ninja cmake`.
   Ubuntu: `sudo packaging/ubuntu/setup.sh`. `LLVM_BIN` names another folder of LLVM.
 - Docker for the Steam Runtime and Windows builds.
+- Optional: [mold](https://github.com/rui314/mold) links faster. Install it (macOS: `brew install mold`, Ubuntu: `apt install mold`), and set `LINKER=mold`,
+  for example `LINKER=mold rake run`. Release builds always use the linker of the system. On macOS, mold is still in beta.
 - Node and Python 3 for the browser version. The first browser build downloads the pinned Emscripten to `.tools`, about 300 MB, and
   1.4 GB on the disk. `rake smoke:web` also needs Chrome.
 - `.ruby-version` names Ruby 4.1. The Rake files also run on Ruby 3.3 and later. `bundle install` installs RuboCop for `rake check`; other tasks do not need it.
