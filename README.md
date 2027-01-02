@@ -3,7 +3,7 @@
 A small, generic base for one game in strict C23 on SDL3. It is for 2D and 3D games alike, and it has no renderer: you build the one that
 your game needs. It has a window, input, sound, settings, saves, hot reload, crash reports, replays, a bot, tests and packages for macOS, Windows,
 Linux and the browser. There is no example game: the state is empty, the rules only count
-ticks, and the window stays empty. "What to build next" tells where to start.
+ticks, and the window stays empty. `rake game:todo` lists the parts that your game replaces.
 
 ## Tools
 
@@ -32,34 +32,22 @@ ticks, and the window stays empty. "What to build next" tells where to start.
    curl -fsSL https://github.com/pusewicz/c-game-template/releases/latest/download/c-game-template.tar.gz | tar -xz --strip-components 1
    ```
 
-2. Run `rake game:new`. It asks for the names, writes `game.rb` and a `README.md` for the game, makes a Git repository with a first commit,
-   and runs `rake setup`. The task then removes itself: the game owns all its files, and gets no updates from the template.
+2. Run `rake setup`. It does all that is missing, and you can run it again at any time. In a new game, it first asks for the names, writes `game.rb`
+   and a `README.md` for the game, and makes a Git repository with a first commit. The game owns all its files, and gets no updates from the template.
    Without a terminal, it reads `GAME_NAME`, `GAME_ID`, `GAME_TITLE` and `GAME_BUNDLE_ID`.
 
    Setup installs the pinned SDL in `.tools`. If the system has the same or a newer SDL3
    (macOS: `brew install sdl3 pkgconf`), setup does not build SDL, and development builds use the one of the system. The first release build,
    also for `rake record` and `rake playtest`, makes the pinned SDL. `SDL=pinned` always uses the pinned one. Setup also sets
    `core.hooksPath` of this repository to `.githooks`. Before each commit, the hook checks format, type names and layers of the staged files.
-3. Answer the questions under "Design" in the new `README.md`, and make the repository on GitHub:
-   `gh repo create my-game --private --source . --push`.
-4. Run `rake game:check` until it finds nothing. In Claude Code, a hook runs it at the start of each session, and Claude offers to do the missing steps.
-5. Run `rake game:todo`. It lists each part to replace, with file and line. Remove the `GAME:` comment when a part is done.
-6. Build the parts of "What to build next".
-7. Leave `rake run` open while you work: rules, view and sounds change at once. At the end, run `rake reference:update`.
-8. Run `rake`, commit, and push.
-
-### Questions before you start
-
-- 2D or 3D?
-- Which systems, and which oldest GPU?
-- How long is one run, and why does a player start a second one?
-- What must be deterministic, and on one computer or on all?
-- What is the one special thing?
-- What can be cut?
+   In Claude Code, a hook tells at the start of a session if `rake setup` must run.
+3. Run `rake game:todo`. It lists each part to replace, with file and line. Remove the `GAME:` comment when a part is done.
+4. Leave `rake run` open while you work: rules, view and sounds change at once. At the end, run `rake reference:update`.
+5. Run `rake`, and commit.
 
 ### Start with Claude Code
 
-Open Claude Code in the folder that holds your projects, and paste this prompt. Claude asks for the names, and does steps 1 to 4.
+Open Claude Code in the folder that holds your projects, and paste this prompt. Claude asks for the names, and does steps 1 to 3.
 
 ```text
 Start a new game from the template https://github.com/pusewicz/c-game-template.
@@ -67,47 +55,20 @@ Start a new game from the template https://github.com/pusewicz/c-game-template.
 1. Ask me for these, and wait for my answers:
    - the name of the game, the window title and the bundle id
    - the id: a short name in lowercase for the project folder and for the folder of the player. It must not change after a release
-   - the owner and name of the new GitHub repository, and if it is private or public
-   - 2D or 3D?
-   - which systems, and which oldest GPU?
-   - how long is one run, and why does a player start a second one?
-   - what must be deterministic, and on one computer or on all?
-   - what is the one special thing?
-   - what can be cut?
 2. Stop if a folder with the name of the id is already here. If not, download the last release into it, and do all later work there.
    Do not clone or fork the template:
    mkdir <id> && cd <id>
    curl -fsSL https://github.com/pusewicz/c-game-template/releases/latest/download/c-game-template.tar.gz | tar -xz --strip-components 1
 3. Read CLAUDE.md and README.md fully, and obey CLAUDE.md. Make sure that the tools in "Tools" are installed. If one is missing,
    show me the command that installs it, and ask before you run it.
-4. Run this with my answers. It writes game.rb and README.md, makes a Git repository with a first commit, and runs `rake setup`:
-   GAME_NAME='<name>' GAME_ID=<id> GAME_TITLE='<window title>' GAME_BUNDLE_ID=<bundle id> rake game:new
-5. Put my answers under "Design" in the new README.md. Keep LICENSE.
-6. Run `rake game:check` and `rake`. Correct the causes until both pass. Do not remove a check or a warning.
-7. Show me the changes, and ask before you commit. Then ask before you make the repository on GitHub and push:
-   gh repo create <owner>/<name> --private --source . --push
-   Use `--public` for a public one.
-8. Show me the list of `rake game:todo`, and recommend which part to do first. The skill `add-renderer` has facts for
+4. Run this with my answers. It writes game.rb and README.md, makes a Git repository with a first commit, and installs what is missing:
+   GAME_NAME='<name>' GAME_ID=<id> GAME_TITLE='<window title>' GAME_BUNDLE_ID=<bundle id> rake setup
+5. Run `rake`. Correct the causes until it passes. Do not remove a check or a warning. Keep LICENSE.
+6. If you changed something, show me the changes, and ask before you commit.
+7. Show me the list of `rake game:todo`, and recommend which part to do first. The skill `add-renderer` has facts for
    the renderer. Do not start on these parts.
    Tell me to open a new Claude Code session in the new folder, because its hooks and skills load only there.
 ```
-
-## What to build next
-
-The template makes no choice for these parts. A usual order:
-
-1. **Rules.** Put what changes in `GameState` in `src/game/state.h`, change it in `game_step`, and add it to `game_hash`. Say in `game_is_valid` what
-   must always be true, and let the bot in `bot.c` play one run. Replace the placeholder in `Save` with what a player keeps.
-   Without a renderer, tests, `rake playtest` and `rake record` already prove the rules.
-2. **Renderer.** Put it in a new folder `src/renderer`. SDL_GPU is in the pinned SDL and is a good start for 2D and 3D: Metal on macOS, Vulkan on
-   Linux and Windows. The skill `add-renderer` in `.claude/skills` has the steps, also for shaders and for pictures in the checks.
-   - 2D: one pass for sprites with an atlas, a fixed canvas size, and a scale in whole steps for pixel art.
-   - 3D: a camera, a depth buffer, meshes and materials. `base/math.h` has matrices and quaternions.
-3. **Shaders.** The same skill brings back a pinned shader compiler. Embed its result with `#embed`.
-4. **Text.** Draw letters from an atlas. `engine/font/stb_truetype.h` makes one from a font, and `tests/test_font.c` shows how. Start with one language.
-5. **Sounds.** Put WAV files, and OGG files for music, in `assets/sounds`. The skill `add-content` in `.claude/skills` shows the code for the first one.
-6. **Menu.** Escape only pauses now. The host can already change volumes, full screen, keys and buttons, and quit. Only the pages are missing.
-7. **Pictures in the checks.** Let `-record` also save a picture, and compare it in `rake reference:check`.
 
 ## Default keys and buttons
 
@@ -206,7 +167,7 @@ Nothing goes over the network.
 
 ## Limits
 
-- There is no renderer, no menu and no text. "What to build next" tells how to start.
+- There is no renderer, no menu and no text. The skill `add-renderer` in `.claude/skills` has facts for a renderer on SDL_GPU.
 - SDL_GPU does not work in the browser version: SDL 3.4 has no WebGPU driver. SDL 3.6 plans one, as an experiment, with shaders in WGSL.
   Until then, a renderer for the browser must use WebGL 2 or WebGPU directly.
 - The browser version was tested only in Chrome. It has no threads and no hot reload.

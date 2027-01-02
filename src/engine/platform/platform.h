@@ -40,17 +40,7 @@ typedef struct {
   Int2 minimum;
 } WindowDesc;
 
-typedef struct Window Window;
-
 typedef struct {
-  void *user_data;
-  bool (*start)(void *user_data, Window *window);
-  void (*frame)(void *user_data, Window *window);
-  void (*stop)(void *user_data);
-  int (*finish)(void *user_data, bool succeeded);
-} Callbacks;
-
-struct Window {
   SDL_Window *handle;
   SDL_Gamepad *gamepad;
   WindowInput input;
@@ -61,13 +51,13 @@ struct Window {
   bool unfocused;
   bool minimized;
   bool hidden;
-  Callbacks callbacks;
   bool quit_requested;
   bool failed;
   Int2 minimum;
   SDL_DisplayID display;
   f32 content_scale;
-};
+  bool display_changed;
+} Window;
 
 typedef struct {
   Int2 size;
@@ -90,7 +80,12 @@ constexpr bool BROWSER_TIMES_FRAMES = true;
 constexpr bool BROWSER_TIMES_FRAMES = false;
 #endif
 
-[[nodiscard]] int window_run(Window *window, WindowDesc const *desc, Callbacks callbacks);
+[[nodiscard]] bool window_open(Window *window, WindowDesc const *desc);
+[[nodiscard]] bool window_show(Window *window);
+void window_close(Window *window);
+void window_handle_event(Window *window, SDL_Event const *event);
+void window_start_frame(Window *window);
+[[nodiscard]] SDL_AppResult window_result(Window const *window);
 void window_quit(Window *window, bool failed);
 void window_set_full_screen(Window *window, bool full_screen);
 [[nodiscard]] bool window_is_away(Window const *window);

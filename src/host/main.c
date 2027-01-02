@@ -1,3 +1,4 @@
+#define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL_main.h>
 
 #include "base/types.h"
@@ -17,23 +18,30 @@ static constexpr Int2 WINDOW_MINIMUM = {320, 180};
 static char const START_FAILURE[] =
     "The game cannot start. Install the newest system and graphics updates, and try again.";
 
-[[nodiscard]] static int finish(void *user_data, bool succeeded) {
+[[nodiscard]] static SDL_AppResult result(bool succeeded) {
+  return succeeded ? SDL_APP_SUCCESS : SDL_APP_FAILURE;
+}
+
+[[nodiscard]] static bool SDLCALL run_last_frame(void *user_data, SDL_Event *event) {
   App *app = user_data;
-  user_data_close(&app->user_data);
-  replay_destroy(&app->replay);
-  app_free(app);
-  return succeeded ? 0 : 1;
-}
-
-[[nodiscard]] static int finish_play(void *user_data, bool succeeded) {
-  App const *app = user_data;
-  if (!succeeded && app->options.frames == 0) {
-    platform_show_failure(GAME_NAME, START_FAILURE);
+  Window *window = &app->window;
+  if (event->type == SDL_EVENT_WINDOW_HIDDEN && !window->quit_requested) {
+    window_handle_event(window, event);
+    app_frame(app, window);
   }
-  return finish(user_data, succeeded);
+  return true;
 }
 
-[[nodiscard]] static int play(App *app) {
+[[nodiscard]] static bool watch_last_frame(App *app) {
+  if (BROWSER_TIMES_FRAMES && !SDL_AddEventWatch(run_last_frame, app)) {
+    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Cannot watch the events: %s", SDL_GetError());
+    return false;
+  }
+  return true;
+}
+
+[[nodiscard]] static SDL_AppResult play(App *app) {
+  app->playing = true;
   UserData *data = &app->user_data;
   if (!user_data_open(data, app->options.data)) {
     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "The game does not keep settings, saves and logs");
@@ -51,43 +59,76 @@ static char const START_FAILURE[] =
       .size = WINDOW_SIZE,
       .minimum = WINDOW_MINIMUM,
   };
-  Callbacks const callbacks = {
-      .user_data = app,
-      .start = app_start,
-      .frame = app_frame,
-      .stop = app_stop,
-      .finish = finish_play,
-  };
-  return window_run(&app->window, &desc, callbacks);
+  Window *window = &app->window;
+  bool const started = window_open(window, &desc) && app_start(app, window) &&
+                       watch_last_frame(app) && window_show(window);
+  return started ? SDL_APP_CONTINUE : SDL_APP_FAILURE;
 }
 
-[[nodiscard]] static int run(App *app) {
+[[nodiscard]] static SDL_AppResult run(App *app) {
   if (app->options.seed == 0) {
     app->options.seed = 1 + (u64)SDL_rand(99999);
   }
   if (app->options.replay[0] != '\0') {
     if (!replay_load(&app->replay, app->options.replay)) {
-      return finish(app, false);
+      return SDL_APP_FAILURE;
     }
     app->options.seed = app->replay.header.seed;
   }
-  return app->options.record[0] != '\0' ? finish(app, record(app)) : play(app);
+  return app->options.record[0] != '\0' ? result(record(app)) : play(app);
 }
 
-int main(int argc, char *argv[]) {
+static void stop_play(App *app, bool failed) {
+  SDL_RemoveEventWatch(run_last_frame, app);
+  app_stop(app);
+  window_close(&app->window);
+  if (failed && app->options.frames == 0) {
+    platform_show_failure(GAME_NAME, START_FAILURE);
+  }
+}
+
+SDL_AppResult SDL_AppInit(void **state, int argc, char *argv[]) {
   log_to_console();
   guard_set_handler(crash_guard);
   profiler_set(profiler_tracy());
   App *app = app_create();
+  *state = app;
   app->library_name = LIBRARY_NAME;
   switch (options_parse(&app->options, argc, argv)) {
   case OPTIONS_START:
     return run(app);
   case OPTIONS_HELP:
     options_print_help();
-    return finish(app, true);
+    return SDL_APP_SUCCESS;
   case OPTIONS_WRONG:
-    return finish(app, false);
+    return SDL_APP_FAILURE;
   }
   unreachable();
+}
+
+SDL_AppResult SDL_AppEvent(void *state, SDL_Event *event) {
+  GUARD(SDL_IsMainThread());
+  App *app = state;
+  window_handle_event(&app->window, event);
+  return window_result(&app->window);
+}
+
+SDL_AppResult SDL_AppIterate(void *state) {
+  App *app = state;
+  Window *window = &app->window;
+  window_start_frame(window);
+  if (!window->quit_requested) {
+    app_frame(app, window);
+  }
+  return window_result(window);
+}
+
+void SDL_AppQuit(void *state, SDL_AppResult last) {
+  App *app = state;
+  if (app->playing) {
+    stop_play(app, last == SDL_APP_FAILURE);
+  }
+  user_data_close(&app->user_data);
+  replay_destroy(&app->replay);
+  app_free(app);
 }

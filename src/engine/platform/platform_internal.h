@@ -40,4 +40,3 @@ void display_follow(Window *window);
 void input_handle_event(Window *window, SDL_Event const *event);
 void input_move_stick(Window *window, Vec2 raw);
 void input_poll_gamepad(Window *window);
-void poll_events(Window *window);

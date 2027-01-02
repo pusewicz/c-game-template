@@ -5,18 +5,23 @@ require "json"
 require "open3"
 
 ROOT = File.realpath("../..", __dir__)
-ADVICE = "Before other work, tell the user which steps are missing, and offer to do them as README.md describes under " \
-         "\"Start a new game\". Ask for the names, do not invent them. `rake game:new` does most of the steps."
+NOT_READY = ["Welcome! This project is not set up yet.", "To get started, run: rake setup"].freeze
+NO_RAKE = ["Welcome! Rake is not installed yet.", "README.md lists the tools to install"].freeze
 
-begin
-  output, status = Open3.capture2e("rake", "--silent", "game:check", chdir: ROOT)
-  complete = status.success?
-rescue Errno::ENOENT
-  output = "Rake is not installed. README.md lists the tools"
-  complete = false
+def banner(lines)
+  width = lines.map(&:size).max
+  line = "─" * (width + 4)
+  ["", "╭#{line}╮", *lines.map { |text| "│  #{text.ljust(width)}  │" }, "╰#{line}╯"].join("\n")
 end
 
-context = { hookEventName: "SessionStart", additionalContext: complete ? output : "#{output}\n#{ADVICE}" }
-result = { hookSpecificOutput: context }
-result[:systemMessage] = output.strip unless complete
-puts JSON.generate(result)
+begin
+  _, status = Open3.capture2e("rake", "--silent", "game:check", chdir: ROOT)
+  lines = NOT_READY unless status.success?
+rescue Errno::ENOENT
+  lines = NO_RAKE
+end
+
+if lines
+  context = { hookEventName: "SessionStart", additionalContext: lines.join(" ") }
+  puts JSON.generate(systemMessage: banner(lines), hookSpecificOutput: context)
+end

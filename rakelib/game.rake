@@ -20,30 +20,18 @@ end
 def tool_gaps
   missing = missing_tools
   gaps = []
-  gaps << "Run `rake setup`: #{missing.join(", ")} is missing" if missing.any?
-  gaps << "Run `rake hooks:install`: the commit hook is not active" unless own_hooks_path?(git_output("config", "--get", "core.hooksPath"))
-  gaps
-end
-
-def game_gaps
-  names = EXAMPLE_NAMES.select { |key, value| Game.config[key] == value }.keys
-  gaps = []
-  gaps << "Add the repository of the game: git remote add origin <address>" if git_output("config", "--get", "remote.origin.url").empty?
-  gaps << "Run `rake game:new`, or replace the example names in game.rb: #{names.join(", ")}" if names.any?
-  gaps << "Write a new README.md for the game" if File.foreach("README.md").first.to_s.chomp == EXAMPLE_TITLE
+  gaps << "#{missing.join(", ")} is missing" if missing.any?
+  gaps << "The commit hook is not active" unless own_hooks_path?(git_output("config", "--get", "core.hooksPath"))
   gaps
 end
 
 namespace :game do
-  desc "Fail if a step of the first setup of a new game is missing"
+  desc "Fail if `rake setup` must run, and tell why"
   task :check do
     gaps = tool_gaps
-    if template_itself?
-      puts TEMPLATE_ADVICE
-    else
-      gaps += game_gaps
-    end
-    abort "The setup is not complete:\n  #{gaps.join("\n  ")}" if gaps.any?
+    gaps << "The game has no names yet" if Rake::Task["setup"].prerequisites.include?("game:new")
+    puts TEMPLATE_ADVICE if template_itself?
+    abort "Run `rake setup`:\n  #{gaps.join("\n  ")}" if gaps.any?
     puts "The setup is complete"
   end
 
