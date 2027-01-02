@@ -146,7 +146,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2022, windows-2025]
-        task: [windows:test, windows:smoke]
+        task: [windows:test, windows:reference, windows:smoke]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -157,6 +157,7 @@ jobs:
         with:
           name: windows-programs
           path: build/windows-x86_64
+      - run: rake windows:register_vulkan
       - run: rake ${{ matrix.task }}
 
   web:
@@ -168,7 +169,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: rake test:web smoke:web package:web
+      - run: rake test:web smoke:web reference:web package:web
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web

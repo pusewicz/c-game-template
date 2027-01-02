@@ -76,6 +76,12 @@ def layer_errors(layer, source = "src")
   end
 end
 
+PROJECT_INCLUDE = /^\s*#\s*include\s+"([^"]+)"/
+
+def forbidden_includes(folders, text)
+  text.scan(PROJECT_INCLUDE).flatten.select { |path| path.include?("/") && !folders.include?(File.dirname(path)) }
+end
+
 BASE_TYPES = "src/base/types.h"
 LONG_TYPE_NAME = /\b(?:u?int(?:8|16|32|64|ptr)_t|size_t|ptrdiff_t|float|double)\b/
 TEXT_OR_COMMENT = %r{//[^\n]*|"(?:\\.|[^"\\\n])*"|<[\w./]+>}
@@ -156,11 +162,19 @@ namespace :lint do
     abort "Use the names of #{MATH_HEADER}, so that the library can change:\n  #{found.join("\n  ")}" if found.any?
   end
 
-  desc "Fail if game, view or shared use the engine, the system or a changing global"
+  desc "Fail if game, view or shared use the engine, the system or a changing global, or if a folder breaks its includes in build.rb"
   task layers: :layouts do
     LAYERS.each_key do |layer|
       errors = layer_errors(layer)
       abort "src/#{layer} breaks the layers:\n#{errors}" unless errors.empty?
+    end
+    BUILD.fetch(:includes).each do |folder, folders|
+      paths = FileList["#{folder}/**/*.{c,h}"]
+      abort "build.rb has includes for #{folder}, which has no C files" if paths.empty?
+      paths.each do |path|
+        includes = forbidden_includes(folders, File.read(path))
+        abort "#{path} must not include #{includes.join(", ")}" if includes.any?
+      end
     end
   end
 

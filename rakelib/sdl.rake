@@ -5,7 +5,7 @@ require "digest"
 SDL_VERSION = "3.4.22"
 SDL_CHECKSUM = "60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427"
 SDL_URL = "https://github.com/libsdl-org/SDL/releases/download/release-#{SDL_VERSION}/SDL3-#{SDL_VERSION}.tar.gz".freeze
-SDL_SOURCE_DIR = "#{TOOLS_DIR}/sdl-#{SDL_VERSION}-source".freeze
+SDL_RELEASE = { version: SDL_VERSION, url: SDL_URL, checksum: SDL_CHECKSUM }.freeze
 MACOS_MINIMUM_VERSION = NinjaFile::MACOS_MINIMUM_VERSION
 SDL_CMAKE_FLAGS = %w[
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_LIBDIR=lib -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF
@@ -24,21 +24,29 @@ SDL_PLATFORM_FLAGS = {
 
 SYSTEM_SDL_INCLUDE = "#{HOST_BUILD_DIR}/system-sdl/include".freeze
 
-def sdl_directory(platform)
-  options = [SDL_CHECKSUM, *SDL_CMAKE_FLAGS, *SDL_PLATFORM_FLAGS.fetch(platform_system(platform))]
-  options << EMSCRIPTEN_VERSION if platform_system(platform) == :web
-  "#{TOOLS_DIR}/sdl-#{SDL_VERSION}-#{platform}-#{Digest::SHA256.hexdigest(options.join("\n"))[0, 8]}"
+def sdl_release(platform)
+  BUILD.fetch(:sdl).fetch(platform_system(platform), SDL_RELEASE)
 end
 
-def sdl_source
-  install_archive SDL_URL, SDL_CHECKSUM, SDL_SOURCE_DIR, "--strip-components=1"
-  SDL_SOURCE_DIR
+def sdl_directory(platform)
+  release = sdl_release(platform)
+  options = [release.fetch(:checksum), *SDL_CMAKE_FLAGS, *SDL_PLATFORM_FLAGS.fetch(platform_system(platform))]
+  options << EMSCRIPTEN_VERSION if platform_system(platform) == :web
+  "#{TOOLS_DIR}/sdl-#{release.fetch(:version)}-#{platform}-#{Digest::SHA256.hexdigest(options.join("\n"))[0, 8]}"
+end
+
+def sdl_source(platform)
+  release = sdl_release(platform)
+  directory = "#{TOOLS_DIR}/sdl-#{release.fetch(:version)}-source"
+  install_archive release.fetch(:url), release.fetch(:checksum), directory, "--strip-components=1"
+  directory
 end
 
 def sdl_build_commands(platform, prefix)
   work = "#{BUILD_DIR}/work/sdl-#{platform}"
   [
-    ["cmake", "--fresh", "-S", sdl_source, "-B", work, "-G", "Ninja", *SDL_CMAKE_FLAGS, *SDL_PLATFORM_FLAGS.fetch(platform_system(platform))],
+    ["cmake", "--fresh", "-S", sdl_source(platform), "-B", work, "-G", "Ninja", *SDL_CMAKE_FLAGS,
+     *SDL_PLATFORM_FLAGS.fetch(platform_system(platform))],
     ["cmake", "--build", work],
     ["cmake", "--install", work, "--prefix", prefix]
   ]
@@ -83,6 +91,7 @@ rescue Errno::ENOENT
 end
 
 def find_system_sdl
+  return if BUILD.fetch(:sdl).key?(HOST_OS)
   return if ENV["SDL"] == "pinned" || HOST_OS == :windows || "#{HOST_OS}-#{HOST_CPU}" != HOST_PLATFORM
   return unless pkg_config("--atleast-version=#{SDL_VERSION}")
 

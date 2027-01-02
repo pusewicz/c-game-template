@@ -114,6 +114,12 @@ namespace :build do
     build_config :dev, "game", "module"
   end
 
+  (CONFIGS.keys - %i[dev profile release instruments]).each do |name|
+    task name => :generated do
+      build_config name, "game"
+    end
+  end
+
   desc "Build the release binary"
   task release: :generated do
     build_config :release, "game"
